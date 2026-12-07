@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="tr" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AltuntasAI Growth Engine | Enterprise B2B Trade & AI CRM</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f1f5f9; }
+    [dir="rtl"] body, [dir="rtl"] { font-family: 'Cairo', 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row bg-[#090d16] text-slate-100">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" class="w-full lg:w-72 bg-[#0f172a] border-b lg:border-b-0 lg:border-e border-slate-800 flex flex-col shrink-0">
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
+        <div>
+          <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth Engine v2.5</p>
+        </div>
+      </div>
+      <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="API Settings">⚙️</button>
+    </div>
+
+    <!-- WORKSPACE SWITCHER -->
+    <div class="p-4 border-b border-slate-800">
+      <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5" data-i18n="activeWorkspace">Aktif Çalışma Alanı</label>
+      <div class="flex gap-2">
+        <select id="workspaceSelect" onchange="switchWorkspace(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <option value="semruk">SEMRUK Global (Enterprise)</option>
+        </select>
+        <button onclick="createNewWorkspace()" class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-400 rounded-lg text-sm font-bold">+</button>
+      </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav id="navMenu" class="p-3 flex lg:flex-col gap-1 overflow-x-auto lg:overflow-y-auto flex-1"></nav>
+
+    <!-- CONNECTION STATUS -->
+    <div class="p-4 border-t border-slate-800 text-xs space-y-1.5 bg-slate-950/40">
+      <div class="flex items-center justify-between">
+        <span class="text-slate-400">Supabase DB</span>
+        <span id="dbStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium">Yerel / Bekliyor</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-slate-400">Gemini AI</span>
+        <span id="aiStatusBadge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium">Anahtar Gerekli</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- TOP BAR -->
+    <header class="bg-[#0f172a]/80 backdrop-blur border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
+      <div>
+        <h2 id="pageTitle" class="text-xl font-bold text-white">Yönetici Büyüme Paneli</h2>
+        <p id="pageDesc" class="text-xs text-slate-400 mt-0.5">Uluslararası ticaret, tedarik ve B2B satış operasyonları özeti</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800">
+          <button onclick="setLanguage('tr')" id="lang-tr" class="px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white">TR</button>
+          <button onclick="setLanguage('en')" id="lang-en" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white">EN</button>
+          <button onclick="setLanguage('ar')" id="lang-ar" class="px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white">العربية</button>
+        </div>
+        <button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-600/20" data-i18n="connectKeysBtn">API & Veritabanı Bağla</button>
+      </div>
+    </header>
+
+    <!-- MODULE CONTAINER -->
+    <section id="appView" class="p-6 flex-1 space-y-6 max-w-7xl w-full mx-auto"></section>
+  </main>
+
+  <!-- API & SUPABASE SETTINGS MODAL -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-lg font-bold text-white" data-i18n="settingsTitle">Supabase & Gemini API Bağlantı Ayarları</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+      <p class="text-xs text-slate-400" data-i18n="settingsHint">Anahtarlar yalnızca kendi tablet tarayıcınızda (localStorage) güvenle saklanır, hiçbir sunucuya gönderilmez.</p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Project URL</label>
+          <input id="inputSupabaseUrl" type="text" placeholder="https://hkaajibitormmrhbczuu.supabase.co" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Anon / Public Key</label>
+          <input id="inputSupabaseKey" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Google Gemini API Key (AI Studio)</label>
+          <input id="inputGeminiKey" type="password" placeholder="AIzaSy..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+        <button onclick="closeSettings()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold" data-i18n="cancel">İptal</button>
+        <button onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold" data-i18n="saveAndConnect">Kaydet ve Bağlan</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const I18N = {
+      tr: {
+        brandSub: "Growth Engine v2.5",
+        activeWorkspace: "Aktif Çalışma Alanı",
+        connectKeysBtn: "API & Veritabanı Bağla",
+        settingsTitle: "Supabase & Gemini API Bağlantı Ayarları",
+        settingsHint: "Anahtarlar yalnızca kendi tablet tarayıcınızda güvenle saklanır.",
+        cancel: "İptal",
+        saveAndConnect: "Kaydet ve Bağlan",
+        connected: "Canlı Bağlı",
+        localMode: "Yerel Mod",
+        keyReady: "AI Hazır",
+        keyNeeded: "Anahtar Gerekli",
+        nav: [
+          { id: "dashboard", icon: "📊", label: "Yönetici Paneli", desc: "Canlı KPI'lar, satış hunisi ve uluslararası ticaret performansı" },
+          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder", desc: "Google arama destekli gerçek ithalatçı ve distribütör keşfi" },
+          { id: "intelligence", icon: "🧠", label: "AI Şirket İstihbaratı", desc: "100 üzerinden uyum puanı, sertifika (SFDA/Helal/ISO) ve pazar analizi" },
+          { id: "crm", icon: "🏢", label: "Kurumsal CRM", desc: "Şirketler, karar vericiler ve Supabase canlı müşteri kayıtları" },
+          { id: "pipeline", icon: "📈", label: "Satış Hunisi (Pipeline)", desc: "Aşama bazlı teklif, numune ve ihracat anlaşma yönetimi" },
+          { id: "assistant", icon: "✍️", label: "AI Satış Asistanı", desc: "TR / EN / AR dillerinde kişiselleştirilmiş E-posta, WhatsApp ve LinkedIn metinleri" },
+          { id: "marketing", icon: "📣", label: "Pazarlama Otomasyonu", desc: "Çok kanallı B2B ihracat kampanyaları ve dönüşüm takibi" },
+          { id: "workflows", icon: "⚡", label: "İş Akışı & Görevler", desc: "Otomatik takip görevleri, n8n tetikleyicileri ve ekip hatırlatıcıları" },
+          { id: "integrations", icon: "🔌", label: "Entegrasyon Merkezi", desc: "Supabase, Gemini AI, n8n Webhook ve WhatsApp Business API durumu" },
+          { id: "team", icon: "👥", label: "Ekip & Yetkilendirme", desc: "Çalışma alanı üyeleri ve rol tabanlı erişim kontrolü" },
+          { id: "tenants", icon: "💎", label: "SaaS Lisans & Kiracılar", desc: "AltuntasAI platformunu dış şirketlere beyaz etiketli kiralama yönetimi" }
+        ],
+        kpiCompanies: "Toplam Kayıtlı Şirket",
+        kpiPipeline: "Açık Satış Hacmi",
+        kpiAvgScore: "Ortalama AI Uyum Skoru",
+        kpiTasks: "Bekleyen Görevler",
+        searchCountry: "Hedef Ülke (örn. Suudi Arabistan, BAE, Almanya)",
+        searchCity: "Şehir (örn. Riyad, Dubai, Berlin)",
+        searchSector: "Sektör / Ürün (örn. Gıda İthalatçısı, Ambalaj, Kozmetik)",
+        findLeadsBtn: "AI ile Gerçek Şirketleri Bul",
+        searching: "Gemini canlı web verilerini tarıyor...",
+        saveToCrm: "+ CRM'e Kaydet",
+        saved: "Kaydedildi ✓",
+        companyName: "Şirket Adı",
+        location: "Konum",
+        sector: "Sektör",
+        website: "Web Sitesi",
+        aiFitReason: "AI Uyum Analizi",
+        action: "İşlem",
+        analyzeBtn: "AI Derin Analiz Başlat",
+        selectCompany: "CRM'den Şirket Seçin",
+        goalLabel: "İletişim Amacı",
+        outLangLabel: "Mesaj Dili",
+        generateMsgBtn: "3 Kanal İçin Mesaj Üret",
+        addDealBtn: "+ Yeni Fırsat Ekle",
+        addTaskBtn: "+ Yeni Görev Ekle",
+        stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
+      },
+      en: {
+        brandSub: "Growth Engine v2.5",
+        activeWorkspace: "Active Workspace",
+        connectKeysBtn: "Connect API & DB",
+        settingsTitle: "Supabase & Gemini API Connection Settings",
+        settingsHint: "Keys are stored securely in your browser localStorage only.",
+        cancel: "Cancel",
+        saveAndConnect: "Save & Connect",
+        connected: "Live Connected",
+        localMode: "Local Mode",
+        keyReady: "AI Ready",
+        keyNeeded: "Key Required",
+        nav: [
+          { id: "dashboard", icon: "📊", label: "Executive Dashboard", desc: "Live KPIs, sales pipeline and international trade performance" },
+          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder", desc: "Real-time importer & distributor discovery powered by Gemini Search" },
+          { id: "intelligence", icon: "🧠", label: "AI Company Intelligence", desc: "0-100 fit scoring, regulatory compliance (SFDA/Halal/ISO) & market analysis" },
+          { id: "crm", icon: "🏢", label: "Enterprise CRM", desc: "Companies, decision makers and live Supabase client records" },
+          { id: "pipeline", icon: "📈", label: "Sales Pipeline", desc: "Stage-based quotes, samples and export deal management" },
+          { id: "assistant", icon: "✍️", label: "AI Sales Assistant", desc: "Personalized Email, WhatsApp & LinkedIn outreach in TR / EN / AR" },
+          { id: "marketing", icon: "📣", label: "Marketing Automation", desc: "Multi-channel B2B export campaigns and conversion tracking" },
+          { id: "workflows", icon: "⚡", label: "Workflow & Tasks", desc: "Automated follow-up tasks, n8n triggers and team reminders" },
+          { id: "integrations", icon: "🔌", label: "Integration Center", desc: "Supabase, Gemini AI, n8n Webhook & WhatsApp Business API status" },
+          { id: "team", icon: "👥", label: "Team & Roles", desc: "Workspace members and role-based access control" },
+          { id: "tenants", icon: "💎", label: "SaaS Tenants & Billing", desc: "Manage white-label AltuntasAI licensing for external companies" }
+        ],
+        kpiCompanies: "Total Registered Companies",
+        kpiPipeline: "Open Pipeline Value",
+        kpiAvgScore: "Avg AI Fit Score",
+        kpiTasks: "Pending Tasks",
+        searchCountry: "Target Country (e.g. Saudi Arabia, UAE, Germany)",
+        searchCity: "City (e.g. Riyadh, Dubai, Berlin)",
+        searchSector: "Sector / Product (e.g. Food Importer, Packaging, Cosmetics)",
+        findLeadsBtn: "Discover Real Companies with AI",
+        searching: "Gemini is scanning live web sources...",
+        saveToCrm: "+ Save to CRM",
+        saved: "Saved ✓",
+        companyName: "Company Name",
+        location: "Location",
+        sector: "Sector",
+        website: "Website",
+        aiFitReason: "AI Fit Rationale",
+        action: "Action",
+        analyzeBtn: "Run AI Deep Intelligence",
+        selectCompany: "Select Company from CRM",
+        goalLabel: "Outreach Goal",
+        outLangLabel: "Message Language",
+        generateMsgBtn: "Generate 3-Channel Outreach",
+        addDealBtn: "+ Add New Deal",
+        addTaskBtn: "+ Add New Task",
+        stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
+      },
+      ar: {
+        brandSub: "محرك النمو الذكي v2.5",
+        activeWorkspace: "مساحة العمل النشطة",
+        connectKeysBtn: "ربط API وقاعدة البيانات",
+        settingsTitle: "إعدادات اتصال Supabase و Gemini AI",
+        settingsHint: "يتم حفظ المفاتيح بأمان في متصفحك فقط.",
+        cancel: "إلغاء",
+        saveAndConnect: "حفظ واتصال",
+        connected: "متصل مباشرة",
+        localMode: "وضع محلي",
+        keyReady: "الذكاء الاصطناعي جاهز",
+        keyNeeded: "مطلوب مفتاح",
+        nav: [
+          { id: "dashboard", icon: "📊", label: "لوحة القيادة التنفيذية", desc: "مؤشرات الأداء الحية ومسار المبيعات والتجارة الدولية" },
+          { id: "leadFinder", icon: "🌍", label: "مكتشف العملاء بالذكاء الاصطناعي", desc: "البحث الفوري عن المستوردين والموزعين الحقيقيين" },
+          { id: "intelligence", icon: "🧠", label: "استخبارات الشركات AI", desc: "تقييم الملاءمة من 100 ومتطلبات الشهادات (SFDA / حلال / ISO)" },
+          { id: "crm", icon: "🏢", label: "إدارة علاقات العملاء CRM", desc: "الشركات وصناع القرار وسجلات العملاء المباشرة" },
+          { id: "pipeline", icon: "📈", label: "مسار المبيعات", desc: "إدارة عروض الأسعار والعينات وصفقات التصدير حسب المرحلة" },
+          { id: "assistant", icon: "✍️", label: "مساعد المبيعات الذكي", desc: "رسائل بريد إلكتروني وواتساب ولينكدإن مخصصة بـ 3 لغات" },
+          { id: "marketing", icon: "📣", label: "أتمتة التسويق", desc: "حملات التصدير متعددة القنوات وتتبع التحويلات" },
+          { id: "workflows", icon: "⚡", label: "سير العمل والمهام", desc: "مهام المتابعة الآلية ومشغلات n8n وتذكيرات الفريق" },
+          { id: "integrations", icon: "🔌", label: "مركز التكاملات", desc: "حالة Supabase و Gemini AI و n8n Webhook وواتساب للأعمال" },
+          { id: "team", icon: "👥", label: "الفريق والصلاحيات", desc: "أعضاء مساحة العمل والتحكم في الوصول حسب الدور" },
+          { id: "tenants", icon: "💎", label: "تراخيص SaaS والمستأجرين", desc: "إدارة ترخيص منصة AltuntasAI للشركات الخارجية" }
+        ],
+        kpiCompanies: "إجمالي الشركات المسجلة",
+        kpiPipeline: "قيمة الصفقات المفتوحة",
+        kpiAvgScore: "متوسط تقييم الذكاء الاصطناعي",
+        kpiTasks: "المهام المعلقة",
+        searchCountry: "الدولة المستهدفة (مثل: السعودية، الإمارات، ألمانيا)",
+        searchCity: "المدينة (مثل: الرياض، دبي، برلين)",
+        searchSector: "القطاع / المنتج (مثل: استيراد أغذية، تغليف، تجميل)",
+        findLeadsBtn: "اكتشاف شركات حقيقية بالذكاء الاصطناعي",
+        searching: "يقوم Gemini بفحص بيانات الويب الحية...",
+        saveToCrm: "+ حفظ في CRM",
+        saved: "تم الحفظ ✓",
+        companyName: "اسم الشركة",
+        location: "الموقع",
+        sector: "القطاع",
+        website: "الموقع الإلكتروني",
+        aiFitReason: "تحليل الملاءمة بالذكاء الاصطناعي",
+        action: "إجراء",
+        analyzeBtn: "بدء التحليل العميق بالذكاء الاصطناعي",
+        selectCompany: "اختر شركة من CRM",
+        goalLabel: "هدف التواصل",
+        outLangLabel: "لغة الرسالة",
+        generateMsgBtn: "إنشاء رسائل لـ 3 قنوات",
+        addDealBtn: "+ إضافة صفقة جديدة",
+        addTaskBtn: "+ إضافة مهمة جديدة",
+        stages: ["عميل مؤهل", "تم إرسال العرض", "عينة / طلب عرض سعر", "مفاوضات", "تم الفوز بالصفقة"]
+      }
+    };
+
+    let state = {
+      lang: localStorage.getItem("altuntas_lang") || "tr",
+      module: "dashboard",
+      supabaseUrl: localStorage.getItem("altuntas_sb_url") || "https://hkaajibitormmrhbczuu.supabase.co",
+      supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
+      geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
+      workspaces: [{ id: "semruk", name: "SEMRUK Global", plan: "Enterprise" }],
+      activeWorkspaceId: "semruk",
+      companies: [
+        { id: "1", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil. Requires SFDA registration." },
+        { id: "2", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging across Jebel Ali." }
+      ],
+      deals: [
+        { id: "d1", title: "SEMRUK - Al-Riyadh Q1 Container", value: 85000, stage: 2, company: "Al-Riyadh Food Trading Co." },
+        { id: "d2", title: "Dubai Packaging Annual Supply", value: 42000, stage: 1, company: "Emirates Pack & Logistics LLC" }
+      ],
+      tasks: [
+        { id: "t1", title: "SFDA sertifika evraklarını Al-Riyadh ekibine ilet", done: false },
+        { id: "t2", title: "Dubai numune kargo takibini n8n webhook ile doğrula", done: true }
+      ],
+      discoveredLeads: [],
+      intelResult: "",
+      salesOutput: null,
+      isLoading: false
+    };
+
+    let sbClient = null;
+
+    function initSupabase() {
+      if (state.supabaseUrl && state.supabaseKey && window.supabase) {
+        try {
+          sbClient = window.supabase.createClient(state.supabaseUrl, state.supabaseKey);
+          syncFromSupabase();
+        } catch (e) { console.error(e); }
+      }
+      updateBadges();
+    }
+
+    async function syncFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data: ws } = await sbClient.from("workspaces").select("*");
+        if (ws && ws.length) {
+          state.workspaces = ws;
+          state.activeWorkspaceId = ws[0].id;
+          renderWorkspaceSelect();
+        }
+        const { data: comps } = await sbClient.from("companies").select("*").order("created_at", { ascending: false });
+        if (comps && comps.length) state.companies = comps;
+
+        const { data: dls } = await sbClient.from("deals").select("*").order("created_at", { ascending: false });
+        if (dls && dls.length) {
+          state.deals = dls.map(d => ({ id: d.id, title: d.title, value: Number(d.value || 0), stage: Number(d.stage || 0), company: d.assigned_to || "SEMRUK Client" }));
+        }
+        const { data: tsk } = await sbClient.from("tasks").select("*").order("created_at", { ascending: false });
+        if (tsk && tsk.length) {
+          state.tasks = tsk.map(t => ({ id: t.id, title: t.title, done: !!t.is_completed }));
+        }
+        renderView();
+      } catch (err) { console.warn("Supabase sync note:", err.message); }
+    }
+
+    function updateBadges() {
+      const t = I18N[state.lang];
+      const dbEl = document.getElementById("dbStatusBadge");
+      const aiEl = document.getElementById("aiStatusBadge");
+      if (sbClient) {
+        dbEl.textContent = t.connected;
+        dbEl.className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium";
+      } else {
+        dbEl.textContent = t.localMode;
+        dbEl.className = "px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium";
+      }
+      if (state.geminiKey) {
+        aiEl.textContent = t.keyReady;
+        aiEl.className = "px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium";
+      } else {
+        aiEl.textContent = t.keyNeeded;
+        aiEl.className = "px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium";
+      }
+    }
+
+    function setLanguage(lang) {
+      state.lang = lang;
+      localStorage.setItem("altuntas_lang", lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      ["tr", "en", "ar"].forEach(l => {
+        const btn = document.getElementById("lang-" + l);
+        btn.className = l === lang
+          ? "px-3 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white"
+          : "px-3 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white";
+      });
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const k = el.getAttribute("data-i18n");
+        if (I18N[lang][k]) el.textContent = I18N[lang][k];
+      });
+      updateBadges();
+      renderNav();
+      renderView();
+    }
+
+    function renderWorkspaceSelect() {
+      const sel = document.getElementById("workspaceSelect");
+      sel.innerHTML = state.workspaces.map(w => `<option value="${w.id}" ${w.id === state.activeWorkspaceId ? "selected" : ""}>${w.name} (${w.plan || "Enterprise"})</option>`).join("");
+    }
+
+    async function createNewWorkspace() {
+      const name = prompt(state.lang === "tr" ? "Yeni Müşteri / Çalışma Alanı Adı:" : "New Tenant / Workspace Name:");
+      if (!name) return;
+      if (sbClient) {
+        const { data } = await sbClient.from("workspaces").insert([{ name, industry: "International Trade", plan: "Pro" }]).select();
+        if (data && data[0]) { state.workspaces.push(data[0]); state.activeWorkspaceId = data[0].id; }
+      } else {
+        const id = "ws_" + Date.now();
+        state.workspaces.push({ id, name, plan: "Pro" });
+        state.activeWorkspaceId = id;
+      }
+      renderWorkspaceSelect();
+    }
+
+    function switchWorkspace(id) { state.activeWorkspaceId = id; renderView(); }
+
+    function renderNav() {
+      const t = I18N[state.lang];
+      const nav = document.getElementById("navMenu");
+      nav.innerHTML = t.nav.map(item => `
+        <button onclick="selectModule('${item.id}')" class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium whitespace-nowrap transition ${state.module === item.id ? "bg-emerald-600/20 text-emerald-300 border border-emerald-500/30" : "text-slate-400 hover:bg-slate-800/70 hover:text-slate-200"}">
+          <span class="text-base">${item.icon}</span>
+          <span>${item.label}</span>
+        </button>
+      `).join("");
+      const activeItem = t.nav.find(n => n.id === state.module) || t.nav[0];
+      document.getElementById("pageTitle").textContent = activeItem.label;
+      document.getElementById("pageDesc").textContent = activeItem.desc;
+    }
+
+    function selectModule(id) { state.module = id; renderNav(); renderView(); }
+
+    async function callGemini(promptText, useSearch = false) {
+      if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiKey}`;
+      const body = { contents: [{ parts: [{ text: promptText }] }] };
+      if (useSearch) body.tools = [{ google_search: {} }];
+      const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    }
+
+    async function runLeadSearch() {
+      const country = document.getElementById("lfCountry").value || "Saudi Arabia";
+      const city = document.getElementById("lfCity").value || "Riyadh";
+      const sector = document.getElementById("lfSector").value || "Food & FMCG Importers";
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      state.isLoading = true;
+      renderView();
+      try {
+        const prompt = `Find 5 real B2B companies operating in ${city}, ${country} in the sector: ${sector}. Return ONLY a valid JSON array (no markdown fences) with objects containing: "name", "country", "city", "sector", "website", "ai_score" (number 75-98), and "ai_summary" (written in ${outLang}).`;
+        const raw = await callGemini(prompt, true);
+        const cleaned = raw.replace(/```json|```/g, "").trim();
+        state.discoveredLeads = JSON.parse(cleaned);
+      } catch (e) {
+        alert("AI Search Error: " + e.message);
+      } finally {
+        state.isLoading = false;
+        renderView();
+      }
+    }
+
+    async function saveLeadToCrm(idx) {
+      const lead = state.discoveredLeads[idx];
+      if (!lead) return;
+      if (sbClient) {
+        const { data, error } = await sbClient.from("companies").insert([{
+          name: lead.name,
+          country: lead.country,
+          city: lead.city,
+          industry: lead.sector,
+          website: lead.website
+        }]).select();
+        if (!error && data) state.companies.unshift({ ...lead, id: data[0].id });
+        else state.companies.unshift({ ...lead, id: "c_" + Date.now() });
+      } else {
+        state.companies.unshift({ ...lead, id: "c_" + Date.now() });
+      }
+      lead._saved = true;
+      renderView();
+    }
+
+    async function runCompanyIntel() {
+      const compName = document.getElementById("intelCompanySelect").value;
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      state.isLoading = true;
+      renderView();
+      try {
+        const prompt = `Provide a structured B2B International Trade & Procurement Intelligence report in ${outLang} for "${compName}". Include: 1) Fit Score (0-100), 2) Estimated Annual Import Capacity, 3) Required Certifications (SFDA, Halal, ISO, CE, EUR.1), 4) Key Pain Points & Winning Pitch Angle.`;
+        state.intelResult = await callGemini(prompt, true);
+      } catch (e) { alert(e.message); }
+      state.isLoading = false;
+      renderView();
+    }
+
+    async function generateSalesOutreach() {
+      const compName = document.getElementById("salesCompanySelect").value;
+      const goal = document.getElementById("salesGoal").value;
+      const targetLang = document.getElementById("salesTargetLang").value;
+      state.isLoading = true;
+      renderView();
+      try {
+        const prompt = `Write B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. Return ONLY valid JSON with keys: "email", "whatsapp", "linkedin".`;
+        const raw = await callGemini(prompt, false);
+        state.salesOutput = JSON.parse(raw.replace(/```json|```/g, "").trim());
+      } catch (e) { alert(e.message); }
+      state.isLoading = false;
+      renderView();
+    }
+
+    async function addQuickDeal() {
+      const title = prompt(state.lang === "tr" ? "Anlaşma Başlığı:" : "Deal Title:");
+      if (!title) return;
+      const val = Number(prompt(state.lang === "tr" ? "Tutar (USD):" : "Value (USD):", "25000") || 0);
+      const newDeal = { id: "d_" + Date.now(), title, value: val, stage: 0, company: state.companies[0]?.name || "SEMRUK Partner" };
+      if (sbClient) {
+        await sbClient.from("deals").insert([{ title, value: val, stage: "0", assigned_to: newDeal.company }]);
+      }
+      state.deals.unshift(newDeal);
+      renderView();
+    }
+
+    function moveDealStage(id, delta) {
+      const d = state.deals.find(x => x.id === id);
+      if (!d) return;
+      d.stage = Math.max(0, Math.min(4, d.stage + delta));
+      renderView();
+    }
+
+    async function addQuickTask() {
+      const title = prompt(state.lang === "tr" ? "Görev Açıklaması:" : "Task Description:");
+      if (!title) return;
+      const task = { id: "t_" + Date.now(), title, done: false };
+      if (sbClient) await sbClient.from("tasks").insert([{ title, is_completed: false }]);
+      state.tasks.unshift(task);
+      renderView();
+    }
+
+    function toggleTask(id) {
+      const t = state.tasks.find(x => x.id === id);
+      if (t) t.done = !t.done;
+      renderView();
+    }
+
+    function renderView() {
+      const t = I18N[state.lang];
+      const view = document.getElementById("appView");
+      const totalPipeline = state.deals.reduce((s, d) => s + d.value, 0);
+      const avgScore = state.companies.length ? Math.round(state.companies.reduce((s, c) => s + (c.ai_score || 85), 0) / state.companies.length) : 0;
+
+      if (state.module === "dashboard") {
+        view.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
+              <p class="text-xs text-slate-400">${t.kpiCompanies}</p>
+              <p class="text-2xl font-bold text-white mt-1">${state.companies.length}</p>
+              <span class="text-[11px] text-emerald-400">+18% B2B Growth</span>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
+              <p class="text-xs text-slate-400">${t.kpiPipeline}</p>
+              <p class="text-2xl font-bold text-emerald-400 mt-1">$${totalPipeline.toLocaleString()}</p>
+              <span class="text-[11px] text-slate-400">${state.deals.length} Active Deals</span>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
+              <p class="text-xs text-slate-400">${t.kpiAvgScore}</p>
+              <p class="text-2xl font-bold text-white mt-1">${avgScore} / 100</p>
+              <span class="text-[11px] text-teal-400">Gemini 2.5 Verified</span>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
+              <p class="text-xs text-slate-400">${t.kpiTasks}</p>
+              <p class="text-2xl font-bold text-amber-400 mt-1">${state.tasks.filter(x => !x.done).length}</p>
+              <span class="text-[11px] text-slate-400">n8n Sync Ready</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <h3 class="font-semibold text-sm text-white mb-4">CRM Top Accounts</h3>
+              <div class="space-y-3">
+                ${state.companies.slice(0, 4).map(c => `
+                  <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800">
+                    <div>
+                      <p class="font-semibold text-sm text-white">${c.name}</p>
+                      <p class="text-xs text-slate-400">${c.city || ""}, ${c.country || ""} • ${c.sector || c.industry || ""}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">${c.ai_score || 90}%</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
+              <h3 class="font-semibold text-sm text-white mb-4">Pipeline Distribution</h3>
+              <div class="space-y-3">
+                ${t.stages.map((st, idx) => {
+                  const stDeals = state.deals.filter(d => d.stage === idx);
+                  const pct = state.deals.length ? Math.round((stDeals.length / state.deals.length) * 100) : 0;
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="text-slate-300">${st}</span>
+                        <span class="text-emerald-400 font-semibold">${stDeals.length} (${pct}%)</span>
+                      </div>
+                      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.module === "leadFinder") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input id="lfCountry" type="text" placeholder="${t.searchCountry}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input id="lfCity" type="text" placeholder="${t.searchCity}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input id="lfSector" type="text" placeholder="${t.searchSector}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <button onclick="runLeadSearch()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? t.searching : t.findLeadsBtn}
+            </button>
+          </div>
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-start text-sm">
+              <thead class="bg-slate-900/90 text-xs text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="p-4 text-start">${t.companyName}</th>
+                  <th class="p-4 text-start">${t.location}</th>
+                  <th class="p-4 text-start">${t.sector}</th>
+                  <th class="p-4 text-start">${t.aiFitReason}</th>
+                  <th class="p-4 text-start">${t.action}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${state.discoveredLeads.map((l, i) => `
+                  <tr class="hover:bg-slate-900/40">
+                    <td class="p-4 font-semibold text-white">${l.name}<div class="text-xs text-emerald-400">${l.website || ""}</div></td>
+                    <td class="p-4 text-slate-300">${l.city}, ${l.country}</td>
+                    <td class="p-4 text-slate-300">${l.sector}</td>
+                    <td class="p-4 text-xs text-slate-300 max-w-md">${l.ai_summary}</td>
+                    <td class="p-4">
+                      <button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold">
+                        ${l._saved ? t.saved : t.saveToCrm}
+                      </button>
+                    </td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (state.module === "intelligence") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap gap-3">
+              <select id="intelCompanySelect" class="flex-1 min-w-[240px] bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                ${state.companies.map(c => `<option value="${c.name} (${c.country || ""})">${c.name} — ${c.country || ""}</option>`).join("")}
+              </select>
+              <button onclick="runCompanyIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+                ${state.isLoading ? t.searching : t.analyzeBtn}
+              </button>
+            </div>
+            <div class="p-5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 whitespace-pre-line leading-relaxed min-h-[180px]">
+              ${state.intelResult || (state.companies[0]?.ai_summary || "Select a company to run Gemini Intelligence...")}
+            </div>
+          </div>
+        `;
+      } else if (state.module === "crm") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th class="p-4 text-start">${t.companyName}</th>
+                  <th class="p-4 text-start">${t.location}</th>
+                  <th class="p-4 text-start">${t.sector}</th>
+                  <th class="p-4 text-start">${t.website}</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${state.companies.map(c => `
+                  <tr>
+                    <td class="p-4 font-semibold text-white">${c.name}</td>
+                    <td class="p-4 text-slate-300">${c.city || ""}, ${c.country || ""}</td>
+                    <td class="p-4 text-slate-300">${c.sector || c.industry || ""}</td>
+                    <td class="p-4 text-emerald-400">${c.website || "-"}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else if (state.module === "pipeline") {
+        view.innerHTML = `
+          <div class="flex justify-end">
+            <button onclick="addQuickDeal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${t.addDealBtn}</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+            ${t.stages.map((st, idx) => `
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span class="text-xs font-bold text-slate-200">${st}</span>
+                  <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400">${state.deals.filter(d => d.stage === idx).length}</span>
+                </div>
+                ${state.deals.filter(d => d.stage === idx).map(d => `
+                  <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                    <p class="text-xs font-bold text-white">${d.title}</p>
+                    <p class="text-[11px] text-slate-400">${d.company}</p>
+                    <div class="flex items-center justify-between pt-1">
+                      <span class="text-xs font-bold text-emerald-400">$${d.value.toLocaleString()}</span>
+                      <div class="flex gap-1">
+                        <button onclick="moveDealStage('${d.id}', -1)" class="px-2 py-0.5 bg-slate-800 rounded text-xs">◀</button>
+                        <button onclick="moveDealStage('${d.id}', 1)" class="px-2 py-0.5 bg-slate-800 rounded text-xs">▶</button>
+                      </div>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            `).join("")}
+          </div>
+        `;
+      } else if (state.module === "assistant") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <select id="salesCompanySelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                ${state.companies.map(c => `<option value="${c.name}">${c.name}</option>`).join("")}
+              </select>
+              <select id="salesGoal" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                <option value="Distributor Partnership">Distributor Partnership</option>
+                <option value="Export Price Quote & Catalog">Export Price Quote & Catalog</option>
+                <option value="Sample & RFQ Follow-Up">Sample & RFQ Follow-Up</option>
+              </select>
+              <select id="salesTargetLang" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                <option value="Arabic (Formal Gulf Business)">العربية (Gulf B2B)</option>
+                <option value="English (International Trade)">English (Global B2B)</option>
+                <option value="Turkish (Kurumsal İhracat)">Türkçe (Kurumsal)</option>
+              </select>
+            </div>
+            <button onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
+              ${state.isLoading ? t.searching : t.generateMsgBtn}
+            </button>
+            ${state.salesOutput ? `
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800"><h4 class="text-xs font-bold text-emerald-400 mb-2">EMAIL</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.email || ""}</p></div>
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800"><h4 class="text-xs font-bold text-emerald-400 mb-2">WHATSAPP</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.whatsapp || ""}</p></div>
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800"><h4 class="text-xs font-bold text-emerald-400 mb-2">LINKEDIN</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.linkedin || ""}</p></div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (state.module === "workflows") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="flex justify-between items-center">
+              <h3 class="font-bold text-sm text-white">Automated Follow-up & Trade Tasks</h3>
+              <button onclick="addQuickTask()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${t.addTaskBtn}</button>
+            </div>
+            <div class="space-y-2">
+              ${state.tasks.map(tk => `
+                <div onclick="toggleTask('${tk.id}')" class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer">
+                  <span class="text-sm ${tk.done ? "line-through text-slate-500" : "text-white"}">${tk.title}</span>
+                  <span class="text-xs px-2.5 py-1 rounded-full ${tk.done ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-300"}">${tk.done ? "Done" : "Pending"}</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        `;
+      } else {
+        const activeMeta = t.nav.find(n => n.id === state.module);
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">${activeMeta.icon}</span>
+              <div>
+                <h3 class="text-lg font-bold text-white">${activeMeta.label}</h3>
+                <p class="text-xs text-slate-400">${activeMeta.desc}</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+              <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+                <p class="text-xs text-slate-400">Active Tenant</p>
+                <p class="text-base font-bold text-white mt-1">${state.workspaces.find(w => w.id === state.activeWorkspaceId)?.name || "SEMRUK Global"}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+                <p class="text-xs text-slate-400">Database Sync</p>
+                <p class="text-base font-bold text-emerald-400 mt-1">${sbClient ? "Supabase Live" : "Ready to Connect"}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+                <p class="text-xs text-slate-400">AI Engine</p>
+                <p class="text-base font-bold text-teal-400 mt-1">Gemini 2.5 Flash</p>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function openSettings() {
+      document.getElementById("inputSupabaseUrl").value = state.supabaseUrl;
+      document.getElementById("inputSupabaseKey").value = state.supabaseKey;
+      document.getElementById("inputGeminiKey").value = state.geminiKey;
+      document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.add("flex");
+    }
+
+    function closeSettings() {
+      document.getElementById("settingsModal").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("flex");
+    }
+
+    function saveSettings() {
+      state.supabaseUrl = document.getElementById("inputSupabaseUrl").value.trim();
+      state.supabaseKey = document.getElementById("inputSupabaseKey").value.trim();
+      state.geminiKey = document.getElementById("inputGeminiKey").value.trim();
+      localStorage.setItem("altuntas_sb_url", state.supabaseUrl);
+      localStorage.setItem("altuntas_sb_key", state.supabaseKey);
+      localStorage.setItem("altuntas_gemini_key", state.geminiKey);
+      closeSettings();
+      initSupabase();
+      renderView();
+    }
+
+    setLanguage(state.lang);
+    initSupabase();
+  </script>
+</body>
+</html>

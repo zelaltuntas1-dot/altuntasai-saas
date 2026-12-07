@@ -492,7 +492,6 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
-    // STRICT JSON + AUTO-RETRY + FALLBACK MODEL ENGINE
     async function callGemini(promptText, forceJson = true) {
       if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
       const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
@@ -542,7 +541,6 @@
       try {
         return JSON.parse(cleaned);
       } catch (err) {
-        // Fallback sanitizer for unescaped control characters inside strings
         const sanitized = cleaned.replace(/[\u0000-\u0019]+/g, " ");
         return JSON.parse(sanitized);
       }
@@ -607,6 +605,7 @@ Return a JSON array with objects having exact keys:
         alert("AI Search Error: " + e.message);
       } finally {
         state.scanProgress.running = false;
+        state.stopRequested = false;
         state.scanProgress.statusText = `Tamamlandı! Toplam ${state.discoveredLeads.length} benzersiz B2B şirket listelendi.`;
         renderView();
       }
@@ -625,7 +624,7 @@ Return a JSON array with objects having exact keys:
           description: lead.ai_summary || ""
         }]).select();
         if (error) {
-          alert("Supabase Kayıt Hatası (RLS veya Sütun Kontrol Edin): " + error.message);
+          alert("Supabase Kayıt Hatası: " + error.message);
           return;
         }
         if (data && data[0]) state.companies.unshift({ ...lead, id: data[0].id });
@@ -656,7 +655,7 @@ Return a JSON array with objects having exact keys:
           const { data, error } = await sbClient.from("companies").insert(rows.slice(i, i + 100)).select();
           if (error) {
             state.scanProgress.statusText = `⚠️ Supabase Hatası: ${error.message}`;
-            alert("Supabase Toplu Kayıt Hatası:\n" + error.message + "\n\nÇözüm: Supabase Table Editor -> companies tablosunda RLS'yi kapatın (Disable RLS) veya INSERT izni verin.");
+            alert("Supabase Toplu Kayıt Hatası:\n" + error.message);
             renderView();
             return;
           }
@@ -697,6 +696,7 @@ Return a JSON array with objects having exact keys:
 
     // --- 2. INTELLIGENCE ---
     async function runCompanyIntel() {
+      state.stopRequested = false;
       const targetCompany = state.intelInput.customCompany.trim() || state.intelInput.selectedCompany || (state.companies[0]?.name + " (" + (state.companies[0]?.country || "") + ")");
       const offerFocus = state.intelInput.offerFocus || "International B2B Trade & Export";
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
@@ -725,12 +725,14 @@ Return a JSON object with exact keys:
     }
 
     function openIntelForCompany(compLabel) {
+      state.stopRequested = false;
       state.intelInput.selectedCompany = compLabel;
       state.intelInput.customCompany = "";
       selectModule("intelligence");
     }
 
     function sendIntelToAssistant(companyName) {
+      state.stopRequested = false;
       state.salesPreselect = companyName;
       selectModule("assistant");
     }
@@ -774,6 +776,7 @@ Return a JSON object with exact keys:
 
     // --- 4. SALES ASSISTANT ---
     async function generateSalesOutreach() {
+      state.stopRequested = false;
       const compName = document.getElementById("salesCompanySelect").value;
       const goal = document.getElementById("salesGoal").value;
       const targetLang = document.getElementById("salesTargetLang").value;
@@ -819,6 +822,7 @@ Return a JSON object with exact keys:
 
     // --- 6. MARKETING CAMPAIGNS ---
     async function createAiCampaign() {
+      state.stopRequested = false;
       const targetMarket = prompt("Hedef Pazar & Ürün (örn. Katar Otel & Restoran Tedarikçileri):", "BAE Gıda Distribütörleri");
       if (!targetMarket) return;
       state.isLoading = true;

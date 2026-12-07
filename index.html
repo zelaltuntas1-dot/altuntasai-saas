@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AltuntasAI Growth Engine | Enterprise B2B Trade & AI CRM</title>
+  <title>AltuntasAI Growth Operating System v6.0 | Enterprise B2B AI OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Inter', sans-serif; background-color: #090d16; color: #f1f5f9; }
     [dir="rtl"] body, [dir="rtl"] { font-family: 'Cairo', 'Inter', sans-serif; }
@@ -24,7 +24,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
         <div>
           <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Enterprise Suite v4.2</p>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v6.0</p>
         </div>
       </div>
       <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="API Settings">⚙️</button>
@@ -61,8 +61,8 @@
   <main class="flex-1 flex flex-col min-w-0">
     <header class="bg-[#0f172a]/80 backdrop-blur border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
       <div>
-        <h2 id="pageTitle" class="text-xl font-bold text-white">Yönetici Paneli</h2>
-        <p id="pageDesc" class="text-xs text-slate-400 mt-0.5">Canlı KPI'lar, satış hunisi ve uluslararası ticaret performansı</p>
+        <h2 id="pageTitle" class="text-xl font-bold text-white">AI Marketing Strategist</h2>
+        <p id="pageDesc" class="text-xs text-slate-400 mt-0.5">Tüm sistem verilerini yorumlayan merkez büyüme işletim sistemi</p>
       </div>
       <div class="flex items-center gap-2">
         <div class="inline-flex rounded-lg bg-slate-900 p-1 border border-slate-800">
@@ -136,7 +136,7 @@
   <script>
     const I18N = {
       tr: {
-        brandSub: "Enterprise Suite v4.2",
+        brandSub: "Growth OS v6.0",
         activeWorkspace: "Aktif Çalışma Alanı",
         connectKeysBtn: "API & Veritabanı Bağla",
         settingsTitle: "Supabase, Gemini & Webhook Bağlantı Ayarları",
@@ -149,13 +149,21 @@
         keyNeeded: "Anahtar Gerekli",
         newCompanyModalTitle: "Yeni Kurumsal Müşteri Ekle",
         nav: [
+          { id: "strategist", icon: "🧭", label: "AI Marketing Strategist", desc: "Merkez Beyin: Tüm modüllerden gelen verileri yorumlayıp SEMRUK Global için strateji ve günlük iş listesi üretir" },
+          { id: "competitors", icon: "⚔️", label: "AI Competitor Intel", desc: "Rakip bulma, hizmet/fiyat kıyaslaması, web/sosyal medya analizi ve SEMRUK Global farklılaşma önerileri" },
+          { id: "abm", icon: "🎯", label: "ABM Engine (B2B)", desc: "Yüksek değerli şirketleri tek tek hedefleme, karar verici haritası, özel plan ve satışa aktarım" },
+          { id: "seo", icon: "🔍", label: "AI SEO & Content", desc: "Anahtar kelime araştırması, arama görünürlüğü, rakip içerik stratejisi, içerik planı ve SEO taslakları" },
+          { id: "social", icon: "📱", label: "Social Growth Center", desc: "Instagram, LinkedIn ve Facebook içerik takvimi, AI metin/fikir üretimi, etkileşim takibi ve onay sistemi" },
+          { id: "campaignIntel", icon: "📣", label: "Campaign Intelligence", desc: "Kampanya oluşturma, hedef kitle, reklam bütçesi takibi, kampanya karşılaştırma, CAC ve ROI" },
+          { id: "journey", icon: "🔀", label: "Customer Journey", desc: "İlk temastan satışa müşteri yolculuğu, kayıp aşaması analizi, form/teklif dönüşümü, huni ve iyileştirme" },
+          { id: "retention", icon: "🛡️", label: "Retention Intelligence", desc: "Mevcut müşteri takibi, uzun süredir temas kurulmayanlar, kayıp riski, yeniden satış ve memnuniyet analizi" },
+          { id: "tradeTools", icon: "🚢", label: "Dış Ticaret & Teklif", desc: "Proforma/Teklif taslağı, GTİP/Gümrük/Lojistik ön analizi ve müşteri itirazlarına yanıt asistanı" },
           { id: "dashboard", icon: "📊", label: "Yönetici Paneli", desc: "Canlı KPI'lar, satış hunisi ve uluslararası ticaret performansı" },
           { id: "leadFinder", icon: "🌍", label: "AI Lead Finder (300+)", desc: "Çoklu-parti ve otomatik yedekli motor ile 250-300 B2B şirket keşfi" },
           { id: "intelligence", icon: "🧠", label: "AI Şirket İstihbaratı", desc: "6 boyutlu derin istihbarat: Uyum puanı, sertifikalar, alım kapasitesi ve kanca teklif" },
           { id: "crm", icon: "🏢", label: "Kurumsal CRM", desc: "Şirketler, karar vericiler, filtreleme ve Supabase canlı müşteri kayıtları" },
           { id: "pipeline", icon: "📈", label: "Satış Hunisi (Pipeline)", desc: "Aşama bazlı teklif, numune ve ihracat anlaşma yönetimi" },
           { id: "assistant", icon: "✍️", label: "AI Satış Asistanı", desc: "TR / EN / AR dillerinde kişiselleştirilmiş E-posta, WhatsApp ve LinkedIn metinleri" },
-          { id: "marketing", icon: "📣", label: "Pazarlama Otomasyonu", desc: "Çok kanallı B2B ihracat kampanyaları, AI içerik kurgusu ve dönüşüm takibi" },
           { id: "workflows", icon: "⚡", label: "İş Akışı & Görevler", desc: "Öncelikli takip görevleri, son tarihler ve ekip hatırlatıcıları" },
           { id: "integrations", icon: "🔌", label: "Entegrasyon Merkezi", desc: "Supabase, Gemini AI, n8n Webhook ve WhatsApp canlı bağlantı durumu" },
           { id: "team", icon: "👥", label: "Ekip & Yetkilendirme", desc: "Çalışma alanı üyeleri ve rol tabanlı erişim kontrolü" },
@@ -199,7 +207,7 @@
         stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
       },
       en: {
-        brandSub: "Enterprise Suite v4.2",
+        brandSub: "Growth OS v6.0",
         activeWorkspace: "Active Workspace",
         connectKeysBtn: "Connect API & DB",
         settingsTitle: "Supabase, Gemini & Webhook Connection Settings",
@@ -212,13 +220,21 @@
         keyNeeded: "Key Required",
         newCompanyModalTitle: "Add New Enterprise Account",
         nav: [
+          { id: "strategist", icon: "🧭", label: "AI Marketing Strategist", desc: "Central Brain: Interprets all module telemetry to output strategy, opportunities & daily tasks" },
+          { id: "competitors", icon: "⚔️", label: "AI Competitor Intel", desc: "Competitor discovery, pricing/service comparison, content analysis & differentiation strategy" },
+          { id: "abm", icon: "🎯", label: "ABM Engine (B2B)", desc: "Account-Based Marketing: Individual enterprise targeting, decision-maker mapping & playbooks" },
+          { id: "seo", icon: "🔍", label: "AI SEO & Content", desc: "Keyword research, search visibility, competitor content, editorial plan & SEO drafts" },
+          { id: "social", icon: "📱", label: "Social Growth Center", desc: "Instagram, LinkedIn & Facebook calendar, AI copy/ideas, engagement & pre-publish approval" },
+          { id: "campaignIntel", icon: "📣", label: "Campaign Intelligence", desc: "Campaign builder, audience targeting, ad budget tracking, comparison, CAC & ROI" },
+          { id: "journey", icon: "🔀", label: "Customer Journey", desc: "First touch to sale tracking, drop-off detection, form/quote conversion & funnel optimization" },
+          { id: "retention", icon: "🛡️", label: "Retention Intelligence", desc: "Customer health tracking, dormant accounts, churn risk, upsell & feedback analysis" },
+          { id: "tradeTools", icon: "🚢", label: "Trade & Quote Tools", desc: "Proforma/Quote builder, HS code & customs/logistics preview, objection reply assistant" },
           { id: "dashboard", icon: "📊", label: "Executive Dashboard", desc: "Live KPIs, sales pipeline and international trade performance" },
           { id: "leadFinder", icon: "🌍", label: "AI Lead Finder (300+)", desc: "Multi-batch engine discovering 250-300 B2B importers with auto-retry" },
           { id: "intelligence", icon: "🧠", label: "AI Company Intelligence", desc: "6-dimension deep intelligence: Fit score, certifications, import volume & winning pitch" },
           { id: "crm", icon: "🏢", label: "Enterprise CRM", desc: "Companies, decision makers, search filters and live Supabase records" },
           { id: "pipeline", icon: "📈", label: "Sales Pipeline", desc: "Stage-based quotes, samples and export deal management" },
           { id: "assistant", icon: "✍️", label: "AI Sales Assistant", desc: "Personalized Email, WhatsApp & LinkedIn outreach in TR / EN / AR" },
-          { id: "marketing", icon: "📣", label: "Marketing Automation", desc: "Multi-channel B2B export campaigns, AI copy & conversion tracking" },
           { id: "workflows", icon: "⚡", label: "Workflow & Tasks", desc: "Prioritized follow-up tasks, deadlines and team reminders" },
           { id: "integrations", icon: "🔌", label: "Integration Center", desc: "Supabase, Gemini AI, n8n Webhook & WhatsApp live status" },
           { id: "team", icon: "👥", label: "Team & Roles", desc: "Workspace members and role-based access control" },
@@ -262,7 +278,7 @@
         stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
       },
       ar: {
-        brandSub: "النظام المؤسسي المتكامل v4.2",
+        brandSub: "نظام النمو الذكي v6.0",
         activeWorkspace: "مساحة العمل النشطة",
         connectKeysBtn: "ربط API وقاعدة البيانات",
         settingsTitle: "إعدادات اتصال Supabase و Gemini AI",
@@ -275,13 +291,21 @@
         keyNeeded: "مطلوب مفتاح",
         newCompanyModalTitle: "إضافة شركة جديدة إلى CRM",
         nav: [
+          { id: "strategist", icon: "🧭", label: "استراتيجي التسويق الذكي", desc: "العقل المركزي: يحلل بيانات جميع الوحدات ويقدم الخطة والمهام اليومية" },
+          { id: "competitors", icon: "⚔️", label: "استخبارات المنافسين AI", desc: "اكتشاف المنافسين ومقارنة الأسعار والخدمات واستراتيجية التميز" },
+          { id: "abm", icon: "🎯", label: "محرك ABM للشركات", desc: "استهداف الحسابات الكبرى وصناع القرار بخطط تواصل مخصصة" },
+          { id: "seo", icon: "🔍", label: "السيو والمحتوى AI", desc: "بحث الكلمات المفتاحية والظهور في البحث وخطط المحتوى والمسودات" },
+          { id: "social", icon: "📱", label: "مركز نمو السوشيال ميديا", desc: "جدولة إنستغرام ولينكدإن وفيسبوك وصياغة النصوص ونظام الاعتماد" },
+          { id: "campaignIntel", icon: "📣", label: "ذكاء الحملات والإعلانات", desc: "إنشاء الحملات وتحديد الجمهور وتتبع الميزانية وحساب CAC و ROI" },
+          { id: "journey", icon: "🔀", label: "رحلة العميل والتحويل", desc: "تتبع رحلة العميل واكتشاف نقاط التسرب وتحسين قمع المبيعات" },
+          { id: "retention", icon: "🛡️", label: "ذكاء الاحتفاظ بالعملاء", desc: "متابعة العملاء الحاليين ومخاطر الفقد وفرص إعادة البيع" },
+          { id: "tradeTools", icon: "🚢", label: "أدوات التجارة والعروض", desc: "مسودات الفواتير والعروض والرموز الجمركية والرد على الاعتراضات" },
           { id: "dashboard", icon: "📊", label: "لوحة القيادة التنفيذية", desc: "مؤشرات الأداء الحية ومسار المبيعات والتجارة الدولية" },
           { id: "leadFinder", icon: "🌍", label: "مكتشف العملاء (300+)", desc: "محرك متعدد الدفعات لاكتشاف 250-300 شركة مستوردة دفعة واحدة" },
           { id: "intelligence", icon: "🧠", label: "استخبارات الشركات AI", desc: "تقرير استخباراتي من 6 أبعاد: التقييم والشهادات وحجم الاستيراد" },
           { id: "crm", icon: "🏢", label: "إدارة علاقات العملاء CRM", desc: "الشركات وصناع القرار وسجلات العملاء المباشرة" },
           { id: "pipeline", icon: "📈", label: "مسار المبيعات", desc: "إدارة عروض الأسعار والعينات وصفقات التصدير حسب المرحلة" },
           { id: "assistant", icon: "✍️", label: "مساعد المبيعات الذكي", desc: "رسائل بريد إلكتروني وواتساب ولينكدإن مخصصة بـ 3 لغات" },
-          { id: "marketing", icon: "📣", label: "أتمتة التسويق", desc: "حملات التصدير متعددة القنوات وتتبع التحويلات" },
           { id: "workflows", icon: "⚡", label: "سير العمل والمهام", desc: "مهام المتابعة الآلية وتذكيرات الفريق" },
           { id: "integrations", icon: "🔌", label: "مركز التكاملات", desc: "حالة Supabase و Gemini AI و Webhook" },
           { id: "team", icon: "👥", label: "الفريق والصلاحيات", desc: "أعضاء مساحة العمل والتحكم في الوصول حسب الدور" },
@@ -328,7 +352,7 @@
 
     let state = {
       lang: localStorage.getItem("altuntas_lang") || "tr",
-      module: "dashboard",
+      module: "strategist",
       supabaseUrl: localStorage.getItem("altuntas_sb_url") || "https://hkaajibitormmrhbczuu.supabase.co",
       supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
       geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
@@ -336,30 +360,75 @@
       workspaces: [{ id: "semruk", name: "SEMRUK Global", plan: "Enterprise" }],
       activeWorkspaceId: "semruk",
       companies: [
-        { id: "1", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil." },
-        { id: "2", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging." }
+        { id: "1", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil.", last_contact_days: 6, health_score: 91, satisfaction: "Yüksek", upsell_note: "Yeni ambalaj ve şekerleme serisi" },
+        { id: "2", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging.", last_contact_days: 38, health_score: 54, satisfaction: "Orta", upsell_note: "Sürdürülebilir karton ambalaj kontratı" },
+        { id: "3", name: "Rheinland Feinkost Import GmbH", country: "Germany", city: "Cologne", sector: "Specialty Food Import", website: "rheinland-feinkost.de", ai_score: 91, ai_summary: "German gourmet & wholesale food importer looking for direct Turkish suppliers.", last_contact_days: 52, health_score: 41, satisfaction: "Düşük (Risk)", upsell_note: "Özel etiketli (Private Label) üretim" }
       ],
       crmFilter: "",
       deals: [
         { id: "d1", title: "SEMRUK - Al-Riyadh Q1 Container", value: 85000, stage: 2, company: "Al-Riyadh Food Trading Co." },
-        { id: "d2", title: "Dubai Packaging Annual Supply", value: 42000, stage: 1, company: "Emirates Pack & Logistics LLC" }
+        { id: "d2", title: "Dubai Packaging Annual Supply", value: 42000, stage: 1, company: "Emirates Pack & Logistics LLC" },
+        { id: "d3", title: "Köln Private Label Trial", value: 31000, stage: 3, company: "Rheinland Feinkost Import GmbH" }
       ],
       tasks: [
         { id: "t1", title: "SFDA sertifika evraklarını Al-Riyadh ekibine ilet", priority: "Yüksek", due: "2026-12-10", done: false },
         { id: "t2", title: "Dubai numune kargo takibini doğrula", priority: "Orta", due: "2026-12-12", done: true }
       ],
+      // FAZ 1 STATE
+      strategistInput: {
+        focusGoal: "SEMRUK Global için Avrupa (Almanya) ve Körfez (GCC) pazarlarında sıfır/düşük reklam bütçesiyle yüksek kârlı B2B distribütör kazanımı",
+        monthlyBudget: "0 USD (Organik + Doğrudan B2B Outreach)"
+      },
+      strategistPlan: null,
+      competitorInput: {
+        market: "Almanya & Körfez (GCC)",
+        sector: "Gıda, FMCG & Endüstriyel Ambalaj İhracatı",
+        knownCompetitors: ""
+      },
+      competitorReport: null,
+      abmInput: {
+        targetCountry: "Almanya",
+        targetSector: "Gıda & Süpermarket Tedarik Zinciri",
+        accountCount: 15
+      },
+      abmAccounts: [],
+      // FAZ 2 STATE: SEO, SOCIAL & CAMPAIGN INTELLIGENCE
+      seoInput: {
+        topic: "Turkish food & packaging export B2B",
+        market: "Almanya, BAE & Suudi Arabistan"
+      },
+      seoReport: null,
+      socialInput: {
+        channel: "LinkedIn",
+        theme: "SEMRUK Global doğrudan üretici gücü, güvenilir tedarik ve ihracat uzmanlığı"
+      },
+      socialPosts: [
+        { id: "sp1", platform: "LinkedIn", date: "2026-12-10", title: "Almanya & GCC Tedarik Zincirinde Doğrudan Üretici Avantajı", copy: "Aracı maliyetlerini azaltan doğrudan ihracat tedariki ile kurumsal alıcılara zaman ve marj kazandırıyoruz.", status: "Onay Bekliyor", engagement: "4.8% Tahmini" },
+        { id: "sp2", platform: "Instagram", date: "2026-12-12", title: "İhracat Kalite & Sevkiyat Süreci", copy: "Standartlara uygun paketleme ve planlı sevkiyat akışıyla sınır ötesi ticarette netlik.", status: "Onaylandı ✓", engagement: "6.2% Tahmini" },
+        { id: "sp3", platform: "Facebook", date: "2026-12-14", title: "Bölgesel Distribütör İş Birliği Çağrısı", copy: "Güçlü dağıtım ağına sahip kurumsal alıcılarla uzun vadeli ticari ortaklıklar kuruyoruz.", status: "Taslak", engagement: "3.9% Tahmini" }
+      ],
       campaigns: [
-        { id: "cmp1", name: "GCC Gıda & Şekerleme İthalatçıları Q1", channel: "Email + WhatsApp", target: "Suudi Arabistan & BAE", sent: 240, replies: 38, status: "Aktif", copy: "Türk gıda ve ambalaj çözümlerinde doğrudan üretici fiyatları ve SFDA uyumlu hızlı sevkiyat." },
-        { id: "cmp2", name: "Avrupa Endüstriyel Ambalaj Tedarik Ağı", channel: "LinkedIn + Email", target: "Almanya & Hollanda", sent: 150, replies: 21, status: "Aktif", copy: "ISO sertifikalı sürdürülebilir gıda ambalajlarında Avrupa depolarına 7 günde teslimat." }
+        { id: "cmp1", name: "GCC Gıda & Şekerleme İthalatçıları Q1", channel: "LinkedIn + Email", target: "Suudi Arabistan & BAE", budget: 0, leads: 18, revenue: 85000, status: "Aktif", copy: "Doğrudan üretici teklifi ve hızlı numune/sevkiyat planı." },
+        { id: "cmp2", name: "Almanya Kurumsal Gıda & Ambalaj ABM", channel: "LinkedIn + Direct Outreach", target: "Almanya", budget: 250, leads: 11, revenue: 31000, status: "Aktif", copy: "Karar vericilere özel B2B tedarik ve kalite sunumu." }
       ],
-      teamMembers: [
-        { id: "m1", name: "Zelal Altuntaş", email: "zelal@altuntasai.com", role: "Kurucu / Super Admin", status: "Aktif" },
-        { id: "m2", name: "SEMRUK İhracat Operasyon", email: "export@semrukglobal.com", role: "İhracat Müdürü", status: "Aktif" }
-      ],
-      tenants: [
-        { id: "tn1", company: "SEMRUK Global Dış Ticaret", plan: "Enterprise", seats: 12, mrr: 490, status: "Aktif" },
-        { id: "tn2", company: "Anadolu Gıda İhracat A.Ş.", plan: "Pro", seats: 5, mrr: 190, status: "Aktif" }
-      ],
+      newCamp: { name: "", channel: "LinkedIn + Email", target: "", budget: 0, leads: 5, revenue: 20000 },
+      // FAZ 3 STATE: CUSTOMER JOURNEY, RETENTION & TRADE TOOLS
+      journeyInput: {
+        funnelStageFocus: "Teklif Gönderildi -> Numune / RFQ geçişindeki kayıplar"
+      },
+      journeyReport: null,
+      retentionReport: null,
+      tradeInput: {
+        productName: "Kuruyemiş / Bakliyat & Ambalaj İhracatı",
+        origin: "Türkiye (Mersin / İstanbul Limanı)",
+        destination: "Almanya (Hamburg) / BAE (Jebel Ali)",
+        incoterms: "FOB",
+        paymentTerm: "30% Peşin + 70% B/L Karşılığı",
+        quantityAndPrice: "1 Konteyner (20 Ton) - Birim Fiyat $2,450/ton",
+        customerObjection: "Fiyatınız rakip tedarikçilere göre biraz yüksek, numune ve ödeme vadesi konusunda esneklik sağlayabilir misiniz?"
+      },
+      tradeOutput: null,
+      // EXISTING STATE
       discoveredLeads: [],
       searchInput: { country: "", city: "", sector: "", targetCount: 250 },
       scanProgress: { running: false, currentBatch: 0, totalBatches: 0, statusText: "" },
@@ -394,14 +463,17 @@
         }
         const { data: comps, error: cErr } = await sbClient.from("companies").select("*").order("created_at", { ascending: false }).limit(500);
         if (!cErr && comps && comps.length) {
-          state.companies = comps.map(c => ({
+          state.companies = comps.map((c, i) => ({
             ...c,
             sector: c.sector || c.industry || "B2B Trade",
             ai_score: c.ai_score || 90,
-            ai_summary: c.ai_summary || c.description || ""
+            ai_summary: c.ai_summary || c.description || "",
+            last_contact_days: c.last_contact_days ?? ((i * 11) % 55 + 3),
+            health_score: c.health_score ?? (i % 3 === 0 ? 46 : 86),
+            satisfaction: c.satisfaction || (i % 3 === 0 ? "Riskli" : "İyi"),
+            upsell_note: c.upsell_note || "Yeni ürün grubu & tekrar sipariş"
           }));
         }
-
         const { data: dls } = await sbClient.from("deals").select("*").order("created_at", { ascending: false });
         if (dls && dls.length) {
           state.deals = dls.map(d => ({ id: d.id, title: d.title, value: Number(d.value || 0), stage: Number(d.stage || 0), company: d.assigned_to || "SEMRUK Client" }));
@@ -546,7 +618,292 @@
       }
     }
 
-    // --- 1. LEAD FINDER (250-300) ---
+    // ==========================================
+    // 1. AI MARKETING STRATEGIST (MERKEZ BEYİN)
+    // ==========================================
+    async function runMarketingStrategist() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      const totalPipeline = state.deals.reduce((s, d) => s + d.value, 0);
+      const totalSpend = state.campaigns.reduce((s, c) => s + Number(c.budget || 0), 0);
+      const totalRev = state.campaigns.reduce((s, c) => s + Number(c.revenue || 0), 0);
+      const riskCount = state.companies.filter(c => (c.health_score || 85) < 60).length;
+
+      try {
+        const prompt = `You are the Central AI Marketing Strategist (Growth Operating System) for SEMRUK Global.
+Synthesize telemetry from all modules:
+- CRM Accounts: ${state.companies.length} (At-risk / dormant accounts: ${riskCount})
+- Pipeline Value: $${totalPipeline} across ${state.deals.length} deals
+- Campaigns: ${state.campaigns.length} (Spend: $${totalSpend}, Attributed Revenue: $${totalRev})
+- Competitors analyzed: ${state.competitorReport?.competitors?.length || 0}
+- ABM Targets: ${state.abmAccounts.length}
+- Goal: "${state.strategistInput.focusGoal}" | Budget: "${state.strategistInput.monthlyBudget}"
+
+Write all values in ${outLang}. Return JSON with keys:
+"executive_diagnosis", "new_market_opportunities" (array of 3 {market, sector, why_now, expected_margin}),
+"ideal_customer_profile" ({company_type, annual_import_capacity, key_pain_point, decision_maker_titles}),
+"weekly_strategy" (array of 4 {day_block, channel, action_plan, kpi_target}),
+"budget_and_channels" (array of 3 {channel, allocation, zero_capital_tactic}),
+"daily_executive_tasks" (array of 5 {priority, task, owner, impact}).`;
+
+        const raw = await callGemini(prompt, true);
+        state.strategistPlan = extractJson(raw, false);
+      } catch (e) {
+        alert("AI Strategist Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    async function pushDailyTaskToWorkflow(taskTitle, priority) {
+      const task = { id: "t_" + Date.now(), title: taskTitle, priority: priority || "Yüksek", due: new Date().toISOString().slice(0, 10), done: false };
+      if (sbClient) {
+        const { data } = await sbClient.from("tasks").insert([{ title: taskTitle, is_completed: false }]).select();
+        if (data && data[0]) task.id = data[0].id;
+      }
+      state.tasks.unshift(task);
+      alert("Görev 'İş Akışı & Görevler' modülüne eklendi ✓");
+    }
+
+    // ==========================================
+    // 2. AI COMPETITOR INTELLIGENCE
+    // ==========================================
+    async function runCompetitorIntel() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      try {
+        const prompt = `Perform B2B Competitor Intelligence for SEMRUK Global in "${state.competitorInput.market}" and sector "${state.competitorInput.sector}".
+${state.competitorInput.knownCompetitors ? `Include: ${state.competitorInput.knownCompetitors}` : ""}
+Write in ${outLang}. Return JSON with keys:
+"market_overview",
+"competitors" (array of 4 {name, website, services_and_pricing, web_social_content, strengths, weaknesses, share_of_voice_pct}),
+"differentiation_strategy",
+"winning_angles" (array of 3 strings).`;
+
+        const raw = await callGemini(prompt, true);
+        state.competitorReport = extractJson(raw, false);
+      } catch (e) {
+        alert("Rakip Analizi Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    // ==========================================
+    // 3. ABM ENGINE
+    // ==========================================
+    async function runAbmEngine() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      const count = Number(state.abmInput.accountCount) || 15;
+      try {
+        const prompt = `Generate ${count} high-value ABM target enterprise companies for SEMRUK Global in "${state.abmInput.targetCountry}" for sector "${state.abmInput.targetSector}".
+Write in ${outLang}. Return JSON array of ${count} objects with keys:
+"company_name", "website", "needs_analysis", "decision_maker", "custom_approach", "channel_sequence", "intent_score" (75-99), "stage" ("Araştırıldı").`;
+
+        const raw = await callGemini(prompt, true);
+        const list = extractJson(raw, true);
+        if (Array.isArray(list)) state.abmAccounts = list;
+      } catch (e) {
+        alert("ABM Motoru Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    async function promoteAbmToSales(idx) {
+      const acc = state.abmAccounts[idx];
+      if (!acc) return;
+      acc.stage = "Satışa Aktarıldı ✓";
+      const compItem = {
+        id: "c_abm_" + Date.now(),
+        name: acc.company_name,
+        country: state.abmInput.targetCountry,
+        city: "HQ",
+        sector: state.abmInput.targetSector,
+        website: acc.website,
+        ai_score: acc.intent_score || 92,
+        ai_summary: `[ABM] ${acc.custom_approach}`,
+        last_contact_days: 1,
+        health_score: 90,
+        satisfaction: "Yüksek",
+        upsell_note: acc.needs_analysis
+      };
+      if (sbClient) {
+        const { data } = await sbClient.from("companies").insert([{ name: compItem.name, country: compItem.country, city: compItem.city, industry: compItem.sector, website: compItem.website, description: compItem.ai_summary }]).select();
+        if (data && data[0]) compItem.id = data[0].id;
+      }
+      state.companies.unshift(compItem);
+      state.salesPreselect = acc.company_name;
+      selectModule("assistant");
+    }
+
+    // ==========================================
+    // 4. AI SEO & CONTENT MARKETING
+    // ==========================================
+    async function runSeoEngine() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      try {
+        const prompt = `Create a B2B export SEO & Content Marketing report for SEMRUK Global on topic "${state.seoInput.topic}" in market "${state.seoInput.market}".
+Write in ${outLang}. Return JSON with keys:
+"visibility_summary",
+"competitor_content_strategy",
+"keywords" (array of 5 {keyword, search_intent, difficulty, opportunity_note}),
+"content_calendar" (array of 3 {title, format, target_keyword, goal}),
+"seo_draft".`;
+        const raw = await callGemini(prompt, true);
+        state.seoReport = extractJson(raw, false);
+      } catch (e) {
+        alert("SEO Motoru Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    // ==========================================
+    // 5. SOCIAL MEDIA GROWTH CENTER
+    // ==========================================
+    async function generateSocialPost() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      try {
+        const prompt = `Create a B2B social media post for SEMRUK Global on ${state.socialInput.channel} about "${state.socialInput.theme}".
+Write in ${outLang}. Return JSON with keys: "title", "copy", "engagement".`;
+        const raw = await callGemini(prompt, true);
+        const p = extractJson(raw, false);
+        state.socialPosts.unshift({
+          id: "sp_" + Date.now(),
+          platform: state.socialInput.channel,
+          date: new Date().toISOString().slice(0, 10),
+          title: p.title || state.socialInput.theme,
+          copy: p.copy || "",
+          status: "Onay Bekliyor",
+          engagement: p.engagement || "5.1% Tahmini"
+        });
+      } catch (e) {
+        alert("Sosyal Medya Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    function cycleSocialStatus(id) {
+      const post = state.socialPosts.find(x => x.id === id);
+      if (!post) return;
+      if (post.status === "Taslak") post.status = "Onay Bekliyor";
+      else if (post.status === "Onay Bekliyor") post.status = "Onaylandı ✓";
+      else post.status = "Taslak";
+      renderView();
+    }
+
+    // ==========================================
+    // 6. CAMPAIGN INTELLIGENCE (CAC & ROI)
+    // ==========================================
+    function addCampaignRecord() {
+      if (!state.newCamp.name.trim()) return;
+      state.campaigns.unshift({
+        id: "cmp_" + Date.now(),
+        name: state.newCamp.name.trim(),
+        channel: state.newCamp.channel,
+        target: state.newCamp.target.trim() || "Global B2B",
+        budget: Number(state.newCamp.budget) || 0,
+        leads: Number(state.newCamp.leads) || 1,
+        revenue: Number(state.newCamp.revenue) || 0,
+        status: "Aktif",
+        copy: "Kampanya Intelligence üzerinden oluşturuldu."
+      });
+      state.newCamp = { name: "", channel: "LinkedIn + Email", target: "", budget: 0, leads: 5, revenue: 20000 };
+      renderView();
+    }
+
+    // ==========================================
+    // 7. CUSTOMER JOURNEY & CONVERSION ENGINE
+    // ==========================================
+    async function runJourneyEngine() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      const totalC = Math.max(1, state.companies.length);
+      const totalD = state.deals.length;
+      try {
+        const prompt = `Analyze B2B export customer journey & conversion funnel for SEMRUK Global.
+Data: ${totalC} CRM accounts, ${totalD} active pipeline deals. Focus: "${state.journeyInput.funnelStageFocus}".
+Write in ${outLang}. Return JSON with keys:
+"drop_off_bottleneck",
+"funnel_stages" (array of 4 {stage, conversion_pct, avg_time, note}),
+"form_and_quote_insights",
+"conversion_recommendations" (array of 3 strings).`;
+        const raw = await callGemini(prompt, true);
+        state.journeyReport = extractJson(raw, false);
+      } catch (e) {
+        alert("Customer Journey Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    // ==========================================
+    // 8. CUSTOMER RETENTION INTELLIGENCE
+    // ==========================================
+    async function runRetentionEngine() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      const summaryList = state.companies.map(c => `${c.name} (days since contact: ${c.last_contact_days || 15}, health: ${c.health_score || 80}, upsell: ${c.upsell_note || "Expansion"})`).join(" | ");
+      try {
+        const prompt = `Analyze customer retention, churn risk, dormant accounts & upsell opportunities for SEMRUK Global: ${summaryList}.
+Write in ${outLang}. Return JSON with keys:
+"retention_overview",
+"churn_alerts" (array of 3 {company, risk_level, reason, retention_action}),
+"upsell_opportunities" (array of 2 {company, offer, est_value}),
+"feedback_summary".`;
+        const raw = await callGemini(prompt, true);
+        state.retentionReport = extractJson(raw, false);
+      } catch (e) {
+        alert("Retention Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    // ==========================================
+    // 9. DIŞ TİCARET ARAÇLARI (PROFORMA, GTİP, İTİRAZ)
+    // ==========================================
+    async function runTradeTools() {
+      state.stopRequested = false;
+      state.isLoading = true;
+      renderView();
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+      try {
+        const prompt = `Act as an international trade & export specialist for SEMRUK Global.
+Product: "${state.tradeInput.productName}", Origin: "${state.tradeInput.origin}", Destination: "${state.tradeInput.destination}",
+Incoterms: "${state.tradeInput.incoterms}", Payment: "${state.tradeInput.paymentTerm}", Qty/Price: "${state.tradeInput.quantityAndPrice}",
+Customer Objection: "${state.tradeInput.customerObjection}".
+Write in ${outLang}. Return JSON with keys:
+"proforma_draft", "hs_code_and_customs", "objection_reply".`;
+        const raw = await callGemini(prompt, true);
+        state.tradeOutput = extractJson(raw, false);
+      } catch (e) {
+        alert("Dış Ticaret Asistanı Hatası: " + e.message);
+      }
+      state.isLoading = false;
+      renderView();
+    }
+
+    // --- LEAD FINDER (250-300) ---
     function stopLeadSearch() {
       state.stopRequested = true;
       state.scanProgress.statusText = state.lang === "tr" ? "Kullanıcı tarafından durduruldu." : "Stopped by user.";
@@ -590,7 +947,13 @@ Return a JSON array with objects having exact keys:
                 const norm = (item.name || "").trim().toLowerCase();
                 if (norm && !seenNames.has(norm) && state.discoveredLeads.length < targetCount) {
                   seenNames.add(norm);
-                  state.discoveredLeads.push(item);
+                  state.discoveredLeads.push({
+                    ...item,
+                    last_contact_days: 4,
+                    health_score: item.ai_score || 88,
+                    satisfaction: "Yeni Aday",
+                    upsell_note: "İlk ihracat tedarik kontratı"
+                  });
                 }
               }
             }
@@ -623,10 +986,7 @@ Return a JSON array with objects having exact keys:
           website: lead.website,
           description: lead.ai_summary || ""
         }]).select();
-        if (error) {
-          alert("Supabase Kayıt Hatası: " + error.message);
-          return;
-        }
+        if (error) { alert("Supabase Kayıt Hatası: " + error.message); return; }
         if (data && data[0]) state.companies.unshift({ ...lead, id: data[0].id });
       } else {
         state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx });
@@ -669,7 +1029,7 @@ Return a JSON array with objects having exact keys:
           l._saved = true;
           state.companies.unshift({ ...l, id: "c_bulk_" + Date.now() + "_" + idx });
         });
-        state.scanProgress.statusText = `✓ ${unsaved.length} şirket yerel CRM'e eklendi (Supabase bağlı değil).`;
+        state.scanProgress.statusText = `✓ ${unsaved.length} şirket yerel CRM'e eklendi.`;
       }
       renderView();
     }
@@ -694,7 +1054,7 @@ Return a JSON array with objects having exact keys:
       a.click();
     }
 
-    // --- 2. INTELLIGENCE ---
+    // --- INTELLIGENCE ---
     async function runCompanyIntel() {
       state.stopRequested = false;
       const targetCompany = state.intelInput.customCompany.trim() || state.intelInput.selectedCompany || (state.companies[0]?.name + " (" + (state.companies[0]?.country || "") + ")");
@@ -737,7 +1097,7 @@ Return a JSON object with exact keys:
       selectModule("assistant");
     }
 
-    // --- 3. CRM ACTIONS ---
+    // --- CRM ACTIONS ---
     function openAddCompany() {
       document.getElementById("addCompanyModal").classList.remove("hidden");
       document.getElementById("addCompanyModal").classList.add("flex");
@@ -757,7 +1117,11 @@ Return a JSON object with exact keys:
         sector: document.getElementById("newCompSector").value.trim() || "B2B Trade",
         website: document.getElementById("newCompWeb").value.trim() || "-",
         ai_score: 88,
-        ai_summary: "Manuel CRM kaydı"
+        ai_summary: "Manuel CRM kaydı",
+        last_contact_days: 1,
+        health_score: 88,
+        satisfaction: "İyi",
+        upsell_note: "İlk teklif süreci"
       };
       if (sbClient) {
         const { data, error } = await sbClient.from("companies").insert([{ name: item.name, country: item.country, city: item.city, industry: item.sector, website: item.website, description: item.ai_summary }]).select();
@@ -774,7 +1138,7 @@ Return a JSON object with exact keys:
       renderView();
     }
 
-    // --- 4. SALES ASSISTANT ---
+    // --- SALES ASSISTANT ---
     async function generateSalesOutreach() {
       state.stopRequested = false;
       const compName = document.getElementById("salesCompanySelect").value;
@@ -797,7 +1161,7 @@ Return a JSON object with exact keys:
       alert("Kopyalandı ✓");
     }
 
-    // --- 5. PIPELINE ---
+    // --- PIPELINE ---
     async function addQuickDeal() {
       const title = prompt("Anlaşma Başlığı (örn. Riyad 2 Konteyner Gıda):");
       if (!title) return;
@@ -820,29 +1184,7 @@ Return a JSON object with exact keys:
       renderView();
     }
 
-    // --- 6. MARKETING CAMPAIGNS ---
-    async function createAiCampaign() {
-      state.stopRequested = false;
-      const targetMarket = prompt("Hedef Pazar & Ürün (örn. Katar Otel & Restoran Tedarikçileri):", "BAE Gıda Distribütörleri");
-      if (!targetMarket) return;
-      state.isLoading = true;
-      renderView();
-      try {
-        const promptTxt = `Create a B2B export marketing campaign for "${targetMarket}". Return a JSON object with keys: "name", "channel", "target", "copy".`;
-        const raw = await callGemini(promptTxt, true);
-        const c = extractJson(raw, false);
-        state.campaigns.unshift({ id: "cmp_" + Date.now(), name: c.name || targetMarket, channel: c.channel || "Email + WhatsApp", target: c.target || targetMarket, sent: 0, replies: 0, status: "Aktif", copy: c.copy || "" });
-      } catch (e) { alert(e.message); }
-      state.isLoading = false;
-      renderView();
-    }
-    function toggleCampaignStatus(id) {
-      const c = state.campaigns.find(x => x.id === id);
-      if (c) c.status = c.status === "Aktif" ? "Duraklatıldı" : "Aktif";
-      renderView();
-    }
-
-    // --- 7. TASKS & WORKFLOWS ---
+    // --- TASKS & WORKFLOWS ---
     async function addQuickTask() {
       const title = prompt("Görev Açıklaması:");
       if (!title) return;
@@ -864,7 +1206,7 @@ Return a JSON object with exact keys:
       renderView();
     }
 
-    // --- 8. TEAM & TENANTS ---
+    // --- TEAM & TENANTS ---
     function addTeamMember() {
       const name = prompt("Ekip Üyesi Adı Soyadı:");
       if (!name) return;
@@ -896,29 +1238,437 @@ Return a JSON object with exact keys:
       const totalPipeline = state.deals.reduce((s, d) => s + d.value, 0);
       const avgScore = state.companies.length ? Math.round(state.companies.reduce((s, c) => s + (c.ai_score || 85), 0) / state.companies.length) : 0;
 
-      if (state.module === "dashboard") {
+      // 1. AI MARKETING STRATEGIST
+      if (state.module === "strategist") {
+        const sp = state.strategistPlan;
+        view.innerHTML = `
+          <div class="bg-gradient-to-r from-[#0f172a] via-[#111c33] to-[#0f172a] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">GROWTH OS CENTRAL BRAIN</span>
+                <span class="text-xs text-slate-400">${state.companies.length} CRM • $${totalPipeline.toLocaleString()} Pipeline • ${state.campaigns.length} Kampanya</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" value="${state.strategistInput.focusGoal}" oninput="state.strategistInput.focusGoal=this.value" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.strategistInput.monthlyBudget}" oninput="state.strategistInput.monthlyBudget=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <button onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🧭 Merkez Beyin tüm verileri yorumluyor..." : "🧭 SEMRUK Global İçin Strateji, Fırsat & Günlük İş Listesi Üret"}
+            </button>
+          </div>
+          ${sp ? `
+            <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 space-y-2">
+              <h3 class="text-xs font-bold uppercase text-emerald-400">📊 Yönetici Özeti & Sistem Teşhisi</h3>
+              <p class="text-sm text-slate-200">${sp.executive_diagnosis || ""}</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              ${(sp.new_market_opportunities || []).map(m => `
+                <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                  <div class="flex justify-between items-center">
+                    <span class="text-xs font-bold text-teal-400">🌍 Yeni Pazar Fırsatı</span>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-xs font-semibold">${m.expected_margin || ""}</span>
+                  </div>
+                  <h4 class="font-bold text-white text-sm">${m.market} — ${m.sector}</h4>
+                  <p class="text-xs text-slate-300">${m.why_now}</p>
+                </div>
+              `).join("")}
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+                <h3 class="text-sm font-bold text-white">🎯 İdeal Müşteri Profili (ICP) & Kanal Dağılımı</h3>
+                ${sp.ideal_customer_profile ? `
+                  <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1 text-xs">
+                    <p><span class="text-slate-400">Şirket Tipi:</span> <strong class="text-white">${sp.ideal_customer_profile.company_type}</strong></p>
+                    <p><span class="text-slate-400">Alım Kapasitesi:</span> <strong class="text-emerald-400">${sp.ideal_customer_profile.annual_import_capacity}</strong></p>
+                    <p><span class="text-slate-400">Sorun:</span> <span class="text-slate-200">${sp.ideal_customer_profile.key_pain_point}</span></p>
+                    <p><span class="text-slate-400">Karar Vericiler:</span> <span class="text-teal-300">${sp.ideal_customer_profile.decision_maker_titles}</span></p>
+                  </div>
+                ` : ""}
+                <div class="space-y-2">
+                  ${(sp.budget_and_channels || []).map(ch => `
+                    <div class="p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-xs">
+                      <div class="flex justify-between font-bold text-white mb-1"><span>${ch.channel}</span><span class="text-emerald-400">${ch.allocation}</span></div>
+                      <p class="text-slate-300">${ch.zero_capital_tactic}</p>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+                <h3 class="text-sm font-bold text-white">📅 Haftalık Pazarlama Stratejisi</h3>
+                <div class="space-y-2.5">
+                  ${(sp.weekly_strategy || []).map(w => `
+                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1">
+                      <div class="flex justify-between text-xs"><span class="font-bold text-emerald-400">${w.day_block}</span><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">${w.channel}</span></div>
+                      <p class="text-xs text-slate-200">${w.action_plan}</p>
+                      <p class="text-[11px] text-teal-400">KPI: ${w.kpi_target}</p>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+              <h3 class="text-sm font-bold text-white">⚡ Yöneticilere Günlük Yapılacak İşler</h3>
+              <div class="divide-y divide-slate-800">
+                ${(sp.daily_executive_tasks || []).map(dt => `
+                  <div class="py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div class="flex items-center gap-2">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold ${dt.priority === "Yüksek" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300"}">${dt.priority}</span>
+                        <p class="text-sm font-semibold text-white">${dt.task}</p>
+                      </div>
+                      <p class="text-xs text-slate-400">Sorumlu: ${dt.owner} • Etki: ${dt.impact}</p>
+                    </div>
+                    <button onclick="pushDailyTaskToWorkflow('${(dt.task || "").replace(/'/g, "")}', '${dt.priority}')" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-semibold">+ Görevlere Aktar</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Merkez strateji motorunu çalıştırmak için yukarıdaki butona basın.</div>`}
+        `;
+
+      // 2. AI COMPETITOR INTELLIGENCE
+      } else if (state.module === "competitors") {
+        const cr = state.competitorReport;
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" value="${state.competitorInput.market}" oninput="state.competitorInput.market=this.value" placeholder="Hedef Pazar" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.competitorInput.sector}" oninput="state.competitorInput.sector=this.value" placeholder="Sektör" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.competitorInput.knownCompetitors}" oninput="state.competitorInput.knownCompetitors=this.value" placeholder="Bilinen Rakipler (Opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <button onclick="runCompetitorIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "⚔️ Rakipler analiz ediliyor..." : "⚔️ Rakip Analizi & Farklılaşma Raporu Üret"}
+            </button>
+          </div>
+          ${cr ? `
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="lg:col-span-2 bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 space-y-2">
+                <h3 class="text-xs font-bold uppercase text-emerald-400">🚀 SEMRUK Global Farklılaşma Stratejisi</h3>
+                <p class="text-sm text-slate-200">${cr.differentiation_strategy || ""}</p>
+                <div class="flex flex-wrap gap-2 pt-2">
+                  ${(cr.winning_angles || []).map(ang => `<span class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs">✓ ${ang}</span>`).join("")}
+                </div>
+              </div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+                <h3 class="text-xs font-bold uppercase text-teal-400">📊 Pazar Görünürlüğü</h3>
+                <p class="text-xs text-slate-300">${cr.market_overview || ""}</p>
+                ${(cr.competitors || []).map(c => `
+                  <div>
+                    <div class="flex justify-between text-xs mb-1"><span class="text-white">${c.name}</span><span class="text-emerald-400 font-bold">%${c.share_of_voice_pct || 20}</span></div>
+                    <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.min(100, c.share_of_voice_pct || 20)}%"></div></div>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${(cr.competitors || []).map(c => `
+                <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+                  <div class="flex justify-between"><div><h4 class="font-bold text-white">${c.name}</h4><span class="text-xs text-emerald-400">${c.website || ""}</span></div><span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs">SOV: %${c.share_of_voice_pct || 20}</span></div>
+                  <p class="text-xs"><strong class="text-slate-400">Hizmet & Fiyatlandırma:</strong> <span class="text-slate-200">${c.services_and_pricing}</span></p>
+                  <p class="text-xs"><strong class="text-slate-400">Web & Sosyal Medya İçeriği:</strong> <span class="text-slate-200">${c.web_social_content}</span></p>
+                  <div class="grid grid-cols-2 gap-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20"><span class="font-bold text-emerald-400 block mb-1">+ Güçlü Yönler</span><span class="text-slate-300">${c.strengths}</span></div>
+                    <div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/20"><span class="font-bold text-rose-400 block mb-1">- Zayıf Yönler</span><span class="text-slate-300">${c.weaknesses}</span></div>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Rakip analizi başlatmak için pazar ve sektör girin.</div>`}
+        `;
+
+      // 3. ABM ENGINE
+      } else if (state.module === "abm") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" value="${state.abmInput.targetCountry}" oninput="state.abmInput.targetCountry=this.value" placeholder="Hedef Ülke (örn. Almanya)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.abmInput.targetSector}" oninput="state.abmInput.targetSector=this.value" placeholder="Hedef Sektör" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <select onchange="state.abmInput.accountCount=Number(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-300">
+                <option value="15" ${state.abmInput.accountCount === 15 ? "selected" : ""}>🎯 15 Büyük Kurumsal Hesap</option>
+                <option value="30" ${state.abmInput.accountCount === 30 ? "selected" : ""}>🎯 30 Büyük Kurumsal Hesap</option>
+              </select>
+            </div>
+            <button onclick="runAbmEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🎯 ABM hesapları ve karar vericiler hazırlanıyor..." : "🎯 ABM Hedef Hesap Planını Oluştur"}
+            </button>
+          </div>
+          ${state.abmAccounts.length ? `
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                  <tr><th class="p-4 text-start">Şirket</th><th class="p-4 text-start">Karar Verici</th><th class="p-4 text-start">İhtiyaç & Yaklaşım</th><th class="p-4 text-start">Çok Kanallı Plan</th><th class="p-4 text-start">İlgi</th><th class="p-4 text-start">Satış</th></tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${state.abmAccounts.map((acc, idx) => `
+                    <tr>
+                      <td class="p-4 font-semibold text-white">${acc.company_name}<div class="text-xs text-emerald-400">${acc.website || ""}</div></td>
+                      <td class="p-4 text-xs text-teal-300">${acc.decision_maker}</td>
+                      <td class="p-4 text-xs text-slate-300 max-w-sm"><p class="text-slate-400">${acc.needs_analysis}</p><p class="text-white mt-1">💡 ${acc.custom_approach}</p></td>
+                      <td class="p-4 text-xs text-slate-300 max-w-xs">${acc.channel_sequence}</td>
+                      <td class="p-4"><span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">${acc.intent_score}%</span></td>
+                      <td class="p-4"><button onclick="promoteAbmToSales(${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold whitespace-nowrap">${acc.stage === "Satışa Aktarıldı ✓" ? "Aktarıldı ✓" : "✍️ Satışa Aktar"}</button></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Hedef ülke/sektör seçip ABM planını oluşturun.</div>`}
+        `;
+
+      // 4. AI SEO & CONTENT MARKETING
+      } else if (state.module === "seo") {
+        const sr = state.seoReport;
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <input type="text" value="${state.seoInput.topic}" oninput="state.seoInput.topic=this.value" placeholder="Konu / Anahtar Kelime Odak" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.seoInput.market}" oninput="state.seoInput.market=this.value" placeholder="Hedef Bölge / Dil" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <button onclick="runSeoEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🔍 SEO ve içerik stratejisi hazırlanıyor..." : "🔍 Anahtar Kelime, Görünürlük & İçerik Planı Üret"}
+            </button>
+          </div>
+          ${sr ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <h4 class="text-xs font-bold uppercase text-emerald-400">🌐 Google Arama Görünürlüğü</h4>
+                <p class="text-xs text-slate-200 leading-relaxed">${sr.visibility_summary || ""}</p>
+              </div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <h4 class="text-xs font-bold uppercase text-teal-400">⚔️ Rakiplerin İçerik Stratejisi</h4>
+                <p class="text-xs text-slate-200 leading-relaxed">${sr.competitor_content_strategy || ""}</p>
+              </div>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+              <h4 class="text-sm font-bold text-white">🔑 Anahtar Kelime Fırsatları</h4>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                ${(sr.keywords || []).map(k => `
+                  <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+                    <div class="font-bold text-emerald-400">${k.keyword}</div>
+                    <div class="text-slate-400">Niyet: ${k.search_intent} • Zorluk: ${k.difficulty}</div>
+                    <p class="text-slate-200">${k.opportunity_note}</p>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <h4 class="text-sm font-bold text-white">📝 Blog & Web İçerik Planı</h4>
+                ${(sr.content_calendar || []).map(item => `
+                  <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs">
+                    <div class="font-bold text-white">${item.title}</div>
+                    <div class="text-teal-400 mt-0.5">${item.format} • Kelime: ${item.target_keyword}</div>
+                    <p class="text-slate-300 mt-1">${item.goal}</p>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <div class="flex justify-between items-center"><h4 class="text-sm font-bold text-white">✍️ SEO Uyumlu İçerik Taslağı</h4><button onclick="copyText(\`${(sr.seo_draft || "").replace(/`/g, "")}\`)" class="px-2.5 py-1 rounded bg-slate-800 text-xs">📋 Kopyala</button></div>
+                <p class="text-xs text-slate-200 whitespace-pre-line bg-slate-900 p-3.5 rounded-xl border border-slate-800">${sr.seo_draft || ""}</p>
+              </div>
+            </div>
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">SEO anahtar kelime ve taslak üretmek için yukarıdaki butona basın.</div>`}
+        `;
+
+      // 5. SOCIAL MEDIA GROWTH CENTER
+      } else if (state.module === "social") {
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <select onchange="state.socialInput.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                <option value="LinkedIn" ${state.socialInput.channel === "LinkedIn" ? "selected" : ""}>LinkedIn</option>
+                <option value="Instagram" ${state.socialInput.channel === "Instagram" ? "selected" : ""}>Instagram</option>
+                <option value="Facebook" ${state.socialInput.channel === "Facebook" ? "selected" : ""}>Facebook</option>
+              </select>
+              <input type="text" value="${state.socialInput.theme}" oninput="state.socialInput.theme=this.value" placeholder="Gönderi / Reklam Konusu" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <button onclick="generateSocialPost()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "📱 Gönderi fikri ve metni hazırlanıyor..." : "📱 AI ile Yeni Gönderi & Takvim Kartı Üret"}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            ${state.socialPosts.map(p => `
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-3">
+                <div class="space-y-2">
+                  <div class="flex justify-between items-center text-xs">
+                    <span class="px-2.5 py-0.5 rounded bg-teal-500/15 text-teal-300 font-bold">${p.platform}</span>
+                    <span class="text-slate-400">${p.date}</span>
+                  </div>
+                  <h4 class="font-bold text-sm text-white">${p.title}</h4>
+                  <p class="text-xs text-slate-300 bg-slate-900 p-3 rounded-xl border border-slate-800">${p.copy}</p>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+                  <span class="text-emerald-400 font-medium">${p.engagement}</span>
+                  <button onclick="cycleSocialStatus('${p.id}')" class="px-2.5 py-1 rounded-lg font-semibold ${p.status.includes("Onaylandı") ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${p.status} ↻</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+
+      // 6. CAMPAIGN INTELLIGENCE (CAC & ROI)
+      } else if (state.module === "campaignIntel") {
+        const totBudget = state.campaigns.reduce((s, c) => s + Number(c.budget || 0), 0);
+        const totLeads = Math.max(1, state.campaigns.reduce((s, c) => s + Number(c.leads || 0), 0));
+        const totRev = state.campaigns.reduce((s, c) => s + Number(c.revenue || 0), 0);
+        const cac = (totBudget / totLeads).toFixed(1);
+        const roi = totBudget > 0 ? Math.round(((totRev - totBudget) / totBudget) * 100) : 100;
+
+        view.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="bg-[#0f172a] border border-slate-800 p-4 rounded-2xl"><p class="text-xs text-slate-400">Toplam Bütçe</p><p class="text-xl font-bold text-white mt-1">$${totBudget.toLocaleString()}</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-4 rounded-2xl"><p class="text-xs text-slate-400">Müşteri Edinme (CAC)</p><p class="text-xl font-bold text-teal-400 mt-1">$${cac}</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-4 rounded-2xl"><p class="text-xs text-slate-400">Kampanya Geliri</p><p class="text-xl font-bold text-emerald-400 mt-1">$${totRev.toLocaleString()}</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-4 rounded-2xl"><p class="text-xs text-slate-400">Yatırım Getirisi (ROI)</p><p class="text-xl font-bold text-emerald-400 mt-1">%${roi}</p></div>
+          </div>
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
+            <h4 class="text-sm font-bold text-white">+ Yeni Kampanya Ekle & Karşılaştır</h4>
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+              <input type="text" value="${state.newCamp.name}" oninput="state.newCamp.name=this.value" placeholder="Kampanya Adı" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input type="text" value="${state.newCamp.target}" oninput="state.newCamp.target=this.value" placeholder="Hedef Kitle / Ülke" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input type="number" value="${state.newCamp.budget}" oninput="state.newCamp.budget=this.value" placeholder="Bütçe ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <input type="number" value="${state.newCamp.leads}" oninput="state.newCamp.leads=this.value" placeholder="Kazanılan Lead" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+              <button onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Kampanya Ekle</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${state.campaigns.map(c => {
+              const cCac = c.leads > 0 ? (c.budget / c.leads).toFixed(1) : "0";
+              const cRoi = c.budget > 0 ? Math.round(((c.revenue - c.budget) / c.budget) * 100) + "%" : "Organik";
+              return `
+                <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                  <div class="flex justify-between"><h4 class="font-bold text-sm text-white">${c.name}</h4><span class="text-xs text-emerald-400 font-bold">ROI: ${cRoi}</span></div>
+                  <p class="text-xs text-slate-400">${c.target} • ${c.channel}</p>
+                  <div class="flex gap-4 pt-2 text-xs text-slate-200">
+                    <span>Bütçe: <strong>$${Number(c.budget).toLocaleString()}</strong></span>
+                    <span>Lead: <strong>${c.leads}</strong></span>
+                    <span>CAC: <strong class="text-teal-400">$${cCac}</strong></span>
+                    <span>Gelir: <strong class="text-emerald-400">$${Number(c.revenue).toLocaleString()}</strong></span>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+
+      // 7. CUSTOMER JOURNEY & CONVERSION ENGINE
+      } else if (state.module === "journey") {
+        const jr = state.journeyReport;
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <input type="text" value="${state.journeyInput.funnelStageFocus}" oninput="state.journeyInput.funnelStageFocus=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            <button onclick="runJourneyEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🔀 Müşteri yolculuğu ve huni kayıpları analiz ediliyor..." : "🔀 Müşteri Yolculuğu & Dönüşüm Analizi Üret"}
+            </button>
+          </div>
+          ${jr ? `
+            <div class="bg-[#0f172a] border border-rose-500/30 rounded-2xl p-5 space-y-2">
+              <h4 class="text-xs font-bold uppercase text-rose-400">🚨 Müşteri Kayıp Noktası & Form/Teklif Dönüşümü</h4>
+              <p class="text-sm text-white font-semibold">${jr.drop_off_bottleneck || ""}</p>
+              <p class="text-xs text-slate-300">${jr.form_and_quote_insights || ""}</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              ${(jr.funnel_stages || []).map(fs => `
+                <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-1">
+                  <div class="text-xs text-slate-400">${fs.stage}</div>
+                  <div class="text-2xl font-bold text-emerald-400">${fs.conversion_pct}</div>
+                  <div class="text-[11px] text-teal-400">Ort. Süre: ${fs.avg_time}</div>
+                  <p class="text-xs text-slate-300 pt-1">${fs.note}</p>
+                </div>
+              `).join("")}
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+              <h4 class="text-sm font-bold text-white">💡 Dönüşüm Artırma Önerileri</h4>
+              ${(jr.conversion_recommendations || []).map(r => `<p class="text-xs text-emerald-300">✓ ${r}</p>`).join("")}
+            </div>
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Huni dönüşüm ve kayıp analizini başlatmak için yukarıdaki butona basın.</div>`}
+        `;
+
+      // 8. CUSTOMER RETENTION INTELLIGENCE
+      } else if (state.module === "retention") {
+        const rr = state.retentionReport;
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h4 class="text-sm font-bold text-white">Mevcut Müşteri Sağlığı, Kayıp Riski & Yeniden Satış</h4>
+              <p class="text-xs text-slate-400">İletişim süresi ve hesap sağlığına göre riskli müşterileri tespit eder.</p>
+            </div>
+            <button onclick="runRetentionEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🛡️ Müşteri elde tutma analizi yapılıyor..." : "🛡️ Kayıp Riski & Yeniden Satış Analizi Üret"}
+            </button>
+          </div>
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                <tr><th class="p-4 text-start">Müşteri</th><th class="p-4 text-start">Son Temas</th><th class="p-4 text-start">Sağlık</th><th class="p-4 text-start">Yeniden Satış Fırsatı</th></tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${state.companies.slice(0, 8).map(c => {
+                  const risk = (c.health_score || 85) < 60;
+                  return `
+                    <tr>
+                      <td class="p-4 font-semibold text-white">${c.name}</td>
+                      <td class="p-4 text-xs text-slate-300">${c.last_contact_days || 10} gün önce</td>
+                      <td class="p-4"><span class="px-2.5 py-1 rounded text-xs font-bold ${risk ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/20 text-emerald-300"}">${risk ? "Riskli" : "Sağlıklı"} (${c.health_score || 85})</span></td>
+                      <td class="p-4 text-xs text-teal-300">${c.upsell_note || "Ek sipariş / yeni ürün"}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>
+          ${rr ? `
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <h4 class="text-sm font-bold text-rose-400">🚨 Kaybedilme Riski Uyarıları</h4>
+                ${(rr.churn_alerts || []).map(a => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"><strong class="text-white">${a.company} (${a.risk_level})</strong><p class="text-slate-300 mt-1">${a.reason}</p><p class="text-emerald-400 mt-1">Aksiyon: ${a.retention_action}</p></div>`).join("")}
+              </div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                <h4 class="text-sm font-bold text-emerald-400">💎 Yeniden Satış & Memnuniyet Özeti</h4>
+                ${(rr.upsell_opportunities || []).map(u => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"><strong class="text-white">${u.company}</strong> — <span class="text-teal-300">${u.est_value}</span><p class="text-slate-300 mt-1">${u.offer}</p></div>`).join("")}
+                <p class="text-xs text-slate-300 pt-2">Geri Bildirim: ${rr.feedback_summary || ""}</p>
+              </div>
+            </div>
+          ` : ""}
+        `;
+
+      // 9. DIŞ TİCARET ARAÇLARI
+      } else if (state.module === "tradeTools") {
+        const to = state.tradeOutput;
+        view.innerHTML = `
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <input type="text" value="${state.tradeInput.productName}" oninput="state.tradeInput.productName=this.value" placeholder="Ürün" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.tradeInput.destination}" oninput="state.tradeInput.destination=this.value" placeholder="Varış Ülke/Liman" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.tradeInput.incoterms}" oninput="state.tradeInput.incoterms=this.value" placeholder="Incoterms (FOB/CIF)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <input type="text" value="${state.tradeInput.quantityAndPrice}" oninput="state.tradeInput.quantityAndPrice=this.value" placeholder="Miktar & Fiyat" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input type="text" value="${state.tradeInput.paymentTerm}" oninput="state.tradeInput.paymentTerm=this.value" placeholder="Ödeme Şartı" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            </div>
+            <input type="text" value="${state.tradeInput.customerObjection}" oninput="state.tradeInput.customerObjection=this.value" placeholder="Müşteri İtirazı" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            <button onclick="runTradeTools()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
+              ${state.isLoading ? "🚢 Proforma, GTİP ve itiraz yanıtı hazırlanıyor..." : "🚢 Proforma Taslağı, GTİP/Lojistik & İtiraz Yanıtı Üret"}
+            </button>
+          </div>
+          ${to ? `
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><h4 class="text-xs font-bold uppercase text-emerald-400">📄 Proforma / Teklif Taslağı</h4><p class="text-xs text-slate-200 whitespace-pre-line">${to.proforma_draft || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><h4 class="text-xs font-bold uppercase text-teal-400">🚢 GTİP, Gümrük & Lojistik</h4><p class="text-xs text-slate-200 whitespace-pre-line">${to.hs_code_and_customs || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><h4 class="text-xs font-bold uppercase text-amber-400">💬 İtiraza Karşı Yanıt</h4><p class="text-xs text-slate-200 whitespace-pre-line">${to.objection_reply || ""}</p></div>
+            </div>
+          ` : ""}
+        `;
+
+      // 10. DASHBOARD
+      } else if (state.module === "dashboard") {
         view.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
-              <p class="text-xs text-slate-400">${t.kpiCompanies}</p>
-              <p class="text-2xl font-bold text-white mt-1">${state.companies.length}</p>
-              <span class="text-[11px] text-emerald-400">Supabase Synced</span>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
-              <p class="text-xs text-slate-400">${t.kpiPipeline}</p>
-              <p class="text-2xl font-bold text-emerald-400 mt-1">$${totalPipeline.toLocaleString()}</p>
-              <span class="text-[11px] text-slate-400">${state.deals.length} Active Deals</span>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
-              <p class="text-xs text-slate-400">${t.kpiAvgScore}</p>
-              <p class="text-2xl font-bold text-white mt-1">${avgScore} / 100</p>
-              <span class="text-[11px] text-teal-400">Multi-Model AI</span>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
-              <p class="text-xs text-slate-400">${t.kpiTasks}</p>
-              <p class="text-2xl font-bold text-amber-400 mt-1">${state.tasks.filter(x => !x.done).length}</p>
-              <span class="text-[11px] text-slate-400">Active Operations</span>
-            </div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${t.kpiCompanies}</p><p class="text-2xl font-bold text-white mt-1">${state.companies.length}</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${t.kpiPipeline}</p><p class="text-2xl font-bold text-emerald-400 mt-1">$${totalPipeline.toLocaleString()}</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${t.kpiAvgScore}</p><p class="text-2xl font-bold text-white mt-1">${avgScore} / 100</p></div>
+            <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${t.kpiTasks}</p><p class="text-2xl font-bold text-amber-400 mt-1">${state.tasks.filter(x => !x.done).length}</p></div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
@@ -926,10 +1676,7 @@ Return a JSON object with exact keys:
               <div class="space-y-3">
                 ${state.companies.slice(0, 6).map(c => `
                   <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800">
-                    <div>
-                      <p class="font-semibold text-sm text-white">${c.name}</p>
-                      <p class="text-xs text-slate-400">${c.city || ""}, ${c.country || ""} • ${c.sector || c.industry || ""}</p>
-                    </div>
+                    <div><p class="font-semibold text-sm text-white">${c.name}</p><p class="text-xs text-slate-400">${c.city || ""}, ${c.country || ""} • ${c.sector || c.industry || ""}</p></div>
                     <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">${c.ai_score || 90}%</span>
                   </div>
                 `).join("")}
@@ -941,17 +1688,7 @@ Return a JSON object with exact keys:
                 ${t.stages.map((st, idx) => {
                   const stDeals = state.deals.filter(d => d.stage === idx);
                   const pct = state.deals.length ? Math.round((stDeals.length / state.deals.length) * 100) : 0;
-                  return `
-                    <div>
-                      <div class="flex justify-between text-xs mb-1">
-                        <span class="text-slate-300">${st}</span>
-                        <span class="text-emerald-400 font-semibold">${stDeals.length} (${pct}%)</span>
-                      </div>
-                      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                        <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
-                      </div>
-                    </div>
-                  `;
+                  return `<div><div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${st}</span><span class="text-emerald-400 font-semibold">${stDeals.length} (${pct}%)</span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div></div>`;
                 }).join("")}
               </div>
             </div>
@@ -972,47 +1709,15 @@ Return a JSON object with exact keys:
               </select>
             </div>
             <div class="flex flex-wrap items-center gap-3">
-              ${!state.scanProgress.running ? `
-                <button onclick="runLeadSearch()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
-                  ${t.findLeadsBtn} (${state.searchInput.targetCount})
-                </button>
-              ` : `
-                <button onclick="stopLeadSearch()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">
-                  ${t.stopBtn}
-                </button>
-              `}
-              ${state.discoveredLeads.length > 0 ? `
-                <button onclick="bulkSaveAllLeads()" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold">
-                  ${t.bulkSaveBtn} (${state.discoveredLeads.filter(l => !l._saved).length})
-                </button>
-                <button onclick="exportCsvData(state.discoveredLeads, 'AltuntasAI_Leads.csv')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
-                  ${t.exportCsvBtn}
-                </button>
-              ` : ""}
+              ${!state.scanProgress.running ? `<button onclick="runLeadSearch()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${t.findLeadsBtn} (${state.searchInput.targetCount})</button>` : `<button onclick="stopLeadSearch()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">${t.stopBtn}</button>`}
+              ${state.discoveredLeads.length > 0 ? `<button onclick="bulkSaveAllLeads()" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold">${t.bulkSaveBtn} (${state.discoveredLeads.filter(l => !l._saved).length})</button><button onclick="exportCsvData(state.discoveredLeads, 'AltuntasAI_Leads.csv')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">${t.exportCsvBtn}</button>` : ""}
             </div>
-            ${state.scanProgress.statusText ? `
-              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                <div class="flex justify-between text-xs">
-                  <span class="text-emerald-300 font-medium">${state.scanProgress.statusText}</span>
-                  <span class="text-slate-400 font-bold">${state.discoveredLeads.length} / ${state.searchInput.targetCount}</span>
-                </div>
-                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
-                  <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width:${Math.min(100, Math.round((state.discoveredLeads.length / state.searchInput.targetCount) * 100))}%"></div>
-                </div>
-              </div>
-            ` : ""}
+            ${state.scanProgress.statusText ? `<div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2"><div class="flex justify-between text-xs"><span class="text-emerald-300 font-medium">${state.scanProgress.statusText}</span><span class="text-slate-400 font-bold">${state.discoveredLeads.length} / ${state.searchInput.targetCount}</span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width:${Math.min(100, Math.round((state.discoveredLeads.length / state.searchInput.targetCount) * 100))}%"></div></div></div>` : ""}
           </div>
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto max-h-[600px] overflow-y-auto">
             <table class="w-full text-start text-sm">
               <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800 sticky top-0 z-10">
-                <tr>
-                  <th class="p-4 text-start">#</th>
-                  <th class="p-4 text-start">${t.companyName}</th>
-                  <th class="p-4 text-start">${t.location}</th>
-                  <th class="p-4 text-start">${t.sector}</th>
-                  <th class="p-4 text-start">${t.aiFitReason}</th>
-                  <th class="p-4 text-start">${t.action}</th>
-                </tr>
+                <tr><th class="p-4 text-start">#</th><th class="p-4 text-start">${t.companyName}</th><th class="p-4 text-start">${t.location}</th><th class="p-4 text-start">${t.sector}</th><th class="p-4 text-start">${t.aiFitReason}</th><th class="p-4 text-start">${t.action}</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-800">
                 ${state.discoveredLeads.map((l, i) => `
@@ -1022,11 +1727,7 @@ Return a JSON object with exact keys:
                     <td class="p-4 text-slate-300">${l.city || ""}, ${l.country || ""}</td>
                     <td class="p-4 text-slate-300">${l.sector || ""}</td>
                     <td class="p-4 text-xs text-slate-300 max-w-md">${l.ai_summary || ""}</td>
-                    <td class="p-4">
-                      <button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold whitespace-nowrap">
-                        ${l._saved ? t.saved : t.saveToCrm}
-                      </button>
-                    </td>
+                    <td class="p-4"><button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold whitespace-nowrap">${l._saved ? t.saved : t.saveToCrm}</button></td>
                   </tr>
                 `).join("")}
               </tbody>
@@ -1039,61 +1740,26 @@ Return a JSON object with exact keys:
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <select onchange="state.intelInput.selectedCompany=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                ${state.companies.slice(0, 150).map(c => {
-                  const val = `${c.name} (${c.country || ""})`;
-                  return `<option value="${val}" ${state.intelInput.selectedCompany === val ? "selected" : ""}>${c.name} — ${c.country || ""}</option>`;
-                }).join("")}
+                ${state.companies.slice(0, 150).map(c => `<option value="${c.name} (${c.country || ""})" ${state.intelInput.selectedCompany === `${c.name} (${c.country || ""})` ? "selected" : ""}>${c.name} — ${c.country || ""}</option>`).join("")}
               </select>
               <input type="text" value="${state.intelInput.customCompany}" oninput="state.intelInput.customCompany=this.value" placeholder="${t.customCompanyPlaceholder}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               <input type="text" value="${state.intelInput.offerFocus}" oninput="state.intelInput.offerFocus=this.value" placeholder="${t.offerFocusPlaceholder}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
             </div>
             <div class="flex flex-wrap items-center gap-3">
-              <button onclick="runCompanyIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
-                ${state.isLoading ? t.analyzing : t.analyzeBtn}
-              </button>
-              ${rep ? `
-                <button onclick="sendIntelToAssistant('${(rep.company_name || "").replace(/'/g, "")}')" class="px-4 py-2.5 rounded-xl bg-teal-600/20 border border-teal-500/40 text-teal-300 text-xs font-semibold">
-                  ${t.useInAssistantBtn}
-                </button>
-              ` : ""}
+              <button onclick="runCompanyIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? t.analyzing : t.analyzeBtn}</button>
+              ${rep ? `<button onclick="sendIntelToAssistant('${(rep.company_name || "").replace(/'/g, "")}')" class="px-4 py-2.5 rounded-xl bg-teal-600/20 border border-teal-500/40 text-teal-300 text-xs font-semibold">${t.useInAssistantBtn}</button>` : ""}
             </div>
           </div>
           ${rep ? `
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 space-y-2">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-emerald-400">${t.intelCards.score}</span>
-                  <span class="text-2xl font-extrabold text-emerald-400">${rep.fit_score}/100</span>
-                </div>
-                <p class="text-sm font-semibold text-white">${rep.company_name || ""}</p>
-                <p class="text-xs text-slate-300 leading-relaxed">${rep.verdict || ""}</p>
-              </div>
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                <span class="text-xs font-bold text-teal-400">${t.intelCards.volume}</span>
-                <p class="text-xs text-slate-200 leading-relaxed pt-1">${rep.import_volume || ""}</p>
-              </div>
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                <span class="text-xs font-bold text-amber-400">${t.intelCards.certs}</span>
-                <p class="text-xs text-slate-200 leading-relaxed pt-1">${rep.certifications || ""}</p>
-              </div>
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                <span class="text-xs font-bold text-sky-400">${t.intelCards.buyers}</span>
-                <p class="text-xs text-slate-200 leading-relaxed pt-1">${rep.decision_makers || ""}</p>
-              </div>
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                <span class="text-xs font-bold text-purple-400">${t.intelCards.pitch}</span>
-                <p class="text-xs text-slate-200 leading-relaxed pt-1">${rep.winning_pitch || ""}</p>
-              </div>
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                <span class="text-xs font-bold text-rose-400">${t.intelCards.risk}</span>
-                <p class="text-xs text-slate-200 leading-relaxed pt-1">${rep.risk_and_payment || ""}</p>
-              </div>
+              <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 space-y-2"><div class="flex items-center justify-between"><span class="text-xs font-bold text-emerald-400">${t.intelCards.score}</span><span class="text-2xl font-extrabold text-emerald-400">${rep.fit_score}/100</span></div><p class="text-sm font-semibold text-white">${rep.company_name || ""}</p><p class="text-xs text-slate-300">${rep.verdict || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><span class="text-xs font-bold text-teal-400">${t.intelCards.volume}</span><p class="text-xs text-slate-200">${rep.import_volume || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><span class="text-xs font-bold text-amber-400">${t.intelCards.certs}</span><p class="text-xs text-slate-200">${rep.certifications || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><span class="text-xs font-bold text-sky-400">${t.intelCards.buyers}</span><p class="text-xs text-slate-200">${rep.decision_makers || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><span class="text-xs font-bold text-purple-400">${t.intelCards.pitch}</span><p class="text-xs text-slate-200">${rep.winning_pitch || ""}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2"><span class="text-xs font-bold text-rose-400">${t.intelCards.risk}</span><p class="text-xs text-slate-200">${rep.risk_and_payment || ""}</p></div>
             </div>
-          ` : `
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
-              Yukarıdan CRM'deki bir şirketi seçin veya herhangi bir şirket adı yazıp 'Derin İstihbarat Raporu Üret' butonuna basın.
-            </div>
-          `}
+          ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Şirket seçin veya yazıp derin istihbarat raporu üretin.</div>`}
         `;
       } else if (state.module === "crm") {
         const filtered = state.companies.filter(c => {
@@ -1111,13 +1777,7 @@ Return a JSON object with exact keys:
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto max-h-[620px] overflow-y-auto">
             <table class="w-full text-sm">
               <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800 sticky top-0">
-                <tr>
-                  <th class="p-4 text-start">#</th>
-                  <th class="p-4 text-start">${t.companyName}</th>
-                  <th class="p-4 text-start">${t.location}</th>
-                  <th class="p-4 text-start">${t.sector}</th>
-                  <th class="p-4 text-start">Hızlı Aksiyon</th>
-                </tr>
+                <tr><th class="p-4 text-start">#</th><th class="p-4 text-start">${t.companyName}</th><th class="p-4 text-start">${t.location}</th><th class="p-4 text-start">${t.sector}</th><th class="p-4 text-start">Hızlı Aksiyon</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-800">
                 ${filtered.map((c, idx) => `
@@ -1146,21 +1806,11 @@ Return a JSON object with exact keys:
           <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
             ${t.stages.map((st, idx) => `
               <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3 space-y-3 min-h-[340px]">
-                <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span class="text-xs font-bold text-slate-200">${st}</span>
-                  <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400">${state.deals.filter(d => d.stage === idx).length}</span>
-                </div>
+                <div class="flex items-center justify-between border-b border-slate-800 pb-2"><span class="text-xs font-bold text-slate-200">${st}</span><span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-emerald-400">${state.deals.filter(d => d.stage === idx).length}</span></div>
                 ${state.deals.filter(d => d.stage === idx).map(d => `
                   <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
-                    <p class="text-xs font-bold text-white">${d.title}</p>
-                    <p class="text-[11px] text-slate-400">${d.company}</p>
-                    <div class="flex items-center justify-between pt-1">
-                      <span class="text-xs font-bold text-emerald-400">$${d.value.toLocaleString()}</span>
-                      <div class="flex gap-1">
-                        <button onclick="moveDealStage('${d.id}', -1)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-xs">◀</button>
-                        <button onclick="moveDealStage('${d.id}', 1)" class="px-2 py-0.5 bg-slate-800 hover:bg-slate-700 rounded text-xs">▶</button>
-                      </div>
-                    </div>
+                    <p class="text-xs font-bold text-white">${d.title}</p><p class="text-[11px] text-slate-400">${d.company}</p>
+                    <div class="flex items-center justify-between pt-1"><span class="text-xs font-bold text-emerald-400">$${d.value.toLocaleString()}</span><div class="flex gap-1"><button onclick="moveDealStage('${d.id}', -1)" class="px-2 py-0.5 bg-slate-800 rounded text-xs">◀</button><button onclick="moveDealStage('${d.id}', 1)" class="px-2 py-0.5 bg-slate-800 rounded text-xs">▶</button></div></div>
                   </div>
                 `).join("")}
               </div>
@@ -1186,145 +1836,40 @@ Return a JSON object with exact keys:
                 <option value="Turkish (Kurumsal İhracat)">Türkçe (Kurumsal)</option>
               </select>
             </div>
-            <button onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
-              ${state.isLoading ? "..." : t.generateMsgBtn}
-            </button>
+            <button onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">${state.isLoading ? "..." : t.generateMsgBtn}</button>
             ${state.salesOutput ? `
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
-                  <div><h4 class="text-xs font-bold text-emerald-400 mb-2">EMAIL</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.email || ""}</p></div>
-                  <div class="flex gap-2 pt-2 border-t border-slate-800">
-                    <button onclick="copyText(\`${(state.salesOutput.email || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button>
-                    <a href="mailto:?subject=SEMRUK%20Global%20B2B%20Partnership&body=${encodeURIComponent(state.salesOutput.email || "")}" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs">✉️ Mail Aç</a>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
-                  <div><h4 class="text-xs font-bold text-emerald-400 mb-2">WHATSAPP</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.whatsapp || ""}</p></div>
-                  <div class="flex gap-2 pt-2 border-t border-slate-800">
-                    <button onclick="copyText(\`${(state.salesOutput.whatsapp || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button>
-                    <a href="https://wa.me/?text=${encodeURIComponent(state.salesOutput.whatsapp || "")}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">📱 WhatsApp Aç</a>
-                  </div>
-                </div>
-                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3">
-                  <div><h4 class="text-xs font-bold text-emerald-400 mb-2">LINKEDIN</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.linkedin || ""}</p></div>
-                  <div class="flex gap-2 pt-2 border-t border-slate-800">
-                    <button onclick="copyText(\`${(state.salesOutput.linkedin || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button>
-                  </div>
-                </div>
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3"><div><h4 class="text-xs font-bold text-emerald-400 mb-2">EMAIL</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.email || ""}</p></div><div class="flex gap-2 pt-2 border-t border-slate-800"><button onclick="copyText(\`${(state.salesOutput.email || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button><a href="mailto:?subject=SEMRUK%20Global%20B2B%20Partnership&body=${encodeURIComponent(state.salesOutput.email || "")}" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs">✉️ Mail Aç</a></div></div>
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3"><div><h4 class="text-xs font-bold text-emerald-400 mb-2">WHATSAPP</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.whatsapp || ""}</p></div><div class="flex gap-2 pt-2 border-t border-slate-800"><button onclick="copyText(\`${(state.salesOutput.whatsapp || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button><a href="https://wa.me/?text=${encodeURIComponent(state.salesOutput.whatsapp || "")}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">📱 WhatsApp Aç</a></div></div>
+                <div class="p-4 rounded-xl bg-slate-950 border border-slate-800 flex flex-col justify-between space-y-3"><div><h4 class="text-xs font-bold text-emerald-400 mb-2">LINKEDIN</h4><p class="text-xs text-slate-200 whitespace-pre-line">${state.salesOutput.linkedin || ""}</p></div><div class="flex gap-2 pt-2 border-t border-slate-800"><button onclick="copyText(\`${(state.salesOutput.linkedin || "").replace(/`/g, "")}\`)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs">📋 Kopyala</button></div></div>
               </div>
             ` : ""}
-          </div>
-        `;
-      } else if (state.module === "marketing") {
-        view.innerHTML = `
-          <div class="flex flex-wrap justify-between items-center gap-3 bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
-            <div>
-              <h3 class="text-sm font-bold text-white">B2B İhracat Kampanya Motoru</h3>
-              <p class="text-xs text-slate-400">Hedef pazarlara yönelik otomatik çok kanallı iletişim akışları</p>
-            </div>
-            <button onclick="createAiCampaign()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">
-              ${state.isLoading ? "AI Kampanya Hazırlıyor..." : "✨ AI ile Yeni Kampanya Oluştur"}
-            </button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${state.campaigns.map(c => `
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
-                <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 class="font-bold text-sm text-white">${c.name}</h4>
-                    <p class="text-xs text-slate-400 mt-0.5">${c.target} • ${c.channel}</p>
-                  </div>
-                  <button onclick="toggleCampaignStatus('${c.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold ${c.status === "Aktif" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${c.status}</button>
-                </div>
-                <p class="text-xs text-slate-300 bg-slate-900 p-3 rounded-xl border border-slate-800">${c.copy}</p>
-                <div class="flex justify-between text-xs text-slate-400 pt-1">
-                  <span>Gönderim: <strong class="text-white">${c.sent}</strong></span>
-                  <span>Dönüş: <strong class="text-emerald-400">${c.replies}</strong></span>
-                </div>
-              </div>
-            `).join("")}
           </div>
         `;
       } else if (state.module === "workflows") {
         view.innerHTML = `
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div class="flex justify-between items-center">
-              <h3 class="font-bold text-sm text-white">Operasyon & Takip Görevleri</h3>
-              <button onclick="addQuickTask()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${t.addTaskBtn}</button>
-            </div>
+            <div class="flex justify-between items-center"><h3 class="font-bold text-sm text-white">Operasyon & Takip Görevleri</h3><button onclick="addQuickTask()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${t.addTaskBtn}</button></div>
             <div class="space-y-2">
-              ${state.tasks.map(tk => `
-                <div onclick="toggleTask('${tk.id}')" class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700">
-                  <div>
-                    <p class="text-sm ${tk.done ? "line-through text-slate-500" : "text-white"}">${tk.title}</p>
-                    <span class="text-[11px] text-slate-400">Son Tarih: ${tk.due || "-"} • Öncelik: ${tk.priority || "Orta"}</span>
-                  </div>
-                  <span class="text-xs px-2.5 py-1 rounded-full ${tk.done ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-300"}">${tk.done ? "Tamamlandı ✓" : "Bekliyor"}</span>
-                </div>
-              `).join("")}
+              ${state.tasks.map(tk => `<div onclick="toggleTask('${tk.id}')" class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-900 border border-slate-800 cursor-pointer hover:border-slate-700"><div><p class="text-sm ${tk.done ? "line-through text-slate-500" : "text-white"}">${tk.title}</p><span class="text-[11px] text-slate-400">Son Tarih: ${tk.due || "-"} • Öncelik: ${tk.priority || "Orta"}</span></div><span class="text-xs px-2.5 py-1 rounded-full ${tk.done ? "bg-emerald-500/20 text-emerald-400" : "bg-amber-500/20 text-amber-300"}">${tk.done ? "Tamamlandı ✓" : "Bekliyor"}</span></div>`).join("")}
             </div>
           </div>
         `;
       } else if (state.module === "integrations") {
         view.innerHTML = `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div class="flex justify-between items-center">
-                <h4 class="font-bold text-sm text-white">🗄️ Supabase PostgreSQL</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs ${sbClient ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${sbClient ? "Bağlı" : "Ayar Gerekli"}</span>
-              </div>
-              <p class="text-xs text-slate-400">CRM şirketleri, fırsatlar ve görevler bulut veritabanında senkronize edilir.</p>
-              <button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">Bağlantıyı Düzenle</button>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div class="flex justify-between items-center">
-                <h4 class="font-bold text-sm text-white">✨ Multi-Model Gemini AI</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Strict JSON)" : "Anahtar Gerekli"}</span>
-              </div>
-              <p class="text-xs text-slate-400">Yoğunluk anında otomatik yedek modellere geçen kesintisiz B2B analiz motoru.</p>
-              <button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">API Anahtarı Güncelle</button>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div class="flex justify-between items-center">
-                <h4 class="font-bold text-sm text-white">⚡ n8n Otomasyon Webhook</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs ${state.webhookUrl ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${state.webhookUrl ? "Tanımlı" : "Opsiyonel"}</span>
-              </div>
-              <p class="text-xs text-slate-400">CRM verilerini tek tıkla n8n iş akışlarına tetikler.</p>
-              <div class="flex gap-2">
-                <button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">URL Gir</button>
-                <button onclick="testWebhookPing()" class="px-3.5 py-2 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-semibold">Test Sinyali Gönder</button>
-              </div>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
-              <div class="flex justify-between items-center">
-                <h4 class="font-bold text-sm text-white">📱 WhatsApp Direct & Business</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-300">Hazır</span>
-              </div>
-              <p class="text-xs text-slate-400">AI Satış Asistanı üzerinden üretilen metinleri tek dokunuşla WhatsApp'a aktarır.</p>
-              <button onclick="selectModule('assistant')" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">Satış Asistanına Git</button>
-            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">🗄️ Supabase PostgreSQL</h4><span class="px-2.5 py-1 rounded-full text-xs ${sbClient ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${sbClient ? "Bağlı" : "Ayar Gerekli"}</span></div><p class="text-xs text-slate-400">CRM şirketleri, fırsatlar ve görevler bulut veritabanında senkronize edilir.</p><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">Bağlantıyı Düzenle</button></div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">✨ Multi-Model Gemini AI</h4><span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Strict JSON)" : "Anahtar Gerekli"}</span></div><p class="text-xs text-slate-400">Yoğunluk anında otomatik yedek modellere geçen kesintisiz B2B analiz motoru.</p><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">API Anahtarı Güncelle</button></div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">⚡ n8n Otomasyon Webhook</h4><span class="px-2.5 py-1 rounded-full text-xs ${state.webhookUrl ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${state.webhookUrl ? "Tanımlı" : "Opsiyonel"}</span></div><p class="text-xs text-slate-400">CRM verilerini tek tıkla n8n iş akışlarına tetikler.</p><div class="flex gap-2"><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">URL Gir</button><button onclick="testWebhookPing()" class="px-3.5 py-2 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-semibold">Test Sinyali Gönder</button></div></div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">📱 WhatsApp Direct & Business</h4><span class="px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-300">Hazır</span></div><p class="text-xs text-slate-400">AI Satış Asistanı üzerinden üretilen metinleri tek dokunuşla WhatsApp'a aktarır.</p><button onclick="selectModule('assistant')" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">Satış Asistanına Git</button></div>
           </div>
         `;
       } else if (state.module === "team") {
         view.innerHTML = `
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div class="flex justify-between items-center">
-              <h3 class="font-bold text-sm text-white">Çalışma Alanı Ekip Üyeleri & Yetkiler</h3>
-              <button onclick="addTeamMember()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Ekip Üyesi Davet Et</button>
-            </div>
+            <div class="flex justify-between items-center"><h3 class="font-bold text-sm text-white">Çalışma Alanı Ekip Üyeleri & Yetkiler</h3><button onclick="addTeamMember()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Ekip Üyesi Davet Et</button></div>
             <div class="divide-y divide-slate-800">
-              ${state.teamMembers.map(m => `
-                <div class="py-3.5 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p class="text-sm font-semibold text-white">${m.name}</p>
-                    <p class="text-xs text-slate-400">${m.email}</p>
-                  </div>
-                  <div class="flex items-center gap-2">
-                    <span class="px-3 py-1 rounded-lg bg-slate-800 text-xs text-emerald-300 font-medium">${m.role}</span>
-                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs">${m.status}</span>
-                  </div>
-                </div>
-              `).join("")}
+              ${state.teamMembers.map(m => `<div class="py-3.5 flex flex-wrap items-center justify-between gap-2"><div><p class="text-sm font-semibold text-white">${m.name}</p><p class="text-xs text-slate-400">${m.email}</p></div><div class="flex items-center gap-2"><span class="px-3 py-1 rounded-lg bg-slate-800 text-xs text-emerald-300 font-medium">${m.role}</span><span class="px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs">${m.status}</span></div></div>`).join("")}
             </div>
           </div>
         `;
@@ -1332,36 +1877,9 @@ Return a JSON object with exact keys:
         const totalMrr = state.tenants.reduce((s, x) => s + x.mrr, 0);
         view.innerHTML = `
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-            <div class="flex flex-wrap justify-between items-center gap-3">
-              <div>
-                <h3 class="font-bold text-sm text-white">AltuntasAI White-Label SaaS Müşterileri</h3>
-                <p class="text-xs text-slate-400">Aylık Tekrarlayan Gelir (MRR): <strong class="text-emerald-400">$${totalMrr}/ay</strong></p>
-              </div>
-              <button onclick="addTenantClient()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Yeni Kurumsal Kiracı Ekle</button>
-            </div>
+            <div class="flex flex-wrap justify-between items-center gap-3"><div><h3 class="font-bold text-sm text-white">AltuntasAI White-Label SaaS Müşterileri</h3><p class="text-xs text-slate-400">Aylık Tekrarlayan Gelir (MRR): <strong class="text-emerald-400">$${totalMrr}/ay</strong></p></div><button onclick="addTenantClient()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Yeni Kurumsal Kiracı Ekle</button></div>
             <div class="overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
-                  <tr>
-                    <th class="p-3 text-start">Müşteri Şirket</th>
-                    <th class="p-3 text-start">Lisans Paketi</th>
-                    <th class="p-3 text-start">Kullanıcı</th>
-                    <th class="p-3 text-start">Aylık Ücret</th>
-                    <th class="p-3 text-start">Durum</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                  ${state.tenants.map(tn => `
-                    <tr>
-                      <td class="p-3 font-semibold text-white">${tn.company}</td>
-                      <td class="p-3 text-teal-300 font-medium">${tn.plan}</td>
-                      <td class="p-3 text-slate-300">${tn.seats} Koltuk</td>
-                      <td class="p-3 text-emerald-400 font-bold">$${tn.mrr}/ay</td>
-                      <td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs">${tn.status}</span></td>
-                    </tr>
-                  `).join("")}
-                </tbody>
-              </table>
+              <table class="w-full text-sm"><thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800"><tr><th class="p-3 text-start">Müşteri Şirket</th><th class="p-3 text-start">Lisans Paketi</th><th class="p-3 text-start">Kullanıcı</th><th class="p-3 text-start">Aylık Ücret</th><th class="p-3 text-start">Durum</th></tr></thead><tbody class="divide-y divide-slate-800">${state.tenants.map(tn => `<tr><td class="p-3 font-semibold text-white">${tn.company}</td><td class="p-3 text-teal-300 font-medium">${tn.plan}</td><td class="p-3 text-slate-300">${tn.seats} Koltuk</td><td class="p-3 text-emerald-400 font-bold">$${tn.mrr}/ay</td><td class="p-3"><span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs">${tn.status}</span></td></tr>`).join("")}</tbody></table>
             </div>
           </div>
         `;

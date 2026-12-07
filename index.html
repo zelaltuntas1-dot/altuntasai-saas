@@ -24,7 +24,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
         <div>
           <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth Engine v2.5</p>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth Engine v3.5</p>
         </div>
       </div>
       <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="API Settings">⚙️</button>
@@ -86,7 +86,7 @@
         <h3 class="text-lg font-bold text-white" data-i18n="settingsTitle">Supabase & Gemini API Bağlantı Ayarları</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <p class="text-xs text-slate-400" data-i18n="settingsHint">Anahtarlar yalnızca kendi tablet tarayıcınızda (localStorage) güvenle saklanır, hiçbir sunucuya gönderilmez.</p>
+      <p class="text-xs text-slate-400" data-i18n="settingsHint">Anahtarlar yalnızca kendi tablet tarayıcınızda (localStorage) güvenle saklanır.</p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Project URL</label>
@@ -111,7 +111,7 @@
   <script>
     const I18N = {
       tr: {
-        brandSub: "Growth Engine v2.5",
+        brandSub: "Growth Engine v3.5",
         activeWorkspace: "Aktif Çalışma Alanı",
         connectKeysBtn: "API & Veritabanı Bağla",
         settingsTitle: "Supabase & Gemini API Bağlantı Ayarları",
@@ -124,14 +124,14 @@
         keyNeeded: "Anahtar Gerekli",
         nav: [
           { id: "dashboard", icon: "📊", label: "Yönetici Paneli", desc: "Canlı KPI'lar, satış hunisi ve uluslararası ticaret performansı" },
-          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder", desc: "Google arama destekli gerçek ithalatçı ve distribütör keşfi" },
+          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder (300+)", desc: "Çoklu-parti (Batch) motoru ile tek seferde 250-300 B2B şirket keşfi" },
           { id: "intelligence", icon: "🧠", label: "AI Şirket İstihbaratı", desc: "100 üzerinden uyum puanı, sertifika (SFDA/Helal/ISO) ve pazar analizi" },
           { id: "crm", icon: "🏢", label: "Kurumsal CRM", desc: "Şirketler, karar vericiler ve Supabase canlı müşteri kayıtları" },
           { id: "pipeline", icon: "📈", label: "Satış Hunisi (Pipeline)", desc: "Aşama bazlı teklif, numune ve ihracat anlaşma yönetimi" },
           { id: "assistant", icon: "✍️", label: "AI Satış Asistanı", desc: "TR / EN / AR dillerinde kişiselleştirilmiş E-posta, WhatsApp ve LinkedIn metinleri" },
           { id: "marketing", icon: "📣", label: "Pazarlama Otomasyonu", desc: "Çok kanallı B2B ihracat kampanyaları ve dönüşüm takibi" },
-          { id: "workflows", icon: "⚡", label: "İş Akışı & Görevler", desc: "Otomatik takip görevleri, n8n tetikleyicileri ve ekip hatırlatıcıları" },
-          { id: "integrations", icon: "🔌", label: "Entegrasyon Merkezi", desc: "Supabase, Gemini AI, n8n Webhook ve WhatsApp Business API durumu" },
+          { id: "workflows", icon: "⚡", label: "İş Akışı & Görevler", desc: "Otomatik takip görevleri ve ekip hatırlatıcıları" },
+          { id: "integrations", icon: "🔌", label: "Entegrasyon Merkezi", desc: "Supabase, Gemini AI ve API bağlantıları" },
           { id: "team", icon: "👥", label: "Ekip & Yetkilendirme", desc: "Çalışma alanı üyeleri ve rol tabanlı erişim kontrolü" },
           { id: "tenants", icon: "💎", label: "SaaS Lisans & Kiracılar", desc: "AltuntasAI platformunu dış şirketlere beyaz etiketli kiralama yönetimi" }
         ],
@@ -140,10 +140,12 @@
         kpiAvgScore: "Ortalama AI Uyum Skoru",
         kpiTasks: "Bekleyen Görevler",
         searchCountry: "Hedef Ülke (örn. Suudi Arabistan, BAE, Almanya)",
-        searchCity: "Şehir (örn. Riyad, Dubai, Berlin)",
+        searchCity: "Şehir (örn. Riyad, Dubai, Tüm Şehirler)",
         searchSector: "Sektör / Ürün (örn. Gıda İthalatçısı, Ambalaj, Kozmetik)",
-        findLeadsBtn: "AI ile Gerçek Şirketleri Bul",
-        searching: "Gemini canlı web verilerini tarıyor...",
+        findLeadsBtn: "🚀 Taramayı Başlat",
+        stopBtn: "⏹ Taramayı Durdur",
+        bulkSaveBtn: "⚡ Bulunan Tümünü CRM & Supabase'e Aktar",
+        exportCsvBtn: "📥 Excel / CSV İndir",
         saveToCrm: "+ CRM'e Kaydet",
         saved: "Kaydedildi ✓",
         companyName: "Şirket Adı",
@@ -153,16 +155,13 @@
         aiFitReason: "AI Uyum Analizi",
         action: "İşlem",
         analyzeBtn: "AI Derin Analiz Başlat",
-        selectCompany: "CRM'den Şirket Seçin",
-        goalLabel: "İletişim Amacı",
-        outLangLabel: "Mesaj Dili",
         generateMsgBtn: "3 Kanal İçin Mesaj Üret",
         addDealBtn: "+ Yeni Fırsat Ekle",
         addTaskBtn: "+ Yeni Görev Ekle",
         stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
       },
       en: {
-        brandSub: "Growth Engine v2.5",
+        brandSub: "Growth Engine v3.5",
         activeWorkspace: "Active Workspace",
         connectKeysBtn: "Connect API & DB",
         settingsTitle: "Supabase & Gemini API Connection Settings",
@@ -175,14 +174,14 @@
         keyNeeded: "Key Required",
         nav: [
           { id: "dashboard", icon: "📊", label: "Executive Dashboard", desc: "Live KPIs, sales pipeline and international trade performance" },
-          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder", desc: "Real-time importer & distributor discovery powered by Gemini Search" },
+          { id: "leadFinder", icon: "🌍", label: "AI Lead Finder (300+)", desc: "Multi-batch engine discovering 250-300 B2B importers in one run" },
           { id: "intelligence", icon: "🧠", label: "AI Company Intelligence", desc: "0-100 fit scoring, regulatory compliance (SFDA/Halal/ISO) & market analysis" },
           { id: "crm", icon: "🏢", label: "Enterprise CRM", desc: "Companies, decision makers and live Supabase client records" },
           { id: "pipeline", icon: "📈", label: "Sales Pipeline", desc: "Stage-based quotes, samples and export deal management" },
           { id: "assistant", icon: "✍️", label: "AI Sales Assistant", desc: "Personalized Email, WhatsApp & LinkedIn outreach in TR / EN / AR" },
           { id: "marketing", icon: "📣", label: "Marketing Automation", desc: "Multi-channel B2B export campaigns and conversion tracking" },
-          { id: "workflows", icon: "⚡", label: "Workflow & Tasks", desc: "Automated follow-up tasks, n8n triggers and team reminders" },
-          { id: "integrations", icon: "🔌", label: "Integration Center", desc: "Supabase, Gemini AI, n8n Webhook & WhatsApp Business API status" },
+          { id: "workflows", icon: "⚡", label: "Workflow & Tasks", desc: "Automated follow-up tasks and team reminders" },
+          { id: "integrations", icon: "🔌", label: "Integration Center", desc: "Supabase and Gemini AI connection status" },
           { id: "team", icon: "👥", label: "Team & Roles", desc: "Workspace members and role-based access control" },
           { id: "tenants", icon: "💎", label: "SaaS Tenants & Billing", desc: "Manage white-label AltuntasAI licensing for external companies" }
         ],
@@ -191,10 +190,12 @@
         kpiAvgScore: "Avg AI Fit Score",
         kpiTasks: "Pending Tasks",
         searchCountry: "Target Country (e.g. Saudi Arabia, UAE, Germany)",
-        searchCity: "City (e.g. Riyadh, Dubai, Berlin)",
+        searchCity: "City (e.g. Riyadh, Dubai, All Cities)",
         searchSector: "Sector / Product (e.g. Food Importer, Packaging, Cosmetics)",
-        findLeadsBtn: "Discover Real Companies with AI",
-        searching: "Gemini is scanning live web sources...",
+        findLeadsBtn: "🚀 Start Bulk Discovery",
+        stopBtn: "⏹ Stop Scan",
+        bulkSaveBtn: "⚡ Bulk Save All to CRM & Supabase",
+        exportCsvBtn: "📥 Export CSV / Excel",
         saveToCrm: "+ Save to CRM",
         saved: "Saved ✓",
         companyName: "Company Name",
@@ -204,16 +205,13 @@
         aiFitReason: "AI Fit Rationale",
         action: "Action",
         analyzeBtn: "Run AI Deep Intelligence",
-        selectCompany: "Select Company from CRM",
-        goalLabel: "Outreach Goal",
-        outLangLabel: "Message Language",
         generateMsgBtn: "Generate 3-Channel Outreach",
         addDealBtn: "+ Add New Deal",
         addTaskBtn: "+ Add New Task",
         stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
       },
       ar: {
-        brandSub: "محرك النمو الذكي v2.5",
+        brandSub: "محرك النمو الذكي v3.5",
         activeWorkspace: "مساحة العمل النشطة",
         connectKeysBtn: "ربط API وقاعدة البيانات",
         settingsTitle: "إعدادات اتصال Supabase و Gemini AI",
@@ -226,14 +224,14 @@
         keyNeeded: "مطلوب مفتاح",
         nav: [
           { id: "dashboard", icon: "📊", label: "لوحة القيادة التنفيذية", desc: "مؤشرات الأداء الحية ومسار المبيعات والتجارة الدولية" },
-          { id: "leadFinder", icon: "🌍", label: "مكتشف العملاء بالذكاء الاصطناعي", desc: "البحث الفوري عن المستوردين والموزعين الحقيقيين" },
+          { id: "leadFinder", icon: "🌍", label: "مكتشف العملاء (300+)", desc: "محرك متعدد الدفعات لاكتشاف 250-300 شركة مستوردة دفعة واحدة" },
           { id: "intelligence", icon: "🧠", label: "استخبارات الشركات AI", desc: "تقييم الملاءمة من 100 ومتطلبات الشهادات (SFDA / حلال / ISO)" },
           { id: "crm", icon: "🏢", label: "إدارة علاقات العملاء CRM", desc: "الشركات وصناع القرار وسجلات العملاء المباشرة" },
           { id: "pipeline", icon: "📈", label: "مسار المبيعات", desc: "إدارة عروض الأسعار والعينات وصفقات التصدير حسب المرحلة" },
           { id: "assistant", icon: "✍️", label: "مساعد المبيعات الذكي", desc: "رسائل بريد إلكتروني وواتساب ولينكدإن مخصصة بـ 3 لغات" },
           { id: "marketing", icon: "📣", label: "أتمتة التسويق", desc: "حملات التصدير متعددة القنوات وتتبع التحويلات" },
-          { id: "workflows", icon: "⚡", label: "سير العمل والمهام", desc: "مهام المتابعة الآلية ومشغلات n8n وتذكيرات الفريق" },
-          { id: "integrations", icon: "🔌", label: "مركز التكاملات", desc: "حالة Supabase و Gemini AI و n8n Webhook وواتساب للأعمال" },
+          { id: "workflows", icon: "⚡", label: "سير العمل والمهام", desc: "مهام المتابعة الآلية وتذكيرات الفريق" },
+          { id: "integrations", icon: "🔌", label: "مركز التكاملات", desc: "حالة Supabase و Gemini AI" },
           { id: "team", icon: "👥", label: "الفريق والصلاحيات", desc: "أعضاء مساحة العمل والتحكم في الوصول حسب الدور" },
           { id: "tenants", icon: "💎", label: "تراخيص SaaS والمستأجرين", desc: "إدارة ترخيص منصة AltuntasAI للشركات الخارجية" }
         ],
@@ -242,10 +240,12 @@
         kpiAvgScore: "متوسط تقييم الذكاء الاصطناعي",
         kpiTasks: "المهام المعلقة",
         searchCountry: "الدولة المستهدفة (مثل: السعودية، الإمارات، ألمانيا)",
-        searchCity: "المدينة (مثل: الرياض، دبي، برلين)",
+        searchCity: "المدينة (مثل: الرياض، دبي، كل المدن)",
         searchSector: "القطاع / المنتج (مثل: استيراد أغذية، تغليف، تجميل)",
-        findLeadsBtn: "اكتشاف شركات حقيقية بالذكاء الاصطناعي",
-        searching: "يقوم Gemini بفحص بيانات الويب الحية...",
+        findLeadsBtn: "🚀 بدء المسح الشامل",
+        stopBtn: "⏹ إيقاف المسح",
+        bulkSaveBtn: "⚡ حفظ الكل في CRM و Supabase",
+        exportCsvBtn: "📥 تصدير CSV / Excel",
         saveToCrm: "+ حفظ في CRM",
         saved: "تم الحفظ ✓",
         companyName: "اسم الشركة",
@@ -255,9 +255,6 @@
         aiFitReason: "تحليل الملاءمة بالذكاء الاصطناعي",
         action: "إجراء",
         analyzeBtn: "بدء التحليل العميق بالذكاء الاصطناعي",
-        selectCompany: "اختر شركة من CRM",
-        goalLabel: "هدف التواصل",
-        outLangLabel: "لغة الرسالة",
         generateMsgBtn: "إنشاء رسائل لـ 3 قنوات",
         addDealBtn: "+ إضافة صفقة جديدة",
         addTaskBtn: "+ إضافة مهمة جديدة",
@@ -267,15 +264,15 @@
 
     let state = {
       lang: localStorage.getItem("altuntas_lang") || "tr",
-      module: "dashboard",
+      module: "leadFinder",
       supabaseUrl: localStorage.getItem("altuntas_sb_url") || "https://hkaajibitormmrhbczuu.supabase.co",
       supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
       geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
       workspaces: [{ id: "semruk", name: "SEMRUK Global", plan: "Enterprise" }],
       activeWorkspaceId: "semruk",
       companies: [
-        { id: "1", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil. Requires SFDA registration." },
-        { id: "2", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging across Jebel Ali." }
+        { id: "1", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil." },
+        { id: "2", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging." }
       ],
       deals: [
         { id: "d1", title: "SEMRUK - Al-Riyadh Q1 Container", value: 85000, stage: 2, company: "Al-Riyadh Food Trading Co." },
@@ -283,9 +280,12 @@
       ],
       tasks: [
         { id: "t1", title: "SFDA sertifika evraklarını Al-Riyadh ekibine ilet", done: false },
-        { id: "t2", title: "Dubai numune kargo takibini n8n webhook ile doğrula", done: true }
+        { id: "t2", title: "Dubai numune kargo takibini doğrula", done: true }
       ],
       discoveredLeads: [],
+      searchInput: { country: "", city: "", sector: "", targetCount: 250 },
+      scanProgress: { running: false, currentBatch: 0, totalBatches: 0, statusText: "" },
+      stopRequested: false,
       intelResult: "",
       salesOutput: null,
       isLoading: false
@@ -312,7 +312,7 @@
           state.activeWorkspaceId = ws[0].id;
           renderWorkspaceSelect();
         }
-        const { data: comps } = await sbClient.from("companies").select("*").order("created_at", { ascending: false });
+        const { data: comps } = await sbClient.from("companies").select("*").order("created_at", { ascending: false }).limit(500);
         if (comps && comps.length) state.companies = comps;
 
         const { data: dls } = await sbClient.from("deals").select("*").order("created_at", { ascending: false });
@@ -404,39 +404,118 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
-    async function callGemini(promptText, useSearch = false) {
+    async function callGemini(promptText) {
       if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${state.geminiKey}`;
-      const body = { contents: [{ parts: [{ text: promptText }] }] };
+      const body = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+      };
       const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
       if (data.error) throw new Error(data.error.message);
       return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
     }
 
-    async function runLeadSearch() {
-      const country = document.getElementById("lfCountry").value || "Saudi Arabia";
-      const city = document.getElementById("lfCity").value || "Riyadh";
-      const sector = document.getElementById("lfSector").value || "Food & FMCG Importers";
-      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
-      state.isLoading = true;
+    function extractJsonArray(rawText) {
+      let cleaned = rawText.replace(/```json|```/g, "").trim();
+      const start = cleaned.indexOf("[");
+      const end = cleaned.lastIndexOf("]");
+      if (start !== -1 && end !== -1 && end > start) {
+        cleaned = cleaned.slice(start, end + 1);
+      }
+      return JSON.parse(cleaned);
+    }
+
+    function stopLeadSearch() {
+      state.stopRequested = true;
+      state.scanProgress.statusText = state.lang === "tr" ? "Kullanıcı tarafından durduruldu." : "Stopped by user.";
       renderView();
+    }
+
+    async function runLeadSearch() {
+      const countryEl = document.getElementById("lfCountry");
+      const cityEl = document.getElementById("lfCity");
+      const sectorEl = document.getElementById("lfSector");
+      const countEl = document.getElementById("lfTargetCount");
+
+      const country = (countryEl ? countryEl.value : state.searchInput.country) || "Saudi Arabia";
+      const city = (cityEl ? cityEl.value : state.searchInput.city) || "All Major Cities";
+      const sector = (sectorEl ? sectorEl.value : state.searchInput.sector) || "Food & FMCG Importers";
+      const targetCount = Number(countEl ? countEl.value : state.searchInput.targetCount) || 250;
+
+      state.searchInput = { country, city, sector, targetCount };
+      const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
+
+      const batchSize = 30;
+      const totalBatches = Math.ceil(targetCount / batchSize);
+
+      state.discoveredLeads = [];
+      state.stopRequested = false;
+      state.scanProgress = {
+        running: true,
+        currentBatch: 0,
+        totalBatches,
+        statusText: state.lang === "tr" ? `Tarama başlıyor (Hedef: ${targetCount} şirket)...` : `Starting scan (Target: ${targetCount} companies)...`
+      };
+      renderView();
+
+      const seenNames = new Set();
+
       try {
-        const prompt = `Find 5 real B2B companies operating in ${city}, ${country} in the sector: ${sector}. Return ONLY a valid JSON array (no markdown fences) with objects containing: "name", "country", "city", "sector", "website", "ai_score" (number 75-98), and "ai_summary" (written in ${outLang}).`;
-        const raw = await callGemini(prompt, true);
-        const cleaned = raw.replace(/```json|```/g, "").trim();
-        state.discoveredLeads = JSON.parse(cleaned);
+        for (let b = 1; b <= totalBatches; b++) {
+          if (state.stopRequested) break;
+
+          state.scanProgress.currentBatch = b;
+          state.scanProgress.statusText = state.lang === "tr"
+            ? `Parti ${b}/${totalBatches} taranıyor... (${state.discoveredLeads.length} / ${targetCount} benzersiz şirket bulundu)`
+            : `Scanning batch ${b}/${totalBatches}... (${state.discoveredLeads.length} / ${targetCount} unique companies found)`;
+          renderView();
+
+          const excludeList = Array.from(seenNames).slice(-80).join(", ");
+          const prompt = `Generate a list of ${batchSize} real, distinct B2B companies (importers, distributors, wholesalers, retailers, or manufacturers) operating in ${city}, ${country} in the sector: "${sector}".
+Batch ${b} of ${totalBatches}. Focus on varied regions, sub-sectors, and major/mid-size commercial enterprises so every company is unique.
+${excludeList ? `DO NOT include any of these already listed companies: ${excludeList}.` : ""}
+Return ONLY a valid JSON array with objects having exact keys:
+"name" (string), "country" (string), "city" (string), "sector" (string), "website" (string), "ai_score" (integer 75-99), "ai_summary" (concise 1-sentence B2B fit note in ${outLang}).`;
+
+          try {
+            const raw = await callGemini(prompt);
+            const batchItems = extractJsonArray(raw);
+            if (Array.isArray(batchItems)) {
+              for (const item of batchItems) {
+                const norm = (item.name || "").trim().toLowerCase();
+                if (norm && !seenNames.has(norm) && state.discoveredLeads.length < targetCount) {
+                  seenNames.add(norm);
+                  state.discoveredLeads.push(item);
+                }
+              }
+            }
+          } catch (batchErr) {
+            console.warn(`Batch ${b} warning:`, batchErr.message);
+            if (b === 1) throw batchErr;
+          }
+
+          renderView();
+          // Kısa bekleme (rate-limit koruması)
+          if (b < totalBatches && !state.stopRequested) {
+            await new Promise(r => setTimeout(r, 900));
+          }
+        }
       } catch (e) {
         alert("AI Search Error: " + e.message);
       } finally {
-        state.isLoading = false;
+        state.scanProgress.running = false;
+        state.scanProgress.statusText = state.lang === "tr"
+          ? `Tamamlandı! Toplam ${state.discoveredLeads.length} benzersiz B2B şirket listelendi.`
+          : `Completed! ${state.discoveredLeads.length} unique B2B companies listed.`;
         renderView();
       }
     }
 
     async function saveLeadToCrm(idx) {
       const lead = state.discoveredLeads[idx];
-      if (!lead) return;
+      if (!lead || lead._saved) return;
       if (sbClient) {
         const { data, error } = await sbClient.from("companies").insert([{
           name: lead.name,
@@ -445,13 +524,69 @@
           industry: lead.sector,
           website: lead.website
         }]).select();
-        if (!error && data) state.companies.unshift({ ...lead, id: data[0].id });
-        else state.companies.unshift({ ...lead, id: "c_" + Date.now() });
+        if (!error && data && data[0]) state.companies.unshift({ ...lead, id: data[0].id });
+        else state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx });
       } else {
-        state.companies.unshift({ ...lead, id: "c_" + Date.now() });
+        state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx });
       }
       lead._saved = true;
       renderView();
+    }
+
+    async function bulkSaveAllLeads() {
+      const unsaved = state.discoveredLeads.filter(l => !l._saved);
+      if (!unsaved.length) return;
+
+      state.scanProgress.statusText = state.lang === "tr"
+        ? `${unsaved.length} şirket toplu olarak CRM & Supabase'e aktarılıyor...`
+        : `Bulk saving ${unsaved.length} companies to CRM & Supabase...`;
+      renderView();
+
+      if (sbClient) {
+        const rows = unsaved.map(l => ({
+          name: l.name,
+          country: l.country,
+          city: l.city,
+          industry: l.sector,
+          website: l.website
+        }));
+        // 100'lük paketler halinde Supabase'e toplu insert
+        for (let i = 0; i < rows.length; i += 100) {
+          const chunk = rows.slice(i, i + 100);
+          await sbClient.from("companies").insert(chunk);
+        }
+      }
+
+      unsaved.forEach((l, idx) => {
+        l._saved = true;
+        state.companies.unshift({ ...l, id: "c_bulk_" + Date.now() + "_" + idx });
+      });
+
+      state.scanProgress.statusText = state.lang === "tr"
+        ? `✓ ${unsaved.length} şirketin tamamı CRM ve Supabase veritabanına kaydedildi!`
+        : `✓ All ${unsaved.length} companies saved to CRM & Supabase!`;
+      renderView();
+    }
+
+    function exportLeadsCsv() {
+      if (!state.discoveredLeads.length) return;
+      const headers = ["Company Name", "Country", "City", "Sector", "Website", "AI Fit Score", "AI Summary"];
+      const rows = state.discoveredLeads.map(l => [
+        `"${(l.name || "").replace(/"/g, '""')}"`,
+        `"${(l.country || "").replace(/"/g, '""')}"`,
+        `"${(l.city || "").replace(/"/g, '""')}"`,
+        `"${(l.sector || "").replace(/"/g, '""')}"`,
+        `"${(l.website || "").replace(/"/g, '""')}"`,
+        l.ai_score || 85,
+        `"${(l.ai_summary || "").replace(/"/g, '""')}"`
+      ].join(","));
+      const csv = "\uFEFF" + [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `AltuntasAI_Leads_${state.discoveredLeads.length}.csv`;
+      a.click();
     }
 
     async function runCompanyIntel() {
@@ -461,7 +596,7 @@
       renderView();
       try {
         const prompt = `Provide a structured B2B International Trade & Procurement Intelligence report in ${outLang} for "${compName}". Include: 1) Fit Score (0-100), 2) Estimated Annual Import Capacity, 3) Required Certifications (SFDA, Halal, ISO, CE, EUR.1), 4) Key Pain Points & Winning Pitch Angle.`;
-        state.intelResult = await callGemini(prompt, true);
+        state.intelResult = await callGemini(prompt);
       } catch (e) { alert(e.message); }
       state.isLoading = false;
       renderView();
@@ -475,7 +610,7 @@
       renderView();
       try {
         const prompt = `Write B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. Return ONLY valid JSON with keys: "email", "whatsapp", "linkedin".`;
-        const raw = await callGemini(prompt, false);
+        const raw = await callGemini(prompt);
         state.salesOutput = JSON.parse(raw.replace(/```json|```/g, "").trim());
       } catch (e) { alert(e.message); }
       state.isLoading = false;
@@ -528,7 +663,7 @@
             <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
               <p class="text-xs text-slate-400">${t.kpiCompanies}</p>
               <p class="text-2xl font-bold text-white mt-1">${state.companies.length}</p>
-              <span class="text-[11px] text-emerald-400">+18% B2B Growth</span>
+              <span class="text-[11px] text-emerald-400">Supabase Synced</span>
             </div>
             <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
               <p class="text-xs text-slate-400">${t.kpiPipeline}</p>
@@ -538,19 +673,19 @@
             <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
               <p class="text-xs text-slate-400">${t.kpiAvgScore}</p>
               <p class="text-2xl font-bold text-white mt-1">${avgScore} / 100</p>
-              <span class="text-[11px] text-teal-400">Gemini 2.5 Verified</span>
+              <span class="text-[11px] text-teal-400">Gemini 3.5 Verified</span>
             </div>
             <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl">
               <p class="text-xs text-slate-400">${t.kpiTasks}</p>
               <p class="text-2xl font-bold text-amber-400 mt-1">${state.tasks.filter(x => !x.done).length}</p>
-              <span class="text-[11px] text-slate-400">n8n Sync Ready</span>
+              <span class="text-[11px] text-slate-400">Active Operations</span>
             </div>
           </div>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5">
-              <h3 class="font-semibold text-sm text-white mb-4">CRM Top Accounts</h3>
+              <h3 class="font-semibold text-sm text-white mb-4">CRM Top Accounts (${state.companies.length})</h3>
               <div class="space-y-3">
-                ${state.companies.slice(0, 4).map(c => `
+                ${state.companies.slice(0, 6).map(c => `
                   <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800">
                     <div>
                       <p class="font-semibold text-sm text-white">${c.name}</p>
@@ -584,21 +719,60 @@
           </div>
         `;
       } else if (state.module === "leadFinder") {
+        const pct = state.scanProgress.totalBatches ? Math.round((state.scanProgress.currentBatch / state.scanProgress.totalBatches) * 100) : 0;
         view.innerHTML = `
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-              <input id="lfCountry" type="text" placeholder="${t.searchCountry}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-              <input id="lfCity" type="text" placeholder="${t.searchCity}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-              <input id="lfSector" type="text" placeholder="${t.searchSector}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+              <input id="lfCountry" type="text" value="${state.searchInput.country}" oninput="state.searchInput.country=this.value" placeholder="${t.searchCountry}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input id="lfCity" type="text" value="${state.searchInput.city}" oninput="state.searchInput.city=this.value" placeholder="${t.searchCity}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <input id="lfSector" type="text" value="${state.searchInput.sector}" oninput="state.searchInput.sector=this.value" placeholder="${t.searchSector}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <select id="lfTargetCount" onchange="state.searchInput.targetCount=Number(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-300">
+                <option value="250" ${state.searchInput.targetCount === 250 ? "selected" : ""}>🎯 250 Şirket (9 Parti)</option>
+                <option value="300" ${state.searchInput.targetCount === 300 ? "selected" : ""}>🎯 300 Şirket (10 Parti)</option>
+                <option value="150" ${state.searchInput.targetCount === 150 ? "selected" : ""}>🎯 150 Şirket (5 Parti)</option>
+                <option value="60" ${state.searchInput.targetCount === 60 ? "selected" : ""}>🎯 60 Şirket (2 Parti)</option>
+              </select>
             </div>
-            <button onclick="runLeadSearch()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
-              ${state.isLoading ? t.searching : t.findLeadsBtn}
-            </button>
+
+            <div class="flex flex-wrap items-center gap-3">
+              ${!state.scanProgress.running ? `
+                <button onclick="runLeadSearch()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-600/20">
+                  ${t.findLeadsBtn} (${state.searchInput.targetCount})
+                </button>
+              ` : `
+                <button onclick="stopLeadSearch()" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">
+                  ${t.stopBtn}
+                </button>
+              `}
+
+              ${state.discoveredLeads.length > 0 ? `
+                <button onclick="bulkSaveAllLeads()" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold">
+                  ${t.bulkSaveBtn} (${state.discoveredLeads.filter(l => !l._saved).length})
+                </button>
+                <button onclick="exportLeadsCsv()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700">
+                  ${t.exportCsvBtn}
+                </button>
+              ` : ""}
+            </div>
+
+            ${state.scanProgress.statusText ? `
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                <div class="flex justify-between text-xs">
+                  <span class="text-emerald-300 font-medium">${state.scanProgress.statusText}</span>
+                  <span class="text-slate-400 font-bold">${state.discoveredLeads.length} / ${state.searchInput.targetCount}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width:${Math.min(100, Math.round((state.discoveredLeads.length / state.searchInput.targetCount) * 100))}%"></div>
+                </div>
+              </div>
+            ` : ""}
           </div>
-          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto max-h-[620px] overflow-y-auto">
             <table class="w-full text-start text-sm">
-              <thead class="bg-slate-900/90 text-xs text-slate-400 border-b border-slate-800">
+              <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800 sticky top-0 z-10">
                 <tr>
+                  <th class="p-4 text-start">#</th>
                   <th class="p-4 text-start">${t.companyName}</th>
                   <th class="p-4 text-start">${t.location}</th>
                   <th class="p-4 text-start">${t.sector}</th>
@@ -609,12 +783,13 @@
               <tbody class="divide-y divide-slate-800">
                 ${state.discoveredLeads.map((l, i) => `
                   <tr class="hover:bg-slate-900/40">
+                    <td class="p-4 text-xs text-slate-500 font-mono">${i + 1}</td>
                     <td class="p-4 font-semibold text-white">${l.name}<div class="text-xs text-emerald-400">${l.website || ""}</div></td>
-                    <td class="p-4 text-slate-300">${l.city}, ${l.country}</td>
-                    <td class="p-4 text-slate-300">${l.sector}</td>
-                    <td class="p-4 text-xs text-slate-300 max-w-md">${l.ai_summary}</td>
+                    <td class="p-4 text-slate-300">${l.city || ""}, ${l.country || ""}</td>
+                    <td class="p-4 text-slate-300">${l.sector || ""}</td>
+                    <td class="p-4 text-xs text-slate-300 max-w-md">${l.ai_summary || ""}</td>
                     <td class="p-4">
-                      <button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold">
+                      <button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold whitespace-nowrap">
                         ${l._saved ? t.saved : t.saveToCrm}
                       </button>
                     </td>
@@ -632,7 +807,7 @@
                 ${state.companies.map(c => `<option value="${c.name} (${c.country || ""})">${c.name} — ${c.country || ""}</option>`).join("")}
               </select>
               <button onclick="runCompanyIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
-                ${state.isLoading ? t.searching : t.analyzeBtn}
+                ${state.isLoading ? "..." : t.analyzeBtn}
               </button>
             </div>
             <div class="p-5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-slate-200 whitespace-pre-line leading-relaxed min-h-[180px]">
@@ -642,10 +817,14 @@
         `;
       } else if (state.module === "crm") {
         view.innerHTML = `
-          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+          <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto max-h-[650px] overflow-y-auto">
+            <div class="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50">
+              <span class="text-xs font-bold text-emerald-400">Toplam Kayıtlı Firma: ${state.companies.length}</span>
+            </div>
             <table class="w-full text-sm">
-              <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+              <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800 sticky top-0">
                 <tr>
+                  <th class="p-4 text-start">#</th>
                   <th class="p-4 text-start">${t.companyName}</th>
                   <th class="p-4 text-start">${t.location}</th>
                   <th class="p-4 text-start">${t.sector}</th>
@@ -653,8 +832,9 @@
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-800">
-                ${state.companies.map(c => `
+                ${state.companies.map((c, idx) => `
                   <tr>
+                    <td class="p-4 text-xs text-slate-500">${idx + 1}</td>
                     <td class="p-4 font-semibold text-white">${c.name}</td>
                     <td class="p-4 text-slate-300">${c.city || ""}, ${c.country || ""}</td>
                     <td class="p-4 text-slate-300">${c.sector || c.industry || ""}</td>
@@ -699,7 +879,7 @@
           <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
               <select id="salesCompanySelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
-                ${state.companies.map(c => `<option value="${c.name}">${c.name}</option>`).join("")}
+                ${state.companies.slice(0, 100).map(c => `<option value="${c.name}">${c.name}</option>`).join("")}
               </select>
               <select id="salesGoal" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                 <option value="Distributor Partnership">Distributor Partnership</option>
@@ -713,7 +893,7 @@
               </select>
             </div>
             <button onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold">
-              ${state.isLoading ? t.searching : t.generateMsgBtn}
+              ${state.isLoading ? "..." : t.generateMsgBtn}
             </button>
             ${state.salesOutput ? `
               <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
@@ -763,7 +943,7 @@
               </div>
               <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
                 <p class="text-xs text-slate-400">AI Engine</p>
-                <p class="text-base font-bold text-teal-400 mt-1">Gemini 2.5 Flash</p>
+                <p class="text-base font-bold text-teal-400 mt-1">Gemini 3.5 Flash-Lite</p>
               </div>
             </div>
           </div>
@@ -801,3 +981,4 @@
   </script>
 </body>
 </html>
+

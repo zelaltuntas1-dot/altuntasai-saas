@@ -24,7 +24,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
         <div>
           <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Enterprise Suite v4.1</p>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Enterprise Suite v4.2</p>
         </div>
       </div>
       <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="API Settings">⚙️</button>
@@ -59,7 +59,6 @@
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 flex flex-col min-w-0">
-    <!-- TOP BAR -->
     <header class="bg-[#0f172a]/80 backdrop-blur border-b border-slate-800 px-6 py-4 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-20">
       <div>
         <h2 id="pageTitle" class="text-xl font-bold text-white">Yönetici Paneli</h2>
@@ -75,7 +74,6 @@
       </div>
     </header>
 
-    <!-- MODULE CONTAINER -->
     <section id="appView" class="p-6 flex-1 space-y-6 max-w-7xl w-full mx-auto"></section>
   </main>
 
@@ -86,7 +84,7 @@
         <h3 class="text-lg font-bold text-white" data-i18n="settingsTitle">Supabase, Gemini & Webhook Bağlantı Ayarları</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <p class="text-xs text-slate-400" data-i18n="settingsHint">Anahtarlar yalnızca kendi tablet tarayıcınızda (localStorage) güvenle saklanır.</p>
+      <p class="text-xs text-slate-400" data-i18n="settingsHint">Anahtarlar yalnızca kendi tablet tarayıcınızda güvenle saklanır.</p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Project URL</label>
@@ -138,7 +136,7 @@
   <script>
     const I18N = {
       tr: {
-        brandSub: "Enterprise Suite v4.1",
+        brandSub: "Enterprise Suite v4.2",
         activeWorkspace: "Aktif Çalışma Alanı",
         connectKeysBtn: "API & Veritabanı Bağla",
         settingsTitle: "Supabase, Gemini & Webhook Bağlantı Ayarları",
@@ -201,7 +199,7 @@
         stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
       },
       en: {
-        brandSub: "Enterprise Suite v4.1",
+        brandSub: "Enterprise Suite v4.2",
         activeWorkspace: "Active Workspace",
         connectKeysBtn: "Connect API & DB",
         settingsTitle: "Supabase, Gemini & Webhook Connection Settings",
@@ -264,7 +262,7 @@
         stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
       },
       ar: {
-        brandSub: "النظام المؤسسي المتكامل v4.1",
+        brandSub: "النظام المؤسسي المتكامل v4.2",
         activeWorkspace: "مساحة العمل النشطة",
         connectKeysBtn: "ربط API وقاعدة البيانات",
         settingsTitle: "إعدادات اتصال Supabase و Gemini AI",
@@ -330,7 +328,7 @@
 
     let state = {
       lang: localStorage.getItem("altuntas_lang") || "tr",
-      module: "leadFinder",
+      module: "dashboard",
       supabaseUrl: localStorage.getItem("altuntas_sb_url") || "https://hkaajibitormmrhbczuu.supabase.co",
       supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
       geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
@@ -394,8 +392,15 @@
           state.activeWorkspaceId = ws[0].id;
           renderWorkspaceSelect();
         }
-        const { data: comps } = await sbClient.from("companies").select("*").order("created_at", { ascending: false }).limit(500);
-        if (comps && comps.length) state.companies = comps;
+        const { data: comps, error: cErr } = await sbClient.from("companies").select("*").order("created_at", { ascending: false }).limit(500);
+        if (!cErr && comps && comps.length) {
+          state.companies = comps.map(c => ({
+            ...c,
+            sector: c.sector || c.industry || "B2B Trade",
+            ai_score: c.ai_score || 90,
+            ai_summary: c.ai_summary || c.description || ""
+          }));
+        }
 
         const { data: dls } = await sbClient.from("deals").select("*").order("created_at", { ascending: false });
         if (dls && dls.length) {
@@ -458,7 +463,8 @@
       const name = prompt(state.lang === "tr" ? "Yeni Müşteri / Çalışma Alanı Adı:" : "New Tenant / Workspace Name:");
       if (!name) return;
       if (sbClient) {
-        const { data } = await sbClient.from("workspaces").insert([{ name, industry: "International Trade", plan: "Pro" }]).select();
+        const { data, error } = await sbClient.from("workspaces").insert([{ name, industry: "International Trade", plan: "Pro" }]).select();
+        if (error) { alert("Supabase Hatası: " + error.message); return; }
         if (data && data[0]) { state.workspaces.push(data[0]); state.activeWorkspaceId = data[0].id; }
       } else {
         const id = "ws_" + Date.now();
@@ -486,8 +492,8 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
-    // AUTO-RETRY + FALLBACK MODEL ENGINE
-    async function callGemini(promptText) {
+    // STRICT JSON + AUTO-RETRY + FALLBACK MODEL ENGINE
+    async function callGemini(promptText, forceJson = true) {
       if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
       const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
       let lastError = "Model yoğunluğu";
@@ -497,9 +503,12 @@
           if (state.stopRequested) throw new Error("Durduruldu");
           try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.geminiKey}`;
+            const genConfig = { temperature: 0.7, maxOutputTokens: 8192 };
+            if (forceJson) genConfig.responseMimeType = "application/json";
+
             const body = {
               contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: { temperature: 0.7, maxOutputTokens: 8192 }
+              generationConfig: genConfig
             };
             const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
             const data = await res.json();
@@ -530,7 +539,13 @@
       const start = cleaned.indexOf(openChar);
       const end = cleaned.lastIndexOf(closeChar);
       if (start !== -1 && end !== -1 && end > start) cleaned = cleaned.slice(start, end + 1);
-      return JSON.parse(cleaned);
+      try {
+        return JSON.parse(cleaned);
+      } catch (err) {
+        // Fallback sanitizer for unescaped control characters inside strings
+        const sanitized = cleaned.replace(/[\u0000-\u0019]+/g, " ");
+        return JSON.parse(sanitized);
+      }
     }
 
     // --- 1. LEAD FINDER (250-300) ---
@@ -566,11 +581,11 @@
           const prompt = `Generate a list of ${batchSize} real, distinct B2B companies (importers, distributors, wholesalers, retailers, or manufacturers) operating in ${city}, ${country} in the sector: "${sector}".
 Batch ${b} of ${totalBatches}. Ensure every company is unique.
 ${excludeList ? `DO NOT include any of these already listed companies: ${excludeList}.` : ""}
-Return ONLY a valid JSON array with objects having exact keys:
+Return a JSON array with objects having exact keys:
 "name" (string), "country" (string), "city" (string), "sector" (string), "website" (string), "ai_score" (integer 75-99), "ai_summary" (concise 1-sentence B2B fit note in ${outLang}).`;
 
           try {
-            const raw = await callGemini(prompt);
+            const raw = await callGemini(prompt, true);
             const batchItems = extractJson(raw, true);
             if (Array.isArray(batchItems)) {
               for (const item of batchItems) {
@@ -601,9 +616,19 @@ Return ONLY a valid JSON array with objects having exact keys:
       const lead = state.discoveredLeads[idx];
       if (!lead || lead._saved) return;
       if (sbClient) {
-        const { data, error } = await sbClient.from("companies").insert([{ name: lead.name, country: lead.country, city: lead.city, industry: lead.sector, website: lead.website }]).select();
-        if (!error && data && data[0]) state.companies.unshift({ ...lead, id: data[0].id });
-        else state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx });
+        const { data, error } = await sbClient.from("companies").insert([{
+          name: lead.name,
+          country: lead.country,
+          city: lead.city,
+          industry: lead.sector,
+          website: lead.website,
+          description: lead.ai_summary || ""
+        }]).select();
+        if (error) {
+          alert("Supabase Kayıt Hatası (RLS veya Sütun Kontrol Edin): " + error.message);
+          return;
+        }
+        if (data && data[0]) state.companies.unshift({ ...lead, id: data[0].id });
       } else {
         state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx });
       }
@@ -616,12 +641,37 @@ Return ONLY a valid JSON array with objects having exact keys:
       if (!unsaved.length) return;
       state.scanProgress.statusText = `${unsaved.length} şirket CRM & Supabase'e aktarılıyor...`;
       renderView();
+
       if (sbClient) {
-        const rows = unsaved.map(l => ({ name: l.name, country: l.country, city: l.city, industry: l.sector, website: l.website }));
-        for (let i = 0; i < rows.length; i += 100) await sbClient.from("companies").insert(rows.slice(i, i + 100));
+        const rows = unsaved.map(l => ({
+          name: l.name,
+          country: l.country,
+          city: l.city,
+          industry: l.sector,
+          website: l.website,
+          description: l.ai_summary || ""
+        }));
+        let insertedTotal = 0;
+        for (let i = 0; i < rows.length; i += 100) {
+          const { data, error } = await sbClient.from("companies").insert(rows.slice(i, i + 100)).select();
+          if (error) {
+            state.scanProgress.statusText = `⚠️ Supabase Hatası: ${error.message}`;
+            alert("Supabase Toplu Kayıt Hatası:\n" + error.message + "\n\nÇözüm: Supabase Table Editor -> companies tablosunda RLS'yi kapatın (Disable RLS) veya INSERT izni verin.");
+            renderView();
+            return;
+          }
+          if (data) insertedTotal += data.length;
+        }
+        await syncFromSupabase();
+        unsaved.forEach(l => { l._saved = true; });
+        state.scanProgress.statusText = `✓ Başarılı! ${insertedTotal} şirket Supabase 'companies' tablosuna kalıcı olarak yazıldı.`;
+      } else {
+        unsaved.forEach((l, idx) => {
+          l._saved = true;
+          state.companies.unshift({ ...l, id: "c_bulk_" + Date.now() + "_" + idx });
+        });
+        state.scanProgress.statusText = `✓ ${unsaved.length} şirket yerel CRM'e eklendi (Supabase bağlı değil).`;
       }
-      unsaved.forEach((l, idx) => { l._saved = true; state.companies.unshift({ ...l, id: "c_bulk_" + Date.now() + "_" + idx }); });
-      state.scanProgress.statusText = `✓ ${unsaved.length} şirketin tamamı CRM ve Supabase'e kaydedildi!`;
       renderView();
     }
 
@@ -655,9 +705,9 @@ Return ONLY a valid JSON array with objects having exact keys:
       try {
         const prompt = `Analyze B2B target company "${targetCompany}" for a supplier offering "${offerFocus}".
 Write all text values in ${outLang}.
-Return ONLY a valid JSON object with exact keys:
+Return a JSON object with exact keys:
 "company_name", "fit_score" (integer 0-100), "verdict", "import_volume", "certifications", "decision_makers", "winning_pitch", "risk_and_payment".`;
-        const raw = await callGemini(prompt);
+        const raw = await callGemini(prompt, true);
         const report = extractJson(raw, false);
         state.intelReport = report;
         const cleanName = targetCompany.split(" (")[0].trim();
@@ -708,7 +758,8 @@ Return ONLY a valid JSON object with exact keys:
         ai_summary: "Manuel CRM kaydı"
       };
       if (sbClient) {
-        const { data } = await sbClient.from("companies").insert([{ name: item.name, country: item.country, city: item.city, industry: item.sector, website: item.website }]).select();
+        const { data, error } = await sbClient.from("companies").insert([{ name: item.name, country: item.country, city: item.city, industry: item.sector, website: item.website, description: item.ai_summary }]).select();
+        if (error) { alert("Supabase Hatası: " + error.message); return; }
         if (data && data[0]) item.id = data[0].id;
       }
       state.companies.unshift(item);
@@ -730,10 +781,10 @@ Return ONLY a valid JSON object with exact keys:
       state.isLoading = true;
       renderView();
       try {
-        const prompt = `Write B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. ${intelContext} Return ONLY valid JSON with keys: "email", "whatsapp", "linkedin".`;
-        const raw = await callGemini(prompt);
+        const prompt = `Write concise, high-converting B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. ${intelContext} Keep each message under 120 words. Return a JSON object with exact string keys: "email", "whatsapp", "linkedin".`;
+        const raw = await callGemini(prompt, true);
         state.salesOutput = extractJson(raw, false);
-      } catch (e) { alert(e.message); }
+      } catch (e) { alert("Satış Asistanı Hatası: " + e.message); }
       state.isLoading = false;
       renderView();
     }
@@ -751,7 +802,8 @@ Return ONLY a valid JSON object with exact keys:
       const comp = state.companies[0]?.name || "SEMRUK Partner";
       const newDeal = { id: "d_" + Date.now(), title, value: val, stage: 0, company: comp };
       if (sbClient) {
-        const { data } = await sbClient.from("deals").insert([{ title, value: val, stage: "0", assigned_to: comp }]).select();
+        const { data, error } = await sbClient.from("deals").insert([{ title, value: val, stage: "0", assigned_to: comp }]).select();
+        if (error) { alert("Supabase Deals Hatası: " + error.message); return; }
         if (data && data[0]) newDeal.id = data[0].id;
       }
       state.deals.unshift(newDeal);
@@ -772,8 +824,8 @@ Return ONLY a valid JSON object with exact keys:
       state.isLoading = true;
       renderView();
       try {
-        const promptTxt = `Create a B2B export marketing campaign for "${targetMarket}". Return ONLY JSON with keys: "name", "channel", "target", "copy".`;
-        const raw = await callGemini(promptTxt);
+        const promptTxt = `Create a B2B export marketing campaign for "${targetMarket}". Return a JSON object with keys: "name", "channel", "target", "copy".`;
+        const raw = await callGemini(promptTxt, true);
         const c = extractJson(raw, false);
         state.campaigns.unshift({ id: "cmp_" + Date.now(), name: c.name || targetMarket, channel: c.channel || "Email + WhatsApp", target: c.target || targetMarket, sent: 0, replies: 0, status: "Aktif", copy: c.copy || "" });
       } catch (e) { alert(e.message); }
@@ -793,7 +845,8 @@ Return ONLY a valid JSON object with exact keys:
       const priority = prompt("Öncelik (Yüksek / Orta / Düşük):", "Yüksek") || "Orta";
       const task = { id: "t_" + Date.now(), title, priority, due: new Date().toISOString().slice(0, 10), done: false };
       if (sbClient) {
-        const { data } = await sbClient.from("tasks").insert([{ title, is_completed: false }]).select();
+        const { data, error } = await sbClient.from("tasks").insert([{ title, is_completed: false }]).select();
+        if (error) { alert("Supabase Tasks Hatası: " + error.message); return; }
         if (data && data[0]) task.id = data[0].id;
       }
       state.tasks.unshift(task);
@@ -1222,7 +1275,7 @@ Return ONLY a valid JSON object with exact keys:
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
               <div class="flex justify-between items-center">
                 <h4 class="font-bold text-sm text-white">✨ Multi-Model Gemini AI</h4>
-                <span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Auto-Fallback)" : "Anahtar Gerekli"}</span>
+                <span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Strict JSON)" : "Anahtar Gerekli"}</span>
               </div>
               <p class="text-xs text-slate-400">Yoğunluk anında otomatik yedek modellere geçen kesintisiz B2B analiz motoru.</p>
               <button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">API Anahtarı Güncelle</button>

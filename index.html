@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AltuntasAI Growth Operating System v7.0 | Enterprise B2B AI OS</title>
+  <title>AltuntasAI Growth Operating System v7.1 | Fast B2B AI OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
         <div>
           <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v7.0</p>
+          <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v7.1 Turbo</p>
         </div>
       </div>
       <button onclick="openSettings()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="API Settings">⚙️</button>
@@ -141,7 +141,7 @@
   <script>
     const I18N = {
       tr: {
-        brandSub: "Growth OS v7.0",
+        brandSub: "Growth OS v7.1 Turbo",
         activeWorkspace: "Aktif Çalışma Alanı",
         connectKeysBtn: "API & Veritabanı Bağla",
         settingsTitle: "Supabase, Gemini & Webhook Bağlantı Ayarları",
@@ -194,7 +194,7 @@
         aiFitReason: "AI Uyum Analizi",
         action: "İşlem",
         analyzeBtn: "🧠 Derin İstihbarat Raporu Üret",
-        analyzing: "Gemini 6 boyutlu istihbarat raporu hazırlıyor...",
+        analyzing: "Gemini hızlı istihbarat raporu hazırlıyor...",
         customCompanyPlaceholder: "Veya manuel şirket adı / web sitesi yazın (örn. Almarai - almarai.com)",
         offerFocusPlaceholder: "Sizin sunduğunuz ürün/hizmet (örn. Toptan Türk Gıda & Ambalaj İhracatı)",
         useInAssistantBtn: "✍️ Bu Raporla Satış Teklifi Oluştur",
@@ -212,7 +212,7 @@
         stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
       },
       en: {
-        brandSub: "Growth OS v7.0",
+        brandSub: "Growth OS v7.1 Turbo",
         activeWorkspace: "Active Workspace",
         connectKeysBtn: "Connect API & DB",
         settingsTitle: "Supabase, Gemini & Webhook Connection Settings",
@@ -265,7 +265,7 @@
         aiFitReason: "AI Fit Rationale",
         action: "Action",
         analyzeBtn: "🧠 Generate Deep Intelligence Report",
-        analyzing: "Gemini is compiling 6-dimension intelligence...",
+        analyzing: "Gemini is compiling fast intelligence...",
         customCompanyPlaceholder: "Or enter custom company name / domain (e.g. Almarai - almarai.com)",
         offerFocusPlaceholder: "Your offering (e.g. Turkish Food & Packaging Export)",
         useInAssistantBtn: "✍️ Create Sales Pitch from This Report",
@@ -283,7 +283,7 @@
         stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
       },
       ar: {
-        brandSub: "نظام النمو الذكي v7.0",
+        brandSub: "نظام النمو الذكي v7.1 Turbo",
         activeWorkspace: "مساحة العمل النشطة",
         connectKeysBtn: "ربط API وقاعدة البيانات",
         settingsTitle: "إعدادات اتصال Supabase و Gemini AI",
@@ -336,7 +336,7 @@
         aiFitReason: "تحليل الملاءمة بالذكاء الاصطناعي",
         action: "إجراء",
         analyzeBtn: "🧠 إنشاء تقرير استخباراتي معمق",
-        analyzing: "يقوم Gemini بإعداد تقرير من 6 أبعاد...",
+        analyzing: "يقوم Gemini بإعداد التقرير بسرعة...",
         customCompanyPlaceholder: "أو أدخل اسم شركة / موقع إلكتروني مخصص",
         offerFocusPlaceholder: "منتجك أو خدمتك المعروضة للتصدير",
         useInAssistantBtn: "✍️ إنشاء عرض مبيعات من هذا التقرير",
@@ -378,6 +378,13 @@
       tasks: [
         { id: "t1", title: "SFDA sertifika evraklarını Al-Riyadh ekibine ilet", priority: "Yüksek", due: "2026-12-10", done: false },
         { id: "t2", title: "Dubai numune kargo takibini doğrula", priority: "Orta", due: "2026-12-12", done: true }
+      ],
+      teamMembers: [
+        { id: "m1", name: "Zelal Altuntaş", email: "zelal@altuntasai.com", role: "Founder / Admin", status: "Aktif" },
+        { id: "m2", name: "SEMRUK İhracat Masası", email: "export@semrukglobal.com", role: "İhracat Uzmanı", status: "Aktif" }
+      ],
+      tenants: [
+        { id: "tn1", company: "SEMRUK Global", plan: "Enterprise", seats: 15, mrr: 490, status: "Aktif" }
       ],
       strategistInput: {
         focusGoal: "SEMRUK Global için Avrupa (Almanya) ve Körfez (GCC) pazarlarında sıfır/düşük reklam bütçesiyle yüksek kârlı B2B distribütör kazanımı",
@@ -553,43 +560,63 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
+    // TURBO PARALLEL GEMINI ENGINE (No slow sequential hang)
+    async function requestSingleModel(model, promptText, forceJson, timeoutMs = 14000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.geminiKey}`;
+        const genConfig = { temperature: 0.65, maxOutputTokens: 4096 };
+        if (forceJson) genConfig.responseMimeType = "application/json";
+
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: promptText }] }],
+            generationConfig: genConfig
+          })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error.message || "Model error");
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error("Empty response");
+        return text;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function callGemini(promptText, forceJson = true) {
       if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
-      const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
-      let lastError = "Model yoğunluğu";
+      if (state.stopRequested) throw new Error("Durduruldu");
 
-      for (const model of models) {
-        for (let attempt = 1; attempt <= 2; attempt++) {
+      const pool = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      const errors = [];
+
+      // Race primary & secondary models together for fastest response
+      const racePromise = Promise.any(
+        pool.map(m => requestSingleModel(m, promptText, forceJson, 15000).catch(err => {
+          errors.push(`${m}: ${err.message}`);
+          throw err;
+        }))
+      );
+
+      try {
+        return await racePromise;
+      } catch (_) {
+        // Quick single retry pass if all raced models hit transient load
+        for (const m of pool) {
           if (state.stopRequested) throw new Error("Durduruldu");
           try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.geminiKey}`;
-            const genConfig = { temperature: 0.7, maxOutputTokens: 8192 };
-            if (forceJson) genConfig.responseMimeType = "application/json";
-
-            const body = {
-              contents: [{ parts: [{ text: promptText }] }],
-              generationConfig: genConfig
-            };
-            const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-            const data = await res.json();
-            if (data.error) {
-              lastError = data.error.message;
-              if (lastError.toLowerCase().includes("high demand") || lastError.toLowerCase().includes("overloaded") || res.status === 503 || res.status === 429) {
-                await new Promise(r => setTimeout(r, 2500));
-                continue;
-              }
-              break;
-            }
-            const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text;
+            return await requestSingleModel(m, promptText, forceJson, 15000);
           } catch (e) {
-            if (e.message === "Durduruldu") throw e;
-            lastError = e.message;
-            await new Promise(r => setTimeout(r, 2000));
+            errors.push(e.message);
           }
         }
+        throw new Error("Sunucu şu an yoğun, 3 saniye sonra tekrar basın (" + (errors[0] || "high demand") + ")");
       }
-      throw new Error(lastError);
     }
 
     function extractJson(rawText, isArray = true) {
@@ -654,16 +681,10 @@
       const riskCount = state.companies.filter(c => (c.health_score || 85) < 60).length;
 
       try {
-        const prompt = `You are the Central AI Marketing Strategist (Growth Operating System) for SEMRUK Global.
-Synthesize telemetry from all modules:
-- CRM Accounts: ${state.companies.length} (At-risk / dormant accounts: ${riskCount})
-- Pipeline Value: $${totalPipeline} across ${state.deals.length} deals
-- Campaigns: ${state.campaigns.length} (Spend: $${totalSpend}, Attributed Revenue: $${totalRev})
-- Competitors analyzed: ${state.competitorReport?.competitors?.length || 0}
-- ABM Targets: ${state.abmAccounts.length}
-- Goal: "${state.strategistInput.focusGoal}" | Budget: "${state.strategistInput.monthlyBudget}"
-
-Write all values in ${outLang}. Return JSON with keys:
+        const prompt = `You are the Central AI Marketing Strategist for SEMRUK Global.
+Data: ${state.companies.length} CRM accounts (${riskCount} at-risk), $${totalPipeline} pipeline across ${state.deals.length} deals, ${state.campaigns.length} campaigns (Spend $${totalSpend}, Rev $${totalRev}).
+Goal: "${state.strategistInput.focusGoal}" | Budget: "${state.strategistInput.monthlyBudget}"
+Write concisely in ${outLang}. Return JSON with keys:
 "executive_diagnosis", "new_market_opportunities" (array of 3 {market, sector, why_now, expected_margin}),
 "ideal_customer_profile" ({company_type, annual_import_capacity, key_pain_point, decision_maker_titles}),
 "weekly_strategy" (array of 4 {day_block, channel, action_plan, kpi_target}),
@@ -694,9 +715,9 @@ Write all values in ${outLang}. Return JSON with keys:
       renderView();
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
       try {
-        const prompt = `Perform B2B Competitor Intelligence for SEMRUK Global in "${state.competitorInput.market}" and sector "${state.competitorInput.sector}".
+        const prompt = `B2B Competitor Intelligence for SEMRUK Global in "${state.competitorInput.market}" and sector "${state.competitorInput.sector}".
 ${state.competitorInput.knownCompetitors ? `Include: ${state.competitorInput.knownCompetitors}` : ""}
-Write in ${outLang}. Return JSON with keys:
+Write concisely in ${outLang}. Return JSON with keys:
 "market_overview",
 "competitors" (array of 4 {name, website, services_and_pricing, web_social_content, strengths, weaknesses, share_of_voice_pct}),
 "differentiation_strategy",
@@ -717,7 +738,7 @@ Write in ${outLang}. Return JSON with keys:
       const count = Number(state.abmInput.accountCount) || 15;
       try {
         const prompt = `Generate ${count} high-value ABM target enterprise companies for SEMRUK Global in "${state.abmInput.targetCountry}" for sector "${state.abmInput.targetSector}".
-Write in ${outLang}. Return JSON array of ${count} objects with keys:
+Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
 "company_name", "website", "email", "needs_analysis", "decision_maker", "custom_approach", "channel_sequence", "intent_score" (75-99), "stage" ("Araştırıldı").`;
         const raw = await callGemini(prompt, true);
         const list = extractJson(raw, true);
@@ -765,8 +786,8 @@ Write in ${outLang}. Return JSON array of ${count} objects with keys:
       renderView();
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
       try {
-        const prompt = `Create a B2B export SEO & Content Marketing report for SEMRUK Global on topic "${state.seoInput.topic}" in market "${state.seoInput.market}".
-Write in ${outLang}. Return JSON with keys:
+        const prompt = `B2B export SEO & Content Marketing report for SEMRUK Global on topic "${state.seoInput.topic}" in market "${state.seoInput.market}".
+Write concisely in ${outLang}. Return JSON with keys:
 "visibility_summary",
 "competitor_content_strategy",
 "keywords" (array of 5 {keyword, search_intent, difficulty, opportunity_note}),
@@ -786,8 +807,8 @@ Write in ${outLang}. Return JSON with keys:
       renderView();
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
       try {
-        const prompt = `Create a B2B social media post for SEMRUK Global on ${state.socialInput.channel} about "${state.socialInput.theme}".
-Write in ${outLang}. Return JSON with keys: "title", "copy", "engagement".`;
+        const prompt = `B2B social media post for SEMRUK Global on ${state.socialInput.channel} about "${state.socialInput.theme}".
+Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engagement".`;
         const raw = await callGemini(prompt, true);
         const p = extractJson(raw, false);
         state.socialPosts.unshift({
@@ -840,9 +861,9 @@ Write in ${outLang}. Return JSON with keys: "title", "copy", "engagement".`;
       const totalC = Math.max(1, state.companies.length);
       const totalD = state.deals.length;
       try {
-        const prompt = `Analyze B2B export customer journey & conversion funnel for SEMRUK Global.
+        const prompt = `B2B export customer journey & conversion funnel for SEMRUK Global.
 Data: ${totalC} CRM accounts, ${totalD} active pipeline deals. Focus: "${state.journeyInput.funnelStageFocus}".
-Write in ${outLang}. Return JSON with keys:
+Write concisely in ${outLang}. Return JSON with keys:
 "drop_off_bottleneck",
 "funnel_stages" (array of 4 {stage, conversion_pct, avg_time, note}),
 "form_and_quote_insights",
@@ -860,10 +881,10 @@ Write in ${outLang}. Return JSON with keys:
       state.isLoading = true;
       renderView();
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
-      const summaryList = state.companies.map(c => `${c.name} (days since contact: ${c.last_contact_days || 15}, health: ${c.health_score || 80}, upsell: ${c.upsell_note || "Expansion"})`).join(" | ");
+      const summaryList = state.companies.map(c => `${c.name} (days: ${c.last_contact_days || 15}, health: ${c.health_score || 80}, upsell: ${c.upsell_note || "Expansion"})`).join(" | ");
       try {
-        const prompt = `Analyze customer retention, churn risk, dormant accounts & upsell opportunities for SEMRUK Global: ${summaryList}.
-Write in ${outLang}. Return JSON with keys:
+        const prompt = `Customer retention, churn risk & upsell for SEMRUK Global: ${summaryList}.
+Write concisely in ${outLang}. Return JSON with keys:
 "retention_overview",
 "churn_alerts" (array of 3 {company, risk_level, reason, retention_action}),
 "upsell_opportunities" (array of 2 {company, offer, est_value}),
@@ -882,11 +903,11 @@ Write in ${outLang}. Return JSON with keys:
       renderView();
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
       try {
-        const prompt = `Act as an international trade & export specialist for SEMRUK Global.
+        const prompt = `International trade & export specialist for SEMRUK Global.
 Product: "${state.tradeInput.productName}", Origin: "${state.tradeInput.origin}", Destination: "${state.tradeInput.destination}",
 Incoterms: "${state.tradeInput.incoterms}", Payment: "${state.tradeInput.paymentTerm}", Qty/Price: "${state.tradeInput.quantityAndPrice}",
 Customer Objection: "${state.tradeInput.customerObjection}".
-Write in ${outLang}. Return JSON with keys:
+Write concisely in ${outLang}. Return JSON with keys:
 "proforma_draft", "hs_code_and_customs", "objection_reply".`;
         const raw = await callGemini(prompt, true);
         state.tradeOutput = extractJson(raw, false);
@@ -913,7 +934,7 @@ Write in ${outLang}. Return JSON with keys:
       const totalBatches = Math.ceil(targetCount / batchSize);
       state.discoveredLeads = [];
       state.stopRequested = false;
-      state.scanProgress = { running: true, currentBatch: 0, totalBatches, statusText: `Tarama başlıyor (${targetCount})...` };
+      state.scanProgress = { running: true, currentBatch: 0, totalBatches, statusText: `Hızlı tarama başlıyor (${targetCount})...` };
       renderView();
 
       const seenNames = new Set();
@@ -925,11 +946,10 @@ Write in ${outLang}. Return JSON with keys:
           renderView();
 
           const excludeList = Array.from(seenNames).slice(-80).join(", ");
-          const prompt = `Generate a list of ${batchSize} real, distinct B2B companies (importers, distributors, wholesalers, retailers, or manufacturers) operating in ${city}, ${country} in the sector: "${sector}".
-Batch ${b} of ${totalBatches}. Ensure every company is unique.
-${excludeList ? `DO NOT include any of these already listed companies: ${excludeList}.` : ""}
-Return a JSON array with objects having exact keys:
-"name" (string), "country" (string), "city" (string), "sector" (string), "website" (string), "email" (corporate contact email like info@domain or export@domain), "phone" (international phone format), "decision_maker" (target buyer role in ${outLang}), "ai_score" (integer 75-99), "ai_summary" (concise 1-sentence B2B fit note in ${outLang}).`;
+          const prompt = `Generate ${batchSize} distinct B2B companies (importers, distributors, wholesalers) in ${city}, ${country} in sector: "${sector}". Batch ${b}/${totalBatches}.
+${excludeList ? `Exclude: ${excludeList}.` : ""}
+Return JSON array with exact keys:
+"name", "country", "city", "sector", "website", "email", "phone", "decision_maker" (in ${outLang}), "ai_score" (75-99), "ai_summary" (short note in ${outLang}).`;
 
           try {
             const raw = await callGemini(prompt, true);
@@ -955,7 +975,7 @@ Return a JSON array with objects having exact keys:
             if (b === 1) throw batchErr;
           }
           renderView();
-          if (b < totalBatches && !state.stopRequested) await new Promise(r => setTimeout(r, 900));
+          if (b < totalBatches && !state.stopRequested) await new Promise(r => setTimeout(r, 350));
         }
       } catch (e) {
         alert("AI Search Error: " + e.message);
@@ -1062,9 +1082,9 @@ Return a JSON array with objects having exact keys:
       renderView();
       try {
         const prompt = `Analyze B2B target company "${targetCompany}" for a supplier offering "${offerFocus}".
-Write all text values in ${outLang}.
-Return a JSON object with exact keys:
-"company_name", "fit_score" (integer 0-100), "verdict", "import_volume", "certifications", "decision_makers", "winning_pitch", "risk_and_payment".`;
+Write concisely in ${outLang}.
+Return JSON object with exact keys:
+"company_name", "fit_score" (0-100), "verdict", "import_volume", "certifications", "decision_makers", "winning_pitch", "risk_and_payment".`;
         const raw = await callGemini(prompt, true);
         const report = extractJson(raw, false);
         state.intelReport = report;
@@ -1153,7 +1173,7 @@ Return a JSON object with exact keys:
       state.isLoading = true;
       renderView();
       try {
-        const prompt = `Write concise, high-converting B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. ${intelContext} Keep each message under 120 words. Return a JSON object with exact string keys: "email", "whatsapp", "linkedin".`;
+        const prompt = `Write concise B2B export outreach messages on behalf of SEMRUK Global to "${compName}". Goal: ${goal}. Language: ${targetLang}. ${intelContext} Keep each message under 100 words. Return JSON object with exact keys: "email", "whatsapp", "linkedin".`;
         const raw = await callGemini(prompt, true);
         state.salesOutput = extractJson(raw, false);
       } catch (e) { alert("Satış Asistanı Hatası: " + e.message); }
@@ -1258,7 +1278,7 @@ Return a JSON object with exact keys:
               <input type="text" value="${state.strategistInput.monthlyBudget}" oninput="state.strategistInput.monthlyBudget=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
             </div>
             <button onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">
-              ${state.isLoading ? "🧭 Merkez Beyin tüm verileri yorumluyor..." : "🧭 SEMRUK Global İçin Strateji, Fırsat & Günlük İş Listesi Üret"}
+              ${state.isLoading ? "🧭 Turbo motor yanıt üretiyor..." : "🧭 SEMRUK Global İçin Strateji, Fırsat & Günlük İş Listesi Üret"}
             </button>
           </div>
           ${sp ? `
@@ -1294,7 +1314,7 @@ Return a JSON object with exact keys:
               <input type="text" value="${state.competitorInput.sector}" oninput="state.competitorInput.sector=this.value" placeholder="Sektör" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               <input type="text" value="${state.competitorInput.knownCompetitors}" oninput="state.competitorInput.knownCompetitors=this.value" placeholder="Bilinen Rakipler (Opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
             </div>
-            <button onclick="runCompetitorIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "⚔️ Rakipler analiz ediliyor..." : "⚔️ Rakip Analizi & Farklılaşma Raporu Üret"}</button>
+            <button onclick="runCompetitorIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "⚡ Rakipler hızlıca analiz ediliyor..." : "⚔️ Rakip Analizi & Farklılaşma Raporu Üret"}</button>
           </div>
           ${cr ? `
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -1317,7 +1337,7 @@ Return a JSON object with exact keys:
                 <option value="30" ${state.abmInput.accountCount === 30 ? "selected" : ""}>🎯 30 Büyük Kurumsal Hesap</option>
               </select>
             </div>
-            <button onclick="runAbmEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "🎯 ABM hesapları ve karar vericiler hazırlanıyor..." : "🎯 ABM Hedef Hesap Planını Oluştur"}</button>
+            <button onclick="runAbmEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "🎯 ABM hesapları hazırlanıyor..." : "🎯 ABM Hedef Hesap Planını Oluştur"}</button>
           </div>
           ${state.abmAccounts.length ? `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
@@ -1349,7 +1369,7 @@ Return a JSON object with exact keys:
               <input type="text" value="${state.seoInput.topic}" oninput="state.seoInput.topic=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               <input type="text" value="${state.seoInput.market}" oninput="state.seoInput.market=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
             </div>
-            <button onclick="runSeoEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "🔍 SEO ve içerik stratejisi hazırlanıyor..." : "🔍 Anahtar Kelime, Görünürlük & İçerik Planı Üret"}</button>
+            <button onclick="runSeoEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "🔍 SEO planı hazırlanıyor..." : "🔍 Anahtar Kelime, Görünürlük & İçerik Planı Üret"}</button>
           </div>
           ${sr ? `
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -1630,7 +1650,7 @@ Return a JSON object with exact keys:
         view.innerHTML = `
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">🗄️ Supabase PostgreSQL</h4><span class="px-2.5 py-1 rounded-full text-xs ${sbClient ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${sbClient ? "Bağlı" : "Ayar Gerekli"}</span></div><p class="text-xs text-slate-400">CRM şirketleri, fırsatlar ve görevler bulut veritabanında senkronize edilir.</p><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">Bağlantıyı Düzenle</button></div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">✨ Multi-Model Gemini AI</h4><span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Strict JSON)" : "Anahtar Gerekli"}</span></div><p class="text-xs text-slate-400">Yoğunluk anında otomatik yedek modellere geçen kesintisiz B2B analiz motoru.</p><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">API Anahtarı Güncelle</button></div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">⚡ Turbo Parallel Gemini AI</h4><span class="px-2.5 py-1 rounded-full text-xs ${state.geminiKey ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${state.geminiKey ? "Aktif (Turbo Race)" : "Anahtar Gerekli"}</span></div><p class="text-xs text-slate-400">Birden fazla Flash modelini yarıştırarak ilk hızlı yanıtı anında ekrana getirir.</p><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">API Anahtarı Güncelle</button></div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">⚡ n8n Otomasyon Webhook</h4><span class="px-2.5 py-1 rounded-full text-xs ${state.webhookUrl ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${state.webhookUrl ? "Tanımlı" : "Opsiyonel"}</span></div><p class="text-xs text-slate-400">Web sitesinden iletişim çekme ve mail akışını tetikler.</p><div class="flex gap-2"><button onclick="openSettings()" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">URL Gir</button><button onclick="testWebhookPing()" class="px-3.5 py-2 rounded-lg bg-emerald-600/20 text-emerald-300 text-xs font-semibold">Test Sinyali Gönder</button></div></div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between items-center"><h4 class="font-bold text-sm text-white">📱 WhatsApp Direct & Business</h4><span class="px-2.5 py-1 rounded-full text-xs bg-emerald-500/20 text-emerald-300">Hazır</span></div><p class="text-xs text-slate-400">AI Satış Asistanı üzerinden üretilen metinleri tek dokunuşla WhatsApp'a aktarır.</p><button onclick="selectModule('assistant')" class="px-3.5 py-2 rounded-lg bg-slate-800 text-xs font-semibold text-white">Satış Asistanına Git</button></div>
           </div>

@@ -566,7 +566,7 @@
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${state.geminiKey}`;
-        const genConfig = { temperature: 0.65, maxOutputTokens: 4096 };
+        const genConfig = { temperature: 0.65, maxOutputTokens: 8192 };
         if (forceJson) genConfig.responseMimeType = "application/json";
 
         const res = await fetch(url, {
@@ -620,22 +620,28 @@
       throw new Error("Sunucu yoğun, 3 saniye sonra tekrar basın (" + (errors[0] || "high demand") + ")");
     }
 
-    function extractJson(rawText, isArray = true) {
+        function extractJson(rawText, isArray = true) {
       let cleaned = rawText.replace(/```json|```/g, "").trim();
       const openChar = isArray ? "[" : "{";
       const closeChar = isArray ? "]" : "}";
       const start = cleaned.indexOf(openChar);
+      if (start !== -1) cleaned = cleaned.slice(start);
+
       const end = cleaned.lastIndexOf(closeChar);
-      if (start !== -1 && end !== -1 && end > start) cleaned = cleaned.slice(start, end + 1);
-      try {
-        return JSON.parse(cleaned);
-      } catch (err) {
-        const sanitized = cleaned.replace(/[\u0000-\u0019]+/g, " ");
-        return JSON.parse(sanitized);
+      if (end !== -1 && end > 0) {
+        try { return JSON.parse(cleaned.slice(0, end + 1)); } catch (_) {}
       }
+
+      if (isArray) {
+        const lastObjEnd = cleaned.lastIndexOf("}");
+        if (lastObjEnd !== -1) {
+          try { return JSON.parse(cleaned.slice(0, lastObjEnd + 1) + "]"); } catch (_) {}
+        }
+      }
+
+      return JSON.parse(cleaned.replace(/[\u0000-\u0019]+/g, " "));
     }
 
-    async function triggerN8nEnrichment(item) {
       if (!state.webhookUrl) {
         alert("Önce 'API & Veritabanı Bağla' ekranından n8n Webhook URL girin.");
         openSettings();
@@ -929,7 +935,7 @@ Write concisely in ${outLang}. Return JSON with keys:
       const targetCount = Number(state.searchInput.targetCount) || 250;
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
 
-      const batchSize = 30;
+      const batchSize = 15;
       const totalBatches = Math.ceil(targetCount / batchSize);
       state.discoveredLeads = [];
       state.stopRequested = false;

@@ -47,7 +47,7 @@
       <div class="space-y-4">
         <div>
           <label id="gateCodeLabel" class="block text-xs font-medium text-slate-300 mb-1.5">Lisans / Erişim Kodu</label>
-          <input id="licenseCodeInput" type="text" onkeydown="if(event.key==='Enter') handleLicenseLogin()" placeholder="Örn: SEMRUK-2026" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-4 py-3 text-sm font-mono uppercase tracking-wider text-white" />
+          <input id="licenseCodeInput" type="text" autocomplete="off" onkeydown="if(event.key==='Enter') handleLicenseLogin()" placeholder="Örn: B2B-KURUM-01" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-4 py-3 text-sm font-mono uppercase tracking-wider text-white" />
         </div>
         <div id="gateError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5"></div>
         <button onclick="handleLicenseLogin()" id="gateSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition">
@@ -56,7 +56,7 @@
       </div>
 
       <div class="pt-4 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-        <span>🔒 SSL & Cloud Sync</span>
+        <span>🔒 SSL & İzole Veri Alanı</span>
         <button id="pwaInstallBtn" onclick="installPwaApp()" class="hidden text-emerald-400 hover:underline font-semibold">📲 Masaüstüne Uygulama Olarak Kur</button>
       </div>
     </div>
@@ -134,11 +134,11 @@
         <h3 class="text-lg font-bold text-white">Kurucu Altyapı Ayarları (Supabase & Gemini)</h3>
         <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
       </div>
-      <p class="text-xs text-slate-400">Bu ekran yalnızca Kurucu (Super Admin) oturumunda görünür. Müşteriler bu anahtarları görmez.</p>
+      <p class="text-xs text-slate-400">Bu ekran yalnızca Kurucu oturumunda görünür. Müşteriler bu anahtarları ve lisans kodlarını görmez.</p>
       <div class="space-y-3">
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Project URL</label>
-          <input id="inputSupabaseUrl" type="text" placeholder="https://hkaajibitormmrhbczuu.supabase.co" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+          <input id="inputSupabaseUrl" type="text" placeholder="https://your-project.supabase.co" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1">Supabase Anon / Public Key</label>
@@ -185,7 +185,6 @@
   </div>
 
   <script>
-    // PWA DYNAMIC MANIFEST SETUP
     (function registerPwaManifest() {
       const manifest = {
         name: "AltuntasAI Growth OS",
@@ -233,6 +232,7 @@
         gateTitle: "Kurumsal Çalışma Alanı Girişi",
         gateDesc: "Size tanımlanan kurumsal erişim / lisans kodunu girerek panelinize bağlanın.",
         gateCodeLabel: "Lisans / Erişim Kodu",
+        gatePlaceholder: "Örn: B2B-KURUM-01",
         gateSubmit: "Çalışma Alanına Giriş Yap →",
         nav: [
           { id: "tenants", icon: "💎", label: "Kurucu Kontrol Paneli", desc: "Tüm SaaS müşteri hesapları, lisans kodları, abonelik durumları ve gelir takibi", adminOnly: true },
@@ -274,8 +274,8 @@
         action: "İşlem",
         analyzeBtn: "🧠 Derin İstihbarat Raporu Üret",
         analyzing: "İstihbarat raporu hazırlanıyor...",
-        customCompanyPlaceholder: "Veya manuel şirket adı / web sitesi yazın (örn. Almarai - almarai.com)",
-        offerFocusPlaceholder: "Sunduğunuz ürün/hizmet (örn. Toptan Gıda & Ambalaj İhracatı)",
+        customCompanyPlaceholder: "Veya manuel şirket adı / web sitesi yazın",
+        offerFocusPlaceholder: "Sunduğunuz ürün/hizmet (örn. Toptan Gıda & İhracat)",
         useInAssistantBtn: "✍️ Bu Raporla Satış Teklifi Oluştur",
         intelCards: {
           score: "🎯 B2B Uyum Skoru",
@@ -296,6 +296,7 @@
         gateTitle: "Enterprise Workspace Login",
         gateDesc: "Enter your assigned corporate license key to access your B2B Growth OS.",
         gateCodeLabel: "License / Access Code",
+        gatePlaceholder: "Ex: B2B-CORP-01",
         gateSubmit: "Enter Workspace →",
         nav: [
           { id: "tenants", icon: "💎", label: "Founder Control Panel", desc: "Manage all SaaS client accounts, license keys, subscription status & MRR", adminOnly: true },
@@ -337,8 +338,8 @@
         action: "Action",
         analyzeBtn: "🧠 Generate Deep Intelligence Report",
         analyzing: "Compiling intelligence report...",
-        customCompanyPlaceholder: "Or enter custom company name / domain (e.g. Almarai - almarai.com)",
-        offerFocusPlaceholder: "Your offering (e.g. Food & Packaging Export)",
+        customCompanyPlaceholder: "Or enter custom company name / domain",
+        offerFocusPlaceholder: "Your offering (e.g. B2B Export & Supply)",
         useInAssistantBtn: "✍️ Create Sales Pitch from This Report",
         intelCards: {
           score: "🎯 B2B Fit Score",
@@ -359,6 +360,7 @@
         gateTitle: "تسجيل الدخول إلى مساحة العمل",
         gateDesc: "أدخل رمز الترخيص المؤسسي المخصص لك للوصول إلى لوحة التحكم.",
         gateCodeLabel: "رمز الترخيص / الوصول",
+        gatePlaceholder: "مثال: B2B-CORP-01",
         gateSubmit: "دخول إلى النظام ←",
         nav: [
           { id: "tenants", icon: "💎", label: "لوحة تحكم المؤسس", desc: "إدارة جميع حسابات العملاء وأكواد الترخيص والاشتراكات", adminOnly: true },
@@ -443,53 +445,41 @@
       if (el) el.classList.add("hidden");
     }
 
-    const defaultTenants = [
-      { id: "semruk", company: "SEMRUK Global", licenseCode: "SEMRUK-2026", country: "Türkiye / KSA", plan: "Enterprise", seats: 15, mrr: 490, status: "Aktif", leadsCount: 48, lastActive: "Bugün" }
-    ];
-
     function loadSavedTenants() {
       try {
         const raw = localStorage.getItem("altuntas_saas_tenants");
         if (raw) {
           const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length) return parsed;
+          if (Array.isArray(parsed)) return parsed;
         }
       } catch (_) {}
-      return defaultTenants;
+      return [];
     }
 
     function persistTenants() {
       try { localStorage.setItem("altuntas_saas_tenants", JSON.stringify(state.tenants)); } catch (_) {}
     }
 
+    const ALL_SEED_COMPANIES = [
+      { id: "1", tenant_id: "admin", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", email: "export@alriyadhfood.sa", phone: "+966 11 000 0000", decision_maker: "Head of Procurement", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Al-Riyadh%20Food%20Trading", ai_score: 94, ai_summary: "High-volume GCC food distributor importing confectionery & olive oil.", last_contact_days: 6, health_score: 91, satisfaction: "Yüksek", upsell_note: "Yeni ambalaj ve şekerleme serisi" },
+      { id: "2", tenant_id: "admin", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", email: "procurement@emiratespack.ae", phone: "+971 4 000 0000", decision_maker: "Supply Chain Manager", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Emirates%20Pack%20Logistics", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging.", last_contact_days: 38, health_score: 54, satisfaction: "Orta", upsell_note: "Sürdürülebilir karton ambalaj kontratı" },
+      { id: "3", tenant_id: "admin", name: "Jeddah Modern Retail Group", country: "Saudi Arabia", city: "Jeddah", sector: "Supermarket & Wholesale", website: "jeddahretail.sa", email: "buying@jeddahretail.sa", phone: "+966 12 000 0000", decision_maker: "Category Director", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Jeddah%20Modern%20Retail", ai_score: 92, ai_summary: "Leading Western Region retail & wholesale group looking for SFDA-ready suppliers.", last_contact_days: 14, health_score: 86, satisfaction: "Yüksek", upsell_note: "Private Label gıda tedariği" }
+    ];
+
     let state = {
       lang: localStorage.getItem("altuntas_lang") || "tr",
       session: JSON.parse(localStorage.getItem("altuntas_active_session") || "null"),
       module: "strategist",
-      supabaseUrl: localStorage.getItem("altuntas_sb_url") || "https://hkaajibitormmrhbczuu.supabase.co",
+      supabaseUrl: localStorage.getItem("altuntas_sb_url") || "",
       supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
       geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
       tenants: loadSavedTenants(),
-      activeWorkspaceId: "semruk",
-      companies: [
-        { id: "1", tenant_id: "semruk", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", email: "export@alriyadhfood.sa", phone: "+966 11 000 0000", decision_maker: "Head of Procurement", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Al-Riyadh%20Food%20Trading", ai_score: 94, ai_summary: "High-volume GCC food distributor importing Turkish confectionery & olive oil.", last_contact_days: 6, health_score: 91, satisfaction: "Yüksek", upsell_note: "Yeni ambalaj ve şekerleme serisi" },
-        { id: "2", tenant_id: "semruk", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", email: "procurement@emiratespack.ae", phone: "+971 4 000 0000", decision_maker: "Supply Chain Manager", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Emirates%20Pack%20Logistics", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging.", last_contact_days: 38, health_score: 54, satisfaction: "Orta", upsell_note: "Sürdürülebilir karton ambalaj kontratı" },
-        { id: "3", tenant_id: "semruk", name: "Jeddah Modern Retail Group", country: "Saudi Arabia", city: "Jeddah", sector: "Supermarket & Wholesale", website: "jeddahretail.sa", email: "buying@jeddahretail.sa", phone: "+966 12 000 0000", decision_maker: "Category Director", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Jeddah%20Modern%20Retail", ai_score: 92, ai_summary: "Leading Western Region retail & wholesale group looking for SFDA-ready suppliers.", last_contact_days: 14, health_score: 86, satisfaction: "Yüksek", upsell_note: "Private Label gıda tedariği" }
-      ],
+      activeWorkspaceId: "",
+      companies: [],
       crmFilter: "",
-      deals: [
-        { id: "d1", title: "Riyadh Q1 Container Supply", value: 85000, stage: 2, company: "Al-Riyadh Food Trading Co." },
-        { id: "d2", title: "Dubai Packaging Annual Contract", value: 42000, stage: 1, company: "Emirates Pack & Logistics LLC" },
-        { id: "d3", title: "Jeddah Retail Trial Order", value: 36000, stage: 3, company: "Jeddah Modern Retail Group" }
-      ],
-      tasks: [
-        { id: "t1", title: "SFDA sertifika evraklarını Al-Riyadh ekibine ilet", priority: "Yüksek", due: "2026-12-10", done: false },
-        { id: "t2", title: "Cidde numune kargo takibini doğrula", priority: "Orta", due: "2026-12-12", done: true }
-      ],
-      teamMembers: [
-        { id: "m1", name: "Zelal Altuntaş", email: "zelal@altuntasai.com", role: "Platform Kurucusu", status: "Aktif" },
-        { id: "m2", name: "Kurumsal İhracat Masası", email: "trade@enterprise.com", role: "B2B Satış Yöneticisi", status: "Aktif" }
-      ],
+      deals: [],
+      tasks: [],
+      teamMembers: [],
       strategistInput: {
         focusGoal: "Suudi Arabistan (Riyad, Cidde, Dammam) ve Körfez pazarlarında yüksek hacimli kurumsal distribütör ve ithalatçı kazanımı",
         monthlyBudget: "0 USD (Doğrudan B2B Outreach & ABM)"
@@ -502,14 +492,8 @@
       seoInput: { topic: "B2B wholesale supplier Saudi Arabia GCC", market: "Suudi Arabistan & BAE" },
       seoReport: null,
       socialInput: { channel: "LinkedIn", theme: "Körfez pazarına yönelik güvenilir tedarik zinciri ve doğrudan üretici gücü" },
-      socialPosts: [
-        { id: "sp1", platform: "LinkedIn", date: "2026-12-10", title: "Suudi Arabistan Tedarik Zincirinde Doğrudan İş Ortaklığı", copy: "Aracı maliyetlerini ortadan kaldıran doğrudan tedarik modelimizle Riyad ve Cidde'deki kurumsal alıcılara hız ve marj kazandırıyoruz.", status: "Onay Bekliyor", engagement: "5.2% Tahmini" },
-        { id: "sp2", platform: "Instagram", date: "2026-12-12", title: "Kalite Standartları & Hızlı Sevkiyat", copy: "SFDA standartlarına uygun üretim ve planlı konteyner sevkiyatıyla sınır ötesi ticarette netlik.", status: "Onaylandı ✓", engagement: "6.4% Tahmini" }
-      ],
-      campaigns: [
-        { id: "cmp1", name: "Riyad & Cidde Gıda İthalatçıları Q1", channel: "LinkedIn + WhatsApp + Email", target: "Suudi Arabistan", budget: 0, leads: 22, revenue: 85000, status: "Aktif", copy: "Doğrudan tedarik ve hızlı numune planı." },
-        { id: "cmp2", name: "GCC Kurumsal Toptan & Ambalaj ABM", channel: "Direct B2B Outreach", target: "Suudi Arabistan & BAE", budget: 200, leads: 14, revenue: 42000, status: "Aktif", copy: "Karar vericilere özel B2B sunum." }
-      ],
+      socialPosts: [],
+      campaigns: [],
       newCamp: { name: "", channel: "LinkedIn + WhatsApp", target: "", budget: 0, leads: 5, revenue: 20000 },
       journeyInput: { funnelStageFocus: "Teklif Gönderildi -> Numune / RFQ geçişindeki kayıplar" },
       journeyReport: null,
@@ -538,7 +522,73 @@
     let sbClient = null;
 
     function getActiveTenant() {
-      return state.tenants.find(t => t.id === state.activeWorkspaceId) || state.tenants[0];
+      if (state.session?.role === "admin") {
+        return state.tenants.find(t => t.id === state.activeWorkspaceId) || state.tenants[0] || { id: "admin", company: "Kurucu Genel Görünüm", licenseCode: "ADMIN" };
+      }
+      return state.tenants.find(t => t.id === state.session?.tenantId) || null;
+    }
+
+    function hydrateTenantData() {
+      const isAdmin = state.session?.role === "admin";
+      const wsId = isAdmin ? (state.activeWorkspaceId || "admin") : (state.session?.tenantId || "");
+      const storageKey = `altuntas_ws_data_${wsId}`;
+      try {
+        const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+        if (saved && typeof saved === "object") {
+          state.companies = Array.isArray(saved.companies) ? saved.companies : [];
+          state.deals = Array.isArray(saved.deals) ? saved.deals : [];
+          state.tasks = Array.isArray(saved.tasks) ? saved.tasks : [];
+          state.teamMembers = Array.isArray(saved.teamMembers) ? saved.teamMembers : [];
+          state.socialPosts = Array.isArray(saved.socialPosts) ? saved.socialPosts : [];
+          state.campaigns = Array.isArray(saved.campaigns) ? saved.campaigns : [];
+          return;
+        }
+      } catch (_) {}
+
+      if (isAdmin) {
+        state.companies = ALL_SEED_COMPANIES.map(c => ({ ...c }));
+        state.deals = [
+          { id: "d1", title: "Riyadh Q1 Container Supply", value: 85000, stage: 2, company: "Al-Riyadh Food Trading Co." },
+          { id: "d2", title: "Dubai Packaging Annual Contract", value: 42000, stage: 1, company: "Emirates Pack & Logistics LLC" }
+        ];
+        state.tasks = [
+          { id: "t1", title: "Yeni kurumsal lisans kodlarını teslim et", priority: "Yüksek", due: "2026-12-10", done: false }
+        ];
+        state.teamMembers = [
+          { id: "m1", name: "Platform Yöneticisi", email: "admin@workspace.local", role: "Kurucu / Admin", status: "Aktif" }
+        ];
+        state.socialPosts = [
+          { id: "sp1", platform: "LinkedIn", date: "2026-12-10", title: "B2B Tedarik Zincirinde Doğrudan İş Ortaklığı", copy: "Doğrudan tedarik modeliyle kurumsal alıcılara hız ve marj kazandırıyoruz.", status: "Onaylandı ✓", engagement: "5.4% Tahmini" }
+        ];
+        state.campaigns = [
+          { id: "cmp1", name: "Riyad & GCC B2B Outreach", channel: "LinkedIn + WhatsApp + Email", target: "Suudi Arabistan & GCC", budget: 0, leads: 22, revenue: 85000, status: "Aktif", copy: "Doğrudan tedarik ve numune planı." }
+        ];
+      } else {
+        const tn = getActiveTenant();
+        state.companies = [];
+        state.deals = [];
+        state.tasks = [];
+        state.teamMembers = tn ? [{ id: "m_" + tn.id, name: tn.company, email: "", role: "Kurumsal Yönetici", status: "Aktif" }] : [];
+        state.socialPosts = [];
+        state.campaigns = [];
+      }
+    }
+
+    function persistTenantData() {
+      if (!state.session) return;
+      const isAdmin = state.session.role === "admin";
+      const wsId = isAdmin ? (state.activeWorkspaceId || "admin") : state.session.tenantId;
+      if (!wsId) return;
+      try {
+        localStorage.setItem(`altuntas_ws_data_${wsId}`, JSON.stringify({
+          companies: state.companies,
+          deals: state.deals,
+          tasks: state.tasks,
+          teamMembers: state.teamMembers,
+          socialPosts: state.socialPosts,
+          campaigns: state.campaigns
+        }));
+      } catch (_) {}
     }
 
     function handleLicenseLogin() {
@@ -551,23 +601,24 @@
       }
 
       if (code === FOUNDER_MASTER_CODE) {
-        state.session = { role: "admin", tenantId: state.tenants[0]?.id || "semruk", code };
-        state.activeWorkspaceId = state.session.tenantId;
+        state.session = { role: "admin", tenantId: "admin", code };
+        state.activeWorkspaceId = "admin";
         state.module = "tenants";
         localStorage.setItem("altuntas_active_session", JSON.stringify(state.session));
         errEl.classList.add("hidden");
+        hydrateTenantData();
         applySessionShell();
         return;
       }
 
-      const tenant = state.tenants.find(t => safeStr(t.licenseCode).toUpperCase() === code);
+      const tenant = state.tenants.find(t => safeStr(t.licenseCode).trim().toUpperCase() === code);
       if (!tenant) {
-        errEl.textContent = "Geçersiz lisans kodu. Lütfen kurum yöneticinizle iletişime geçin.";
+        errEl.textContent = "Geçersiz lisans kodu. Lütfen erişim kodunuzu kontrol edin.";
         errEl.classList.remove("hidden");
         return;
       }
       if (tenant.status !== "Aktif") {
-        errEl.textContent = "Bu lisans hesabı şu anda askıya alınmıştır. Yenileme için destek ekibiyle görüşün.";
+        errEl.textContent = "Bu lisans hesabı şu anda askıya alınmıştır.";
         errEl.classList.remove("hidden");
         return;
       }
@@ -579,12 +630,16 @@
       state.module = "strategist";
       localStorage.setItem("altuntas_active_session", JSON.stringify(state.session));
       errEl.classList.add("hidden");
+      hydrateTenantData();
       applySessionShell();
     }
 
     function logoutSession() {
+      persistTenantData();
       state.session = null;
       localStorage.removeItem("altuntas_active_session");
+      const inp = document.getElementById("licenseCodeInput");
+      if (inp) inp.value = "";
       applySessionShell();
     }
 
@@ -612,16 +667,16 @@
 
       const wsBox = document.getElementById("workspaceSwitcherBox");
       if (isAdmin) {
-        wsBox.innerHTML = `
-          <select onchange="switchWorkspace(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
-            ${state.tenants.map(w => `<option value="${escAttr(w.id)}" ${w.id === state.activeWorkspaceId ? "selected" : ""}>${escAttr(w.company)} (${escAttr(w.plan)})</option>`).join("")}
-          </select>
-        `;
+        const opts = [
+          `<option value="admin" ${state.activeWorkspaceId === "admin" ? "selected" : ""}>Kurucu Genel Alanı</option>`,
+          ...state.tenants.map(w => `<option value="${escAttr(w.id)}" ${w.id === state.activeWorkspaceId ? "selected" : ""}>${escAttr(w.company)} (${escAttr(w.plan)})</option>`)
+        ];
+        wsBox.innerHTML = `<select onchange="switchWorkspace(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">${opts.join("")}</select>`;
       } else {
         wsBox.innerHTML = `
           <div class="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5">
             <div class="font-bold text-sm text-white">${escAttr(tenant?.company || "Kurumsal Hesap")}</div>
-            <div class="text-[11px] text-slate-400 mt-0.5">Lisans: <span class="font-mono text-emerald-400">${escAttr(tenant?.licenseCode || "")}</span></div>
+            <div class="text-[11px] text-emerald-400 mt-0.5">İzole Kurumsal Çalışma Alanı</div>
           </div>
         `;
       }
@@ -640,7 +695,7 @@
     }
 
     async function syncFromSupabase() {
-      if (!sbClient) return;
+      if (!sbClient || !state.session) return;
       try {
         const { data: comps, error: cErr } = await sbClient.from("companies").select("*").order("created_at", { ascending: false }).limit(500);
         if (!cErr && comps && comps.length) {
@@ -658,6 +713,7 @@
             satisfaction: safeStr(c.satisfaction || (i % 3 === 0 ? "Riskli" : "İyi")),
             upsell_note: safeStr(c.upsell_note || "Yeni ürün grubu & tekrar sipariş")
           }));
+          persistTenantData();
         }
         const { data: dls } = await sbClient.from("deals").select("*").order("created_at", { ascending: false });
         if (dls && dls.length) {
@@ -667,7 +723,8 @@
         if (tsk && tsk.length) {
           state.tasks = tsk.map(t => ({ id: t.id, title: safeStr(t.title), priority: safeStr(t.priority || "Orta"), due: safeStr(t.due_date || "2026-12-15"), done: !!t.is_completed }));
         }
-        if (state.session) renderView();
+        persistTenantData();
+        renderView();
       } catch (_) {}
     }
 
@@ -688,6 +745,8 @@
       document.getElementById("gateTitle").textContent = t.gateTitle;
       document.getElementById("gateDesc").textContent = t.gateDesc;
       document.getElementById("gateCodeLabel").textContent = t.gateCodeLabel;
+      const codeInput = document.getElementById("licenseCodeInput");
+      if (codeInput) codeInput.placeholder = t.gatePlaceholder;
       document.getElementById("gateSubmitBtn").textContent = t.gateSubmit;
 
       document.querySelectorAll("[data-i18n]").forEach(el => {
@@ -701,7 +760,9 @@
     }
 
     function switchWorkspace(id) {
+      persistTenantData();
       state.activeWorkspaceId = id;
+      hydrateTenantData();
       renderView();
     }
 
@@ -727,7 +788,6 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
-    // ZERO-ALERT RESILIENT GEMINI ENGINE
     async function requestSingleModel(model, promptText, forceJson, timeoutMs = 16000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -846,9 +906,8 @@
       }
     }
 
-    // FOUNDER SAAS TENANT MANAGEMENT
     function addTenantClient() {
-      const company = prompt("Yeni Kurumsal Müşteri Şirket Adı (örn. Riyadh Gulf Trading):");
+      const company = prompt("Yeni Kurumsal Müşteri Şirket Adı:");
       if (!company) return;
       const country = prompt("Ülke / Bölge:", "Saudi Arabia") || "Saudi Arabia";
       const plan = prompt("Lisans Paketi (Starter / Pro / Enterprise):", "Enterprise") || "Enterprise";
@@ -882,7 +941,6 @@
       showToast(`${tn.company} durumu güncellendi: ${tn.status}`);
     }
 
-    // 1. AI MARKETING STRATEGIST
     function buildFallbackStrategist() {
       const tenantName = getActiveTenant()?.company || "Enterprise Partner";
       return {
@@ -948,10 +1006,10 @@ Write concisely in ${outLang}. Return JSON with keys:
         if (data && data[0]) task.id = data[0].id;
       }
       state.tasks.unshift(task);
+      persistTenantData();
       showToast("Görev 'İş Akışı & Görevler' modülüne eklendi ✓");
     }
 
-    // 2. AI COMPETITOR INTELLIGENCE
     function buildFallbackCompetitorReport() {
       const mkt = state.competitorInput.market || "Suudi Arabistan & GCC";
       const sec = state.competitorInput.sector || "B2B İhracat";
@@ -963,8 +1021,8 @@ Write concisely in ${outLang}. Return JSON with keys:
           { name: "PrimeImport Riyadh", website: "primeimport.example", services_and_pricing: "Yüksek minimum sipariş (MOQ) zorunluluğu", web_social_content: "Fuar paylaşımları", strengths: "Büyük hacimli alıcı bağlantıları", weaknesses: "Yeni alıcılara yüksek bariyer", share_of_voice_pct: 22 },
           { name: "DirectSource MENA", website: "directsource.example", services_and_pricing: "Rekabetçi fiyat ama sınırlı numune desteği", web_social_content: "Düşük sıklıkta paylaşım", strengths: "Fiyat odaklılık", weaknesses: "Zayıf satış sonrası takip", share_of_voice_pct: 18 }
         ],
-        differentiation_strategy: "Doğrudan tedarik avantajı, 24 saat içinde net proforma/sevkiyat planı ve SFDA/mevzuat uyumuyla rakiplerin yavaş kaldığı noktaları avantaja çevirin.",
-        winning_angles: ["24 saat içinde net teklif & sevkiyat planı", "Esnek numune ve özel etiket (Private Label) desteği", "Arapça & İngilizce hızlı WhatsApp iletişimi"]
+        differentiation_strategy: "Doğrudan tedarik avantajı, 24 saat içinde net proforma/sevkiyat planı ve mevzuat uyumuyla rakiplerin yavaş kaldığı noktaları avantaja çevirin.",
+        winning_angles: ["24 saat içinde net teklif & sevkiyat planı", "Esnek numune ve özel etiket desteği", "Çok dilli hızlı iletişim"]
       };
     }
 
@@ -986,7 +1044,6 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // 3. ABM ENGINE
     function buildFallbackAbmAccounts() {
       const country = state.abmInput.targetCountry || "Suudi Arabistan";
       const sector = state.abmInput.targetSector || "Gıda & Tedarik";
@@ -1053,11 +1110,11 @@ Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
         if (data && data[0]) compItem.id = data[0].id;
       }
       state.companies.unshift(compItem);
+      persistTenantData();
       state.salesPreselect = compItem.name;
       selectModule("assistant");
     }
 
-    // 4. AI SEO & CONTENT MARKETING
     function buildFallbackSeoReport() {
       const kw = state.seoInput.topic || "B2B Export";
       const mkt = state.seoInput.market || "Saudi Arabia";
@@ -1096,7 +1153,6 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // 5. SOCIAL MEDIA GROWTH CENTER
     async function generateSocialPost() {
       state.stopRequested = false;
       state.isLoading = true;
@@ -1120,6 +1176,7 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
         status: "Onay Bekliyor",
         engagement: safeStr(p.engagement || "5.4% Tahmini")
       });
+      persistTenantData();
       state.isLoading = false;
       renderView();
     }
@@ -1130,10 +1187,10 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
       if (post.status === "Taslak") post.status = "Onay Bekliyor";
       else if (post.status === "Onay Bekliyor") post.status = "Onaylandı ✓";
       else post.status = "Taslak";
+      persistTenantData();
       renderView();
     }
 
-    // 6. CAMPAIGN INTELLIGENCE
     function addCampaignRecord() {
       if (!safeStr(state.newCamp.name).trim()) return;
       state.campaigns.unshift({
@@ -1147,11 +1204,11 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
         status: "Aktif",
         copy: "Campaign Intelligence üzerinden oluşturuldu."
       });
+      persistTenantData();
       state.newCamp = { name: "", channel: "LinkedIn + WhatsApp", target: "", budget: 0, leads: 5, revenue: 20000 };
       renderView();
     }
 
-    // 7. CUSTOMER JOURNEY & CONVERSION ENGINE
     function buildFallbackJourneyReport() {
       return {
         drop_off_bottleneck: "Teklif gönderildikten sonra numune ve teknik şartname netliğinin gecikmesi karar süresini uzatıyor.",
@@ -1163,7 +1220,7 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
         ],
         form_and_quote_insights: "Tekliflerde birim fiyat, teslim süresi ve numune seçeneğinin tek sayfada net verilmesi dönüşümü artırır.",
         conversion_recommendations: [
-          "Teklif gönderiminden 48 saat sonra WhatsApp üzerinden kısa takip mesajı planlayın.",
+          "Teklif gönderiminden 48 saat sonra kısa takip mesajı planlayın.",
           "İlk görüşmede numune ve CIF/FOB sevkiyat opsiyonlarını netleştirin.",
           "Karar vericiye doğrudan özet teklif sunun."
         ]
@@ -1190,10 +1247,9 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // 8. CUSTOMER RETENTION INTELLIGENCE
     function buildFallbackRetentionReport() {
-      const first = state.companies[0]?.name || "Al-Riyadh Food Trading Co.";
-      const second = state.companies[1]?.name || "Emirates Pack & Logistics LLC";
+      const first = state.companies[0]?.name || "Kurumsal Müşteri A";
+      const second = state.companies[1]?.name || "Kurumsal Müşteri B";
       return {
         retention_overview: "Düzenli temas kurulan kurumsal hesaplarda tekrar sipariş ve genişleme potansiyeli yüksek; uzun süredir aranmayan hesaplarda proaktif takip gerekli.",
         churn_alerts: [
@@ -1224,12 +1280,11 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // 9. DIŞ TİCARET ARAÇLARI
     function buildFallbackTradeOutput() {
       const tenantName = getActiveTenant()?.company || "Enterprise Supplier";
       return {
         proforma_draft: `PROFORMA TEKLİF TASLAĞI\nTedarikçi: ${tenantName}\nÜrün: ${state.tradeInput.productName}\nMiktar/Fiyat: ${state.tradeInput.quantityAndPrice}\nTeslim Şekli: ${state.tradeInput.incoterms} (${state.tradeInput.origin} -> ${state.tradeInput.destination})\nÖdeme: ${state.tradeInput.paymentTerm}`,
-        hs_code_and_customs: "İlgili ürün grubuna göre GTİP (HS Code) sınıflandırması, menşe belgesi, fatura/çeki listesi ve Suudi Arabistan SFDA / SABER ithalat standartları sevkiyat öncesi teyit edilmelidir.",
+        hs_code_and_customs: "İlgili ürün grubuna göre GTİP (HS Code) sınıflandırması, menşe belgesi, fatura/çeki listesi ve hedef ülke ithalat standartları sevkiyat öncesi teyit edilmelidir.",
         objection_reply: "Ürünlerimiz hedef pazar standartlarına ve sertifikasyon süreçlerine tam uyumludur. Numune onayıyla birlikte planlı sevkiyat takvimimizi ve tüm evrak desteğimizi sunuyoruz."
       };
     }
@@ -1252,7 +1307,6 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // LEAD FINDER
     function stopLeadSearch() {
       state.stopRequested = true;
       state.scanProgress.statusText = state.lang === "tr" ? "Kullanıcı tarafından durduruldu." : "Stopped by user.";
@@ -1345,7 +1399,7 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
         state.stopRequested = false;
         state.scanProgress.statusText = `Tamamlandı! Toplam ${state.discoveredLeads.length} benzersiz B2B şirket listelendi.`;
         const tn = getActiveTenant();
-        if (tn) { tn.leadsCount = (tn.leadsCount || 0) + state.discoveredLeads.length; persistTenants(); }
+        if (tn && tn.id !== "admin") { tn.leadsCount = (tn.leadsCount || 0) + state.discoveredLeads.length; persistTenants(); }
         renderView();
       }
     }
@@ -1361,6 +1415,7 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
       } else {
         state.companies.unshift({ ...lead, id: "c_" + Date.now() + "_" + idx, ai_summary: fullDesc });
       }
+      persistTenantData();
       lead._saved = true;
       renderView();
     }
@@ -1398,6 +1453,7 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
         });
         state.scanProgress.statusText = `✓ ${unsaved.length} şirket CRM'e eklendi.`;
       }
+      persistTenantData();
       renderView();
     }
 
@@ -1425,7 +1481,6 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
       a.click();
     }
 
-    // INTELLIGENCE
     function buildFallbackIntelReport(targetCompany) {
       const cleanName = safeStr(targetCompany).split(" (")[0].trim() || "Hedef Kurumsal Alıcı";
       return {
@@ -1433,16 +1488,16 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
         fit_score: 91,
         verdict: `${cleanName} için doğrudan tedarik profiliyle yüksek B2B iş birliği potansiyeli bulunuyor.`,
         import_volume: "Yıllık tahmini $500K - $3M ithalat/alım hacmi",
-        certifications: "Suudi Arabistan SFDA & SABER uygunluk belgeleri, Menşe Şahadetnamesi ve Sağlık Sertifikası",
+        certifications: "Hedef pazar ithalat uygunluk belgeleri, Menşe Şahadetnamesi ve kalite sertifikaları",
         decision_makers: "Satın Alma Müdürü, Kategori Yöneticisi, İthalat Direktörü",
-        winning_pitch: "Doğrudan tedarik avantajı, SFDA hazır dokümantasyon ve hızlı numune desteği ile doğrudan satın alma ekibine ulaşın.",
+        winning_pitch: "Doğrudan tedarik avantajı, eksiksiz dokümantasyon ve hızlı numune desteği ile doğrudan satın alma ekibine ulaşın.",
         risk_and_payment: "İlk siparişte %30 peşin + %70 B/L karşılığı veya L/C ile başlayıp hacimle genişletin."
       };
     }
 
     async function runCompanyIntel() {
       state.stopRequested = false;
-      const targetCompany = state.intelInput.customCompany.trim() || state.intelInput.selectedCompany || (state.companies[0]?.name + " (" + (state.companies[0]?.country || "") + ")");
+      const targetCompany = state.intelInput.customCompany.trim() || state.intelInput.selectedCompany || (state.companies[0]?.name ? `${state.companies[0].name} (${state.companies[0].country || ""})` : "Gulf Enterprise Buyer");
       const offerFocus = state.intelInput.offerFocus || "International B2B Trade & Export";
       const outLang = state.lang === "ar" ? "Arabic" : state.lang === "en" ? "English" : "Turkish";
       state.isLoading = true;
@@ -1461,6 +1516,7 @@ Return JSON object with exact keys:
       if (existing) {
         existing.ai_score = Number(report.fit_score) || existing.ai_score;
         existing.ai_summary = safeStr(report.verdict);
+        persistTenantData();
       }
       state.isLoading = false;
       renderView();
@@ -1479,7 +1535,6 @@ Return JSON object with exact keys:
       selectModule("assistant");
     }
 
-    // CRM ACTIONS
     function openAddCompany() {
       document.getElementById("addCompanyModal").classList.remove("hidden");
       document.getElementById("addCompanyModal").classList.add("flex");
@@ -1517,6 +1572,7 @@ Return JSON object with exact keys:
         if (data && data[0]) item.id = data[0].id;
       }
       state.companies.unshift(item);
+      persistTenantData();
       closeAddCompany();
       renderView();
       showToast("Yeni şirket CRM'e eklendi ✓");
@@ -1524,10 +1580,10 @@ Return JSON object with exact keys:
     async function deleteCompany(id) {
       state.companies = state.companies.filter(c => String(c.id) !== String(id));
       if (sbClient && !String(id).startsWith("c_")) await sbClient.from("companies").delete().eq("id", id);
+      persistTenantData();
       renderView();
     }
 
-    // SALES ASSISTANT
     function buildFallbackSalesOutput(compName, goal) {
       const tenantName = getActiveTenant()?.company || "Enterprise Export";
       return {
@@ -1539,7 +1595,7 @@ Return JSON object with exact keys:
 
     async function generateSalesOutreach() {
       state.stopRequested = false;
-      const compName = document.getElementById("salesCompanySelect").value;
+      const compName = document.getElementById("salesCompanySelect").value || "Target Enterprise";
       const goal = document.getElementById("salesGoal").value;
       const targetLang = document.getElementById("salesTargetLang").value;
       const tenantName = getActiveTenant()?.company || "Enterprise Export";
@@ -1560,18 +1616,18 @@ Return JSON object with exact keys:
       showToast("Kopyalandı ✓");
     }
 
-    // PIPELINE
     async function addQuickDeal() {
-      const title = prompt("Anlaşma Başlığı (örn. Riyad 2 Konteyner Gıda):");
+      const title = prompt("Anlaşma Başlığı:");
       if (!title) return;
       const val = Number(prompt("Tutar (USD):", "45000") || 0);
-      const comp = state.companies[0]?.name || "GCC Partner";
+      const comp = state.companies[0]?.name || "B2B Partner";
       const newDeal = { id: "d_" + Date.now(), title, value: val, stage: 0, company: comp };
       if (sbClient) {
         const { data } = await sbClient.from("deals").insert([{ title, value: val, stage: "0", assigned_to: comp }]).select();
         if (data && data[0]) newDeal.id = data[0].id;
       }
       state.deals.unshift(newDeal);
+      persistTenantData();
       renderView();
     }
     async function moveDealStage(id, delta) {
@@ -1579,10 +1635,10 @@ Return JSON object with exact keys:
       if (!d) return;
       d.stage = Math.max(0, Math.min(4, Number(d.stage || 0) + delta));
       if (sbClient && !String(id).startsWith("d_")) await sbClient.from("deals").update({ stage: String(d.stage) }).eq("id", id);
+      persistTenantData();
       renderView();
     }
 
-    // TASKS
     async function addQuickTask() {
       const title = prompt("Görev Açıklaması:");
       if (!title) return;
@@ -1593,6 +1649,7 @@ Return JSON object with exact keys:
         if (data && data[0]) task.id = data[0].id;
       }
       state.tasks.unshift(task);
+      persistTenantData();
       renderView();
     }
     async function toggleTask(id) {
@@ -1600,16 +1657,17 @@ Return JSON object with exact keys:
       if (!t) return;
       t.done = !t.done;
       if (sbClient && !String(id).startsWith("t_")) await sbClient.from("tasks").update({ is_completed: t.done }).eq("id", id);
+      persistTenantData();
       renderView();
     }
 
-    // TEAM
     function addTeamMember() {
       const name = prompt("Ekip Üyesi Adı Soyadı:");
       if (!name) return;
       const email = prompt("E-posta Adresi:", "member@company.com") || "";
       const role = prompt("Rol (Admin / İhracat Uzmanı / Analist):", "İhracat Uzmanı") || "İhracat Uzmanı";
       state.teamMembers.push({ id: "m_" + Date.now(), name, email, role, status: "Aktif" });
+      persistTenantData();
       renderView();
     }
 
@@ -1625,18 +1683,17 @@ Return JSON object with exact keys:
           const totalMrr = state.tenants.filter(x => x.status === "Aktif").reduce((s, x) => s + Number(x.mrr || 0), 0);
           const totalLeadsGenerated = state.tenants.reduce((s, x) => s + Number(x.leadsCount || 0), 0);
           view.innerHTML = `
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Toplam Kurumsal Müşteri</p><p class="text-2xl font-bold text-white mt-1">${state.tenants.length}</p></div>
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Aylık Tekrarlayan Gelir (MRR)</p><p class="text-2xl font-bold text-emerald-400 mt-1">$${totalMrr.toLocaleString()}/ay</p></div>
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Üretilen Toplam B2B Lead</p><p class="text-2xl font-bold text-teal-400 mt-1">${totalLeadsGenerated.toLocaleString()}</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Kurucu Giriş Kodu</p><p class="text-lg font-mono font-bold text-amber-400 mt-1">${FOUNDER_MASTER_CODE}</p></div>
             </div>
 
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <h3 class="font-bold text-sm text-white">Kurumsal Müşteri & Lisans Yönetimi</h3>
-                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu verin; ödeme/abonelik durumuna göre tek tuşla erişimi açıp kapatın.</p>
+                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu üretin; ödeme/abonelik durumuna göre tek tuşla erişimi açıp kapatın.</p>
                 </div>
                 <button onclick="addTenantClient()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Yeni Kurumsal Müşteri & Lisans Oluştur</button>
               </div>
@@ -1653,7 +1710,7 @@ Return JSON object with exact keys:
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-800">
-                    ${state.tenants.map(tn => `
+                    ${state.tenants.length ? state.tenants.map(tn => `
                       <tr>
                         <td class="p-3.5 font-semibold text-white">${escAttr(tn.company)}<div class="text-xs text-slate-400">${escAttr(tn.country || "Global")}</div></td>
                         <td class="p-3.5"><span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 font-mono text-xs text-emerald-300 font-bold">${escAttr(tn.licenseCode)}</span> <button onclick="copyText('${escAttr(tn.licenseCode)}')" class="text-xs text-slate-400 hover:text-white ml-1">📋</button></td>
@@ -1665,7 +1722,7 @@ Return JSON object with exact keys:
                           <button onclick="toggleTenantStatus('${escAttr(tn.id)}')" class="px-3 py-1 rounded-lg ${tn.status === "Aktif" ? "bg-rose-600/20 text-rose-300 border border-rose-500/30" : "bg-emerald-600/20 text-emerald-300 border border-emerald-500/30"} text-xs font-semibold">${tn.status === "Aktif" ? "Askıya Al" : "Aktifleştir"}</button>
                         </td>
                       </tr>
-                    `).join("")}
+                    `).join("") : `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Henüz müşteri kaydı yok. Yeni müşteri eklemek için yukarıdaki butona basın.</td></tr>`}
                   </tbody>
                 </table>
               </div>
@@ -1673,7 +1730,7 @@ Return JSON object with exact keys:
           `;
         } else if (state.module === "strategist") {
           const sp = state.strategistPlan;
-          const tenantName = getActiveTenant()?.company || "Enterprise";
+          const tenantName = getActiveTenant()?.company || "Kurumsal Hesap";
           view.innerHTML = `
             <div class="bg-gradient-to-r from-[#0f172a] via-[#111c33] to-[#0f172a] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1870,7 +1927,7 @@ Return JSON object with exact keys:
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${t.kpiTasks}</p><p class="text-2xl font-bold text-amber-400 mt-1">${state.tasks.filter(x => !x.done).length}</p></div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5"><h3 class="font-semibold text-sm text-white mb-4">CRM Top Accounts (${state.companies.length})</h3><div class="space-y-3">${state.companies.slice(0, 6).map(c => `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800"><div><p class="font-semibold text-sm text-white">${escAttr(c.name)}</p><p class="text-xs text-slate-400">${escAttr(c.city)}, ${escAttr(c.country)} • ${escAttr(c.email)}</p></div><span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">${Number(c.ai_score) || 90}%</span></div>`).join("")}</div></div>
+              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5"><h3 class="font-semibold text-sm text-white mb-4">CRM Top Accounts (${state.companies.length})</h3><div class="space-y-3">${state.companies.slice(0, 6).map(c => `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800"><div><p class="font-semibold text-sm text-white">${escAttr(c.name)}</p><p class="text-xs text-slate-400">${escAttr(c.city)}, ${escAttr(c.country)} • ${escAttr(c.email)}</p></div><span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 text-xs font-bold">${Number(c.ai_score) || 90}%</span></div>`).join("") || `<p class="text-xs text-slate-400">Henüz kayıtlı şirket yok.</p>`}</div></div>
               <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5"><h3 class="font-semibold text-sm text-white mb-4">Pipeline Distribution</h3><div class="space-y-3">${t.stages.map((st, idx) => { const stDeals = state.deals.filter(d => d.stage === idx); const pct = state.deals.length ? Math.round((stDeals.length / state.deals.length) * 100) : 0; return `<div><div class="flex justify-between text-xs mb-1"><span class="text-slate-300">${escAttr(st)}</span><span class="text-emerald-400 font-semibold">${stDeals.length} (${pct}%)</span></div><div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div></div></div>`; }).join("")}</div></div>
             </div>
           `;
@@ -1938,7 +1995,7 @@ Return JSON object with exact keys:
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <select onchange="state.intelInput.selectedCompany=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                  ${state.companies.slice(0, 150).map(c => `<option value="${escAttr(c.name + " (" + safeStr(c.country) + ")")}" ${state.intelInput.selectedCompany === `${c.name} (${safeStr(c.country)})` ? "selected" : ""}>${escAttr(c.name)} — ${escAttr(c.country)}</option>`).join("")}
+                  ${state.companies.length ? state.companies.slice(0, 150).map(c => `<option value="${escAttr(c.name + " (" + safeStr(c.country) + ")")}" ${state.intelInput.selectedCompany === `${c.name} (${safeStr(c.country)})` ? "selected" : ""}>${escAttr(c.name)} — ${escAttr(c.country)}</option>`).join("") : `<option value="">CRM'de şirket yok — sağ kutuya yazın</option>`}
                 </select>
                 <input type="text" value="${escAttr(state.intelInput.customCompany)}" oninput="state.intelInput.customCompany=this.value" placeholder="${escAttr(t.customCompanyPlaceholder)}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <input type="text" value="${escAttr(state.intelInput.offerFocus)}" oninput="state.intelInput.offerFocus=this.value" placeholder="${escAttr(t.offerFocusPlaceholder)}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
@@ -2031,7 +2088,7 @@ Return JSON object with exact keys:
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <select id="salesCompanySelect" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                   ${state.salesPreselect ? `<option value="${escAttr(state.salesPreselect)}" selected>${escAttr(state.salesPreselect)}</option>` : ""}
-                  ${state.companies.slice(0, 100).map(c => `<option value="${escAttr(c.name)}">${escAttr(c.name)}</option>`).join("")}
+                  ${state.companies.length ? state.companies.slice(0, 100).map(c => `<option value="${escAttr(c.name)}">${escAttr(c.name)}</option>`).join("") : `<option value="Target Enterprise Buyer">Target Enterprise Buyer</option>`}
                 </select>
                 <select id="salesGoal" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"><option value="Distributor Partnership">Distributor Partnership</option><option value="Export Price Quote & Catalog">Export Price Quote & Catalog</option><option value="Sample & RFQ Follow-Up">Sample & RFQ Follow-Up</option></select>
                 <select id="salesTargetLang" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"><option value="Arabic (Formal Gulf Business)">العربية (Gulf B2B)</option><option value="English (International Trade)">English (Global B2B)</option><option value="Turkish (Kurumsal İhracat)">Türkçe (Kurumsal)</option></select>
@@ -2094,7 +2151,11 @@ Return JSON object with exact keys:
     }
 
     setLanguage(state.lang);
-    initSupabase();
+    if (state.session) {
+      state.activeWorkspaceId = state.session.role === "admin" ? (state.activeWorkspaceId || "admin") : state.session.tenantId;
+      hydrateTenantData();
+      initSupabase();
+    }
     applySessionShell();
   </script>
 </body>

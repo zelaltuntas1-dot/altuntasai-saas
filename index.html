@@ -560,7 +560,7 @@
 
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
-    // TURBO PARALLEL GEMINI ENGINE (No slow sequential hang)
+    // TURBO PARALLEL GEMINI ENGINE (Clean & Crash-Free)
     async function requestSingleModel(model, promptText, forceJson, timeoutMs = 20000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -595,28 +595,29 @@
       const pool = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash"];
       const errors = [];
 
-      // Race primary & secondary models together for fastest response
-      const racePromise = Promise.any(
-        pool.map(m => (m, promptText, forceJson, 15000).catch(err => {
-          errors.push(`${m}: ${err.message}`);
-          throw err;
-        }))
-      );
+      const tasks = pool.map(model => requestSingleModel(model, promptText, forceJson, 20000));
+      const results = await Promise.allSettled(tasks);
 
-      try {
-        return await racePromise;
-      } catch (_) {
-        // Quick single retry pass if all raced models hit transient load
-        for (const m of pool) {
-          if (state.stopRequested) throw new Error("Durduruldu");
-          try {
-            return await requestSingleModel(m, promptText, forceJson, 15000);
-          } catch (e) {
-            errors.push(e.message);
-          }
+      for (const res of results) {
+        if (res.status === "fulfilled" && res.value) {
+          return res.value;
         }
-        throw new Error("Sunucu şu an yoğun, 3 saniye sonra tekrar basın (" + (errors[0] || "high demand") + ")");
+        if (res.status === "rejected" && res.reason) {
+          errors.push(res.reason.message || String(res.reason));
+        }
       }
+
+      for (const model of pool) {
+        if (state.stopRequested) throw new Error("Durduruldu");
+        try {
+          const text = await requestSingleModel(model, promptText, forceJson, 20000);
+          if (text) return text;
+        } catch (err) {
+          errors.push(err.message || String(err));
+        }
+      }
+
+      throw new Error("Sunucu yoğun, 3 saniye sonra tekrar basın (" + (errors[0] || "high demand") + ")");
     }
 
     function extractJson(rawText, isArray = true) {
@@ -667,9 +668,7 @@
       }
     }
 
-    // ==========================================
     // 1. AI MARKETING STRATEGIST
-    // ==========================================
     async function runMarketingStrategist() {
       state.stopRequested = false;
       state.isLoading = true;
@@ -916,7 +915,7 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
     }
 
-    // --- LEAD FINDER (250-300 + CONTACT FIELDS) ---
+    // LEAD FINDER
     function stopLeadSearch() {
       state.stopRequested = true;
       state.scanProgress.statusText = state.lang === "tr" ? "Kullanıcı tarafından durduruldu." : "Stopped by user.";
@@ -1072,7 +1071,7 @@ Return JSON array with exact keys:
       a.click();
     }
 
-    // --- INTELLIGENCE ---
+    // INTELLIGENCE
     async function runCompanyIntel() {
       state.stopRequested = false;
       const targetCompany = state.intelInput.customCompany.trim() || state.intelInput.selectedCompany || (state.companies[0]?.name + " (" + (state.companies[0]?.country || "") + ")");
@@ -1115,7 +1114,7 @@ Return JSON object with exact keys:
       selectModule("assistant");
     }
 
-    // --- CRM ACTIONS ---
+    // CRM ACTIONS
     function openAddCompany() {
       document.getElementById("addCompanyModal").classList.remove("hidden");
       document.getElementById("addCompanyModal").classList.add("flex");
@@ -1163,7 +1162,7 @@ Return JSON object with exact keys:
       renderView();
     }
 
-    // --- SALES ASSISTANT ---
+    // SALES ASSISTANT
     async function generateSalesOutreach() {
       state.stopRequested = false;
       const compName = document.getElementById("salesCompanySelect").value;
@@ -1186,7 +1185,7 @@ Return JSON object with exact keys:
       alert("Kopyalandı ✓");
     }
 
-    // --- PIPELINE ---
+    // PIPELINE
     async function addQuickDeal() {
       const title = prompt("Anlaşma Başlığı (örn. Riyad 2 Konteyner Gıda):");
       if (!title) return;
@@ -1209,7 +1208,7 @@ Return JSON object with exact keys:
       renderView();
     }
 
-    // --- TASKS ---
+    // TASKS
     async function addQuickTask() {
       const title = prompt("Görev Açıklaması:");
       if (!title) return;
@@ -1231,7 +1230,7 @@ Return JSON object with exact keys:
       renderView();
     }
 
-    // --- TEAM & TENANTS ---
+    // TEAM & TENANTS
     function addTeamMember() {
       const name = prompt("Ekip Üyesi Adı Soyadı:");
       if (!name) return;

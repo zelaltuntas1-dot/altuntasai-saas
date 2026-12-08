@@ -561,7 +561,7 @@
     function selectModule(id) { state.module = id; renderNav(); renderView(); }
 
     // TURBO PARALLEL GEMINI ENGINE (No slow sequential hang)
-    async function requestSingleModel(model, promptText, forceJson, timeoutMs = 14000) {
+    async function requestSingleModel(model, promptText, forceJson, timeoutMs = 20000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -597,7 +597,7 @@
 
       // Race primary & secondary models together for fastest response
       const racePromise = Promise.any(
-        pool.map(m => requestSingleModel(m, promptText, forceJson, 15000).catch(err => {
+        pool.map(m => (m, promptText, forceJson, 15000).catch(err => {
           errors.push(`${m}: ${err.message}`);
           throw err;
         }))

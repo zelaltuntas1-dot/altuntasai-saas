@@ -592,7 +592,7 @@
       if (!state.geminiKey) { openSettings(); throw new Error("Gemini API Key missing"); }
       if (state.stopRequested) throw new Error("Durduruldu");
 
-      const pool = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"];
+      const pool = ["gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash"];
       const errors = [];
 
       // Race primary & secondary models together for fastest response

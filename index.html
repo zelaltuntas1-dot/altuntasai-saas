@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AltuntasAI OS" />
-  <title>AltuntasAI Growth OS v8.0 | Enterprise B2B SaaS</title>
+  <title>AltuntasAI Growth OS v8.1 | Enterprise B2B SaaS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -47,7 +47,7 @@
       <div class="space-y-4">
         <div>
           <label id="gateCodeLabel" class="block text-xs font-medium text-slate-300 mb-1.5">Lisans / Erişim Kodu</label>
-          <input id="licenseCodeInput" type="text" autocomplete="off" onkeydown="if(event.key==='Enter') handleLicenseLogin()" placeholder="Örn: B2B-KURUM-01" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-4 py-3 text-sm font-mono uppercase tracking-wider text-white" />
+          <input id="licenseCodeInput" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter') handleLicenseLogin()" placeholder="Örn: B2B-KURUM-01" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 focus:outline-none rounded-xl px-4 py-3 text-sm font-mono uppercase tracking-wider text-white" />
         </div>
         <div id="gateError" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5"></div>
         <button onclick="handleLicenseLogin()" id="gateSubmitBtn" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold shadow-lg shadow-emerald-600/20 transition">
@@ -56,8 +56,8 @@
       </div>
 
       <div class="pt-4 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-        <span>🔒 SSL & İzole Veri Alanı</span>
-        <button id="pwaInstallBtn" onclick="installPwaApp()" class="hidden text-emerald-400 hover:underline font-semibold">📲 Masaüstüne Uygulama Olarak Kur</button>
+        <span>🔒 Çoklu Cihaz & Bulut Lisans Doğrulama</span>
+        <button id="pwaInstallBtn" onclick="installPwaApp()" class="hidden text-emerald-400 hover:underline font-semibold">📲 Uygulama Olarak Kur</button>
       </div>
     </div>
   </div>
@@ -71,7 +71,7 @@
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
           <div>
             <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-            <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v8.0 SaaS</p>
+            <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v8.1 SaaS</p>
           </div>
         </div>
         <button id="sidebarSettingsBtn" onclick="openSettings()" class="hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="System Infrastructure">⚙️</button>
@@ -224,10 +224,11 @@
     }
 
     const FOUNDER_MASTER_CODE = "ADMIN-ZELAL";
+    const DEFAULT_SUPABASE_URL = "https://hkaajibitormmrhbczuu.supabase.co";
 
     const I18N = {
       tr: {
-        brandSub: "Growth OS v8.0 SaaS",
+        brandSub: "Growth OS v8.1 SaaS",
         activeWorkspace: "Aktif Kurumsal Hesap",
         gateTitle: "Kurumsal Çalışma Alanı Girişi",
         gateDesc: "Size tanımlanan kurumsal erişim / lisans kodunu girerek panelinize bağlanın.",
@@ -291,7 +292,7 @@
         stages: ["Nitelikli Aday", "Teklif Gönderildi", "Numune / RFQ", "Müzakere", "Kazanıldı"]
       },
       en: {
-        brandSub: "Growth OS v8.0 SaaS",
+        brandSub: "Growth OS v8.1 SaaS",
         activeWorkspace: "Active Corporate Account",
         gateTitle: "Enterprise Workspace Login",
         gateDesc: "Enter your assigned corporate license key to access your B2B Growth OS.",
@@ -355,7 +356,7 @@
         stages: ["Qualified Lead", "Proposal Sent", "Sample / RFQ", "Negotiation", "Closed Won"]
       },
       ar: {
-        brandSub: "نظام النمو الذكي v8.0 SaaS",
+        brandSub: "نظام النمو الذكي v8.1 SaaS",
         activeWorkspace: "حساب الشركة النشط",
         gateTitle: "تسجيل الدخول إلى مساحة العمل",
         gateDesc: "أدخل رمز الترخيص المؤسسي المخصص لك للوصول إلى لوحة التحكم.",
@@ -460,6 +461,40 @@
       try { localStorage.setItem("altuntas_saas_tenants", JSON.stringify(state.tenants)); } catch (_) {}
     }
 
+    function mapLicenseRow(row) {
+      return {
+        id: safeStr(row.id || "tn_" + Date.now()),
+        company: safeStr(row.company_name || row.company || "Kurumsal Müşteri"),
+        licenseCode: safeStr(row.license_code || row.licenseCode || "").trim().toUpperCase(),
+        country: safeStr(row.country || "Saudi Arabia"),
+        plan: safeStr(row.plan || "Enterprise"),
+        seats: safeStr(row.plan) === "Enterprise" ? 15 : 5,
+        mrr: Number(row.mrr ?? 490),
+        status: safeStr(row.status || "Aktif"),
+        leadsCount: Number(row.leads_count ?? row.leadsCount ?? 0),
+        lastActive: safeStr(row.last_active || row.lastActive || "Henüz giriş yapmadı")
+      };
+    }
+
+    async function syncLicensesFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from("licenses").select("*").order("created_at", { ascending: false });
+        if (!error && Array.isArray(data)) {
+          const cloudTenants = data.map(mapLicenseRow).filter(x => x.licenseCode);
+          const byCode = new Map();
+          cloudTenants.forEach(item => byCode.set(item.licenseCode, item));
+          state.tenants.forEach(localItem => {
+            const code = safeStr(localItem.licenseCode).trim().toUpperCase();
+            if (code && !byCode.has(code)) byCode.set(code, localItem);
+          });
+          state.tenants = Array.from(byCode.values());
+          persistTenants();
+          if (state.session) applySessionShell();
+        }
+      } catch (_) {}
+    }
+
     const ALL_SEED_COMPANIES = [
       { id: "1", tenant_id: "admin", name: "Al-Riyadh Food Trading Co.", country: "Saudi Arabia", city: "Riyadh", sector: "Food & FMCG Distribution", website: "alriyadhfood.sa", email: "export@alriyadhfood.sa", phone: "+966 11 000 0000", decision_maker: "Head of Procurement", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Al-Riyadh%20Food%20Trading", ai_score: 94, ai_summary: "High-volume GCC food distributor importing confectionery & olive oil.", last_contact_days: 6, health_score: 91, satisfaction: "Yüksek", upsell_note: "Yeni ambalaj ve şekerleme serisi" },
       { id: "2", tenant_id: "admin", name: "Emirates Pack & Logistics LLC", country: "UAE", city: "Dubai", sector: "Industrial Packaging", website: "emiratespack.ae", email: "procurement@emiratespack.ae", phone: "+971 4 000 0000", decision_maker: "Supply Chain Manager", linkedin: "https://www.linkedin.com/search/results/companies/?keywords=Emirates%20Pack%20Logistics", ai_score: 88, ai_summary: "Active B2B buyer sourcing corrugated boxes and flexible food packaging.", last_contact_days: 38, health_score: 54, satisfaction: "Orta", upsell_note: "Sürdürülebilir karton ambalaj kontratı" },
@@ -470,7 +505,7 @@
       lang: localStorage.getItem("altuntas_lang") || "tr",
       session: JSON.parse(localStorage.getItem("altuntas_active_session") || "null"),
       module: "strategist",
-      supabaseUrl: localStorage.getItem("altuntas_sb_url") || "",
+      supabaseUrl: localStorage.getItem("altuntas_sb_url") || DEFAULT_SUPABASE_URL,
       supabaseKey: localStorage.getItem("altuntas_sb_key") || "",
       geminiKey: localStorage.getItem("altuntas_gemini_key") || "",
       tenants: loadSavedTenants(),
@@ -591,8 +626,8 @@
       } catch (_) {}
     }
 
-    function handleLicenseLogin() {
-      const code = safeStr(document.getElementById("licenseCodeInput").value).trim().toUpperCase();
+    async function handleLicenseLogin() {
+      const code = safeStr(document.getElementById("licenseCodeInput").value).replace(/\s+/g, "").toUpperCase();
       const errEl = document.getElementById("gateError");
       if (!code) {
         errEl.textContent = "Lütfen geçerli bir erişim / lisans kodu girin.";
@@ -608,10 +643,25 @@
         errEl.classList.add("hidden");
         hydrateTenantData();
         applySessionShell();
+        syncLicensesFromSupabase();
         return;
       }
 
-      const tenant = state.tenants.find(t => safeStr(t.licenseCode).trim().toUpperCase() === code);
+      let tenant = state.tenants.find(t => safeStr(t.licenseCode).trim().toUpperCase() === code);
+
+      if (!tenant && sbClient) {
+        try {
+          const { data, error } = await sbClient.from("licenses").select("*").eq("license_code", code).maybeSingle();
+          if (!error && data) {
+            tenant = mapLicenseRow(data);
+            const existsIdx = state.tenants.findIndex(x => x.licenseCode === tenant.licenseCode);
+            if (existsIdx >= 0) state.tenants[existsIdx] = tenant;
+            else state.tenants.unshift(tenant);
+            persistTenants();
+          }
+        } catch (_) {}
+      }
+
       if (!tenant) {
         errEl.textContent = "Geçersiz lisans kodu. Lütfen erişim kodunuzu kontrol edin.";
         errEl.classList.remove("hidden");
@@ -625,6 +675,10 @@
 
       tenant.lastActive = "Şimdi";
       persistTenants();
+      if (sbClient) {
+        try { await sbClient.from("licenses").update({ last_active: "Şimdi" }).eq("license_code", code); } catch (_) {}
+      }
+
       state.session = { role: "client", tenantId: tenant.id, code };
       state.activeWorkspaceId = tenant.id;
       state.module = "strategist";
@@ -689,6 +743,7 @@
       if (state.supabaseUrl && state.supabaseKey && window.supabase) {
         try {
           sbClient = window.supabase.createClient(state.supabaseUrl, state.supabaseKey);
+          syncLicensesFromSupabase();
           syncFromSupabase();
         } catch (_) {}
       }
@@ -906,7 +961,7 @@
       }
     }
 
-    function addTenantClient() {
+    async function addTenantClient() {
       const company = prompt("Yeni Kurumsal Müşteri Şirket Adı:");
       if (!company) return;
       const country = prompt("Ülke / Bölge:", "Saudi Arabia") || "Saudi Arabia";
@@ -915,7 +970,7 @@
       const customCode = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
       const mrr = plan === "Enterprise" ? 490 : plan === "Pro" ? 190 : 79;
 
-      state.tenants.unshift({
+      const newTenant = {
         id: "tn_" + Date.now(),
         company,
         licenseCode: customCode,
@@ -926,17 +981,40 @@
         status: "Aktif",
         leadsCount: 0,
         lastActive: "Henüz giriş yapmadı"
-      });
+      };
+
+      if (sbClient) {
+        try {
+          const { data, error } = await sbClient.from("licenses").insert([{
+            license_code: customCode,
+            company_name: company,
+            country,
+            plan,
+            mrr,
+            status: "Aktif",
+            leads_count: 0,
+            last_active: "Henüz giriş yapmadı"
+          }]).select().single();
+          if (!error && data) {
+            newTenant.id = safeStr(data.id || newTenant.id);
+          }
+        } catch (_) {}
+      }
+
+      state.tenants.unshift(newTenant);
       persistTenants();
       applySessionShell();
       showToast(`Yeni müşteri eklendi! Lisans Kodu: ${customCode}`);
     }
 
-    function toggleTenantStatus(id) {
+    async function toggleTenantStatus(id) {
       const tn = state.tenants.find(x => x.id === id);
       if (!tn) return;
       tn.status = tn.status === "Aktif" ? "Askıya Alındı" : "Aktif";
       persistTenants();
+      if (sbClient && tn.licenseCode) {
+        try { await sbClient.from("licenses").update({ status: tn.status }).eq("license_code", tn.licenseCode); } catch (_) {}
+      }
       renderView();
       showToast(`${tn.company} durumu güncellendi: ${tn.status}`);
     }
@@ -1399,7 +1477,13 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
         state.stopRequested = false;
         state.scanProgress.statusText = `Tamamlandı! Toplam ${state.discoveredLeads.length} benzersiz B2B şirket listelendi.`;
         const tn = getActiveTenant();
-        if (tn && tn.id !== "admin") { tn.leadsCount = (tn.leadsCount || 0) + state.discoveredLeads.length; persistTenants(); }
+        if (tn && tn.id !== "admin") {
+          tn.leadsCount = (tn.leadsCount || 0) + state.discoveredLeads.length;
+          persistTenants();
+          if (sbClient && tn.licenseCode) {
+            try { await sbClient.from("licenses").update({ leads_count: tn.leadsCount }).eq("license_code", tn.licenseCode); } catch (_) {}
+          }
+        }
         renderView();
       }
     }
@@ -1693,7 +1777,7 @@ Return JSON object with exact keys:
               <div class="flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <h3 class="font-bold text-sm text-white">Kurumsal Müşteri & Lisans Yönetimi</h3>
-                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu üretin; ödeme/abonelik durumuna göre tek tuşla erişimi açıp kapatın.</p>
+                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu üretin; tüm cihazlardan giriş yapılabilmesi için buluta kaydedin.</p>
                 </div>
                 <button onclick="addTenantClient()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Yeni Kurumsal Müşteri & Lisans Oluştur</button>
               </div>
@@ -2125,7 +2209,7 @@ Return JSON object with exact keys:
 
     function openSettings() {
       if (state.session?.role !== "admin") return;
-      document.getElementById("inputSupabaseUrl").value = state.supabaseUrl;
+      document.getElementById("inputSupabaseUrl").value = state.supabaseUrl || DEFAULT_SUPABASE_URL;
       document.getElementById("inputSupabaseKey").value = state.supabaseKey;
       document.getElementById("inputGeminiKey").value = state.geminiKey;
       document.getElementById("settingsModal").classList.remove("hidden");
@@ -2138,7 +2222,7 @@ Return JSON object with exact keys:
     }
 
     function saveSettings() {
-      state.supabaseUrl = document.getElementById("inputSupabaseUrl").value.trim();
+      state.supabaseUrl = document.getElementById("inputSupabaseUrl").value.trim() || DEFAULT_SUPABASE_URL;
       state.supabaseKey = document.getElementById("inputSupabaseKey").value.trim();
       state.geminiKey = document.getElementById("inputGeminiKey").value.trim();
       localStorage.setItem("altuntas_sb_url", state.supabaseUrl);
@@ -2151,10 +2235,10 @@ Return JSON object with exact keys:
     }
 
     setLanguage(state.lang);
+    initSupabase();
     if (state.session) {
       state.activeWorkspaceId = state.session.role === "admin" ? (state.activeWorkspaceId || "admin") : state.session.tenantId;
       hydrateTenantData();
-      initSupabase();
     }
     applySessionShell();
   </script>

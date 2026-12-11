@@ -1436,7 +1436,8 @@ Write concisely in ${outLang}. Return JSON with keys:
           renderView();
 
           const excludeList = Array.from(seenNames).slice(-60).join(", ");
-          const prompt = `Generate ${batchSize} distinct B2B companies (importers, distributors, wholesalers) in ${city}, ${country} in sector: "${sector}". Batch ${b}/${totalBatches}.
+          const prompt = `Generate ${batchSize} distinct B2B companies (importers, distributors, wholesalers) in ${city}, ${country} in sector: "${sector}". If "${sector}" is a GTIP / HS tariff code, first resolve its exact product category and trade definition, then generate B2B importers, distributors, and buyers specifically trading that HS code product.
+ Batch ${b}/${totalBatches}.
 ${excludeList ? `Exclude: ${excludeList}.` : ""}
 Keep ai_summary under 12 words. Return JSON array with exact keys:
 "name", "country", "city", "sector", "website", "email", "phone", "decision_maker" (in ${outLang}), "ai_score" (75-99), "ai_summary" (in ${outLang}).`;
@@ -2021,7 +2022,7 @@ Return JSON object with exact keys:
               <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
                 <input type="text" value="${escAttr(state.searchInput.country)}" oninput="state.searchInput.country=this.value" placeholder="${escAttr(t.searchCountry)}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <input type="text" value="${escAttr(state.searchInput.city)}" oninput="state.searchInput.city=this.value" placeholder="${escAttr(t.searchCity)}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <input type="text" value="${escAttr(state.searchInput.sector)}" oninput="state.searchInput.sector=this.value" placeholder="${escAttr(t.searchSector)}" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.searchInput.sector)}" oninput="state.searchInput.sector=this.value" placeholder="Ürün adı, sektör veya GTİP / HS kodu (Örn: 1509.10 Zeytinyağı)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <select onchange="state.searchInput.targetCount=Number(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-300">
                   <option value="250" ${state.searchInput.targetCount === 250 ? "selected" : ""}>🎯 250 Şirket</option>
                   <option value="300" ${state.searchInput.targetCount === 300 ? "selected" : ""}>🎯 300 Şirket</option>

@@ -1515,6 +1515,37 @@ Keep ai_summary under 12 words. Return JSON array with exact keys:
       lead._saved = true;
       renderView();
     }
+async function analyzeLeadTrade(idx) {
+  const lead = state.discoveredLeads[idx];
+  if (!lead) return;
+  const apiKey = (state.apiKeys && state.apiKeys.gemini) || (state.keys && state.keys.gemini) || localStorage.getItem("altuntas_gemini_key") || localStorage.getItem("gemini_api_key") || "";
+  if (!apiKey) { alert("Gemini API anahtarı bulunamadı."); return; }
+
+  let modal = document.getElementById("tradeIntelModal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "tradeIntelModal";
+    modal.className = "fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4";
+    document.body.appendChild(modal);
+  }
+  modal.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 text-slate-100 shadow-2xl"><div class="flex justify-between items-center mb-4"><h3 class="text-lg font-bold text-sky-400">📊 Dış Ticaret & Gümrük İstihbaratı: ${escAttr(lead.name)}</h3><button onclick="document.getElementById('tradeIntelModal').remove()" class="text-slate-400 hover:text-white text-xl">&times;</button></div><div class="text-sm text-slate-300 animate-pulse">⏳ ${escAttr(lead.name)} (${escAttr(lead.country)}) için ticaret rotaları, çalıştığı ülkeler, tedarikçi/alıcı profili ve tahmini ithalat-ihracat hacmi analiz ediliyor...</div></div>`;
+
+  const prompt = `Sen kıdemli bir uluslararası dış ticaret ve gümrük istihbarat uzmanısın. Aşağıdaki B2B firma için kapsamlı ithalat ve ihracat profili çıkar. Yanıtı Türkçe, maddeler ve net başlıklar halinde, profesyonel kurumsal rapor formatında yaz:\n\nFirma Adı: ${lead.name}\nWeb Sitesi: ${lead.website || "-"}\nÜlke / Şehir: ${lead.city || ""}, ${lead.country || ""}\nSektör / GTİP: ${lead.sector || "-"}\n\nŞu başlıkları mutlaka detaylandır:\n1. 🌍 Başlıca İthalat ve İhracat Yaptığı Ülkeler (Kaynak ve Hedef Pazarlar)\n2. 🏢 Çalıştığı Tedarikçi & Alıcı Firma Tipleri / Bilinen Ticari Ağlar\n3. 📦 Tahmini Yıllık Ticaret Hacmi, Sevkiyat Sıklığı ve Sipariş Ölçeği\n4. 🎯 Türkiye'den İhracat Yapacak Firma İçin Satış & Teklif Stratejisi`;
+
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    });
+    const json = await res.json();
+    const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "Rapor oluşturulamadı.";
+    const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>').replace(/\n/g, '<br>');
+    modal.innerHTML = `<div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col p-6 text-slate-100 shadow-2xl"><div class="flex justify-between items-center pb-3 border-b border-slate-800"><h3 class="text-lg font-bold text-sky-400">📊 Ticaret & İthalat/İhracat Raporu: ${escAttr(lead.name)}</h3><button onclick="document.getElementById('tradeIntelModal').remove()" class="text-slate-400 hover:text-white text-xl">&times;</button></div><div class="overflow-y-auto py-4 text-sm leading-relaxed text-slate-200">${formatted}</div><div class="pt-3 border-t border-slate-800 flex justify-end"><button onclick="document.getElementById('tradeIntelModal').remove()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold">Kapat</button></div></div>`;
+  } catch (e) {
+    modal.innerHTML = `<div class="bg-slate-900 border border-red-800 rounded-2xl max-w-lg w-full p-6 text-slate-100"><p class="text-red-400 text-sm">Analiz sırasında hata oluştu: ${e.message}</p><button onclick="document.getElementById('tradeIntelModal').remove()" class="mt-4 px-4 py-2 bg-slate-800 rounded-lg text-xs">Kapat</button></div>`;
+  }
+}
 
     async function bulkSaveAllLeads() {
       const unsaved = state.discoveredLeads.filter(l => !l._saved);
@@ -2078,6 +2109,8 @@ Return JSON object with exact keys:
                       <td class="p-4 text-xs text-slate-300 max-w-xs">${escAttr(l.ai_summary)}</td>
                       <td class="p-4">
                         <button onclick="saveLeadToCrm(${i})" class="px-3 py-1.5 rounded-lg ${l._saved ? "bg-slate-800 text-emerald-400" : "bg-emerald-600 text-white"} text-xs font-semibold whitespace-nowrap">${l._saved ? t.saved : t.saveToCrm}</button>
+                        <button onclick="analyzeLeadTrade(${i})" class="mt-1.5 block px-3 py-1.5 rounded-lg bg-sky-600/20 border border-sky-500/40 text-sky-300 hover:bg-sky-600/30 text-xs font-semibold whitespace-nowrap">📊 İthalat/İhracat Analizi</button>
+
                       </td>
                     </tr>
                   `).join("")}

@@ -472,7 +472,9 @@
         mrr: Number(row.mrr ?? 490),
         status: safeStr(row.status || "Aktif"),
         leadsCount: Number(row.leads_count ?? row.leadsCount ?? 0),
-        lastActive: safeStr(row.last_active || row.lastActive || "Henüz giriş yapmadı")
+        lastActive: safeStr(row.last_active || row.lastActive || "Henüz giriş yapmadı"),
+        geminiKey: safeStr(row.gemini_key || row.geminiKey || ""),
+
       };
     }
 
@@ -661,6 +663,15 @@
           }
         } catch (_) {}
       }
+      if (tenant && tenant.geminiKey) {
+  if (state.apiKeys) state.apiKeys.gemini = tenant.geminiKey;
+  if (state.keys) state.keys.gemini = tenant.geminiKey;
+  try {
+    localStorage.setItem("altuntas_gemini_key", tenant.geminiKey);
+    localStorage.setItem("gemini_api_key", tenant.geminiKey);
+  } catch (_) {}
+}
+
 
       if (!tenant) {
         errEl.textContent = "Geçersiz lisans kodu. Lütfen erişim kodunuzu kontrol edin.";

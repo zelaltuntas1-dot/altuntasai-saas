@@ -1521,18 +1521,18 @@
       renderView();
     }
 
-    /* STRICT GEMINI API ENGINE — NO FABRICATED CONTACTS OR EXAMPLE DOMAINS */
+    /* STRICT GEMINI API ENGINE — UPDATED TO GEMINI 3.5 FLASH & 3.5 FLASH-LITE */
     function createRequestId() {
       const id = `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       state.activeRequestId = id;
       return id;
     }
 
-    async function requestGeminiRaw(promptText, forceJson = true, timeoutMs = 20000) {
+    async function requestGeminiRaw(promptText, forceJson = true, timeoutMs = 25000) {
       if (!state.geminiKey || !safeStr(state.geminiKey).trim()) {
         throw new Error("Gemini API anahtarı tanımlı değil. Lütfen Altyapı Anahtarları üzerinden geçerli bir Gemini API anahtarı girin.");
       }
-      const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const models = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
       let lastErr = null;
 
       for (const model of models) {
@@ -1622,7 +1622,7 @@
       "Türkiye": { code: "+90", min: 12, max: 12, regex: /^(\+90|0090|0)?5\d{9}$|^(\+90|0090|0)?[234]\d{9}$/ },
       "Almanya": { code: "+49", min: 10, max: 15, regex: /^(\+49|0049|0)[1-9]\d{6,13}$/ },
       "ABD": { code: "+1", min: 11, max: 11, regex: /^(\+1|001)?[2-9]\d{2}[2-9]\d{6}$/ },
-      "İngiltere": { code: "+44", min: 11, max: 13, regex: /^(\+44|0044|0)[1-9]\d{8,10}$/ },
+      "Birleşik Krallık": { code: "+44", min: 11, max: 13, regex: /^(\+44|0044|0)[1-9]\d{8,10}$/ },
       "Fransa": { code: "+33", min: 11, max: 12, regex: /^(\+33|0033|0)[1-9]\d{8}$/ },
       "İtalya": { code: "+39", min: 10, max: 13, regex: /^(\+39|0039)0?\d{6,11}$/ },
       "İspanya": { code: "+34", min: 11, max: 11, regex: /^(\+34|0034)[6789]\d{8}$/ },
@@ -1700,7 +1700,6 @@
             return result;
           }
 
-          // Fallback: check A record if no explicit MX (RFC 5321 implicit MX)
           const aRes = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(cleanDomain)}&type=A`);
           if (aRes.ok) {
             const aData = await aRes.json();
@@ -2102,7 +2101,7 @@
 
       const outLang = getLanguageMeta(state.lang).promptName;
       const todayStr = new Date().toISOString().slice(0, 10);
-      const batchSize = Math.min(25, targetCount);
+      const batchSize = Math.min(20, targetCount);
       const totalBatches = Math.ceil(targetCount / batchSize);
       state.scanProgress.totalBatches = totalBatches;
 
@@ -2128,7 +2127,7 @@ CRITICAL ACCURACY RULES:
 Return strictly a JSON array of objects with keys:
 "name", "trade_role", "country", "city", "sector", "website", "email", "phone", "decision_maker", "verified" (boolean), "source" (string), "ai_score" (number 0-100), "ai_summary" (string).`;
 
-          const raw = await requestGeminiRaw(prompt, true, 22000);
+          const raw = await requestGeminiRaw(prompt, true, 28000);
           if (state.activeRequestId !== reqId) return;
 
           const items = parseStrictJson(raw, true);
@@ -2340,7 +2339,7 @@ Write match_reason and next_step in ${outLang}.
 Return strictly a JSON array of 6 objects with keys:
 "company_name", "country", "city", "sector", "website", "email", "decision_maker", "match_score" (0-100), "match_reason", "next_step", "source".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 20000);
+        const raw = await requestGeminiRaw(prompt, true, 24000);
         if (state.activeRequestId !== reqId) return;
 
         const list = parseStrictJson(raw, true);
@@ -2436,7 +2435,7 @@ Return strictly a JSON object with keys:
 "products_and_markets", "competitor_comparison", "verdict", "import_volume", "certifications",
 "decision_makers", "winning_pitch", "risk_and_payment".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 20000);
+        const raw = await requestGeminiRaw(prompt, true, 24000);
         if (state.activeRequestId !== reqId) return;
 
         const report = parseStrictJson(raw, false);
@@ -2514,7 +2513,6 @@ Return strictly a JSON object with keys:
       const cleanHs = safeStr(hsCode).replace(/[^0-9]/g, "").slice(0, 6);
       const signals = [];
       try {
-        // UN Comtrade public preview / reference lookup (CORS-safe public metadata)
         const refUrl = "https://comtradeapi.un.org/files/v1/app/reference/Reporters.json";
         const controller = new AbortController();
         const tId = setTimeout(() => controller.abort(), 5000);
@@ -2531,7 +2529,6 @@ Return strictly a JSON object with keys:
       } catch (_) {}
 
       try {
-        // OpenCorporates public entity search signal if company name provided
         const compQuery = safeStr(state.tradePartnerInput.customCompany).trim();
         if (compQuery) {
           const ocUrl = `https://api.opencorporates.com/v0.4/companies/search?q=${encodeURIComponent(compQuery)}&per_page=3`;
@@ -2604,7 +2601,7 @@ Return strictly a JSON object with keys:
 "partner_companies" (array of 6-8 objects with "partner_name", "relation_type" ("İthalatçı Alıcı" | "Tedarikçi Üretici" | "Distribütör" | "Lojistik / Gümrük Partneri"), "country", "city", "traded_goods_hs", "website", "email", "phone", "evidence_source", "confidence_pct"),
 "strategic_takeaway".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 24000);
+        const raw = await requestGeminiRaw(prompt, true, 28000);
         if (state.activeRequestId !== reqId) return;
 
         const report = parseStrictJson(raw, false);
@@ -2725,7 +2722,7 @@ Return strictly a JSON object with keys:
 "competitors" (array of 3 objects with "name", "website", "services_and_pricing", "strengths", "weaknesses", "share_of_voice_pct"),
 "differentiation_strategy".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 20000);
+        const raw = await requestGeminiRaw(prompt, true, 24000);
         if (state.activeRequestId !== reqId) return;
 
         const report = parseStrictJson(raw, false);
@@ -2956,7 +2953,7 @@ ${contextStr}
 Goal: ${goal}. Funnel stage: ${stageType}. Tone: ${tone}. Output language: ${targetLang}.
 Return strictly a JSON object with exact keys: "email", "whatsapp", "linkedin".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 20000);
+        const raw = await requestGeminiRaw(prompt, true, 24000);
         if (state.activeRequestId !== reqId) return;
 
         const out = parseStrictJson(raw, false);
@@ -3051,7 +3048,7 @@ Do NOT fabricate fake emails or example.com domains; leave uncertain fields as "
 Return strictly a JSON array of objects with keys:
 "company_name", "website", "email", "priority", "decision_maker", "custom_approach", "intent_score".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 22000);
+        const raw = await requestGeminiRaw(prompt, true, 26000);
         if (state.activeRequestId !== reqId) return;
 
         const list = parseStrictJson(raw, true);
@@ -3200,7 +3197,7 @@ Route: ${origin} -> ${dest}, Incoterms: ${state.tradeInput.incoterms}, Payment: 
 Exact Math: ${calc.qty} units/tons x $${calc.unitPrice} = $${calc.goodsSubtotal.toLocaleString()}, Freight: $${calc.freight.toLocaleString()}, Tax (${calc.taxPct}%): $${calc.taxAmount.toLocaleString()}, Grand Total: $${calc.grandTotal.toLocaleString()}.
 Write in ${outLang}. Return strictly a JSON object with keys: "customs_and_hs_notes", "commercial_summary".`;
 
-        const raw = await requestGeminiRaw(prompt, true, 18000);
+        const raw = await requestGeminiRaw(prompt, true, 22000);
         if (state.activeRequestId !== reqId) return;
         const aiPart = parseStrictJson(raw, false);
 
@@ -3299,7 +3296,7 @@ Write in ${outLang}. Return strictly a JSON object with keys:
 "weekly_strategy" (array of {day_block, channel, action_plan, kpi_target}),
 "daily_executive_tasks" (array of {priority, task, owner, impact}).`;
 
-        const raw = await requestGeminiRaw(prompt, true, 20000);
+        const raw = await requestGeminiRaw(prompt, true, 24000);
         if (state.activeRequestId !== reqId) return;
         const plan = parseStrictJson(raw, false);
         plan.reqId = reqId;
@@ -3365,7 +3362,7 @@ Return strictly a JSON object with keys:
 "keywords" (array of 4 {keyword, intent, priority}),
 "social_post" ({title, copy}).`;
 
-        const raw = await requestGeminiRaw(prompt, true, 18000);
+        const raw = await requestGeminiRaw(prompt, true, 22000);
         if (state.activeRequestId !== reqId) return;
         const parsed = parseStrictJson(raw, false);
         parsed.reqId = reqId;
@@ -4091,161 +4088,164 @@ Return strictly a JSON object with keys:
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Sektör *</label>
-                  <input type="text" value="${escAttr(state.competitorInput.sector)}" oninput="state.competitorInput.sector=this.value" placeholder="Örn. Gıda, Tekstil, Makine" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                  <input type="text" value="${escAttr(state.competitorInput.sector)}" oninput="state.competitorInput.sector=this.value" placeholder="Sektör (ör. Ambalaj Makinesi)" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Bilinen Rakipler (Opsiyonel)</label>
-                  <input type="text" value="${escAttr(state.competitorInput.knownCompetitors)}" oninput="state.competitorInput.knownCompetitors=this.value" placeholder="Bilinen firma isimleri" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                  <input type="text" value="${escAttr(state.competitorInput.knownCompetitors)}" oninput="state.competitorInput.knownCompetitors=this.value" placeholder="Bilinen rakipler" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 </div>
               </div>
-              <button type="button" onclick="runCompetitorIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Analiz ediliyor..." : "⚔️ Seçili Bölge & Sektör İçin Rakip Analizi Üret"}</button>
+              <button type="button" onclick="runCompetitorIntel()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Analiz ediliyor..." : "⚔️ Seçilen Konum & Sektör İçin Rakip Analizi Üret"}</button>
             </div>
 
             ${cr ? `
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-200">
-                  <strong>Kaynak Şeffaflığı (${escAttr(cr.locationLabel)} • ${escAttr(cr.sectorLabel)}):</strong> ${escAttr(cr.source_disclaimer)}
+              <div class="bg-[#0f172a] border border-amber-500/30 rounded-2xl p-5 space-y-2">
+                <div class="flex flex-wrap justify-between items-center gap-2 text-xs">
+                  <span class="font-bold text-white">${escAttr(cr.locationLabel)} • ${escAttr(cr.sectorLabel)}</span>
+                  <span class="font-mono text-slate-400">İşlem ID: ${escAttr(cr.reqId)}</span>
                 </div>
-                <p class="text-sm text-slate-200">${escAttr(cr.market_overview || "")}</p>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  ${(cr.competitors || []).map(c => `
-                    <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2 text-xs">
-                      <div class="flex justify-between items-center">
-                        <span class="font-bold text-white">${escAttr(c.name)}</span>
-                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-bold">Pay: %${Number(c.share_of_voice_pct) || 0}</span>
-                      </div>
-                      <div class="text-emerald-400">${escAttr(sanitizeWebsite(c.website) || "Web doğrulanmadı")}</div>
-                      <div class="text-slate-300">Teklif/Konumlandırma: ${escAttr(c.services_and_pricing || "-")}</div>
-                      <div class="text-emerald-300">Güçlü: ${escAttr(c.strengths || "-")}</div>
-                      <div class="text-rose-300">Zayıf: ${escAttr(c.weaknesses || "-")}</div>
-                    </div>
-                  `).join("")}
-                </div>
-                <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-200"><strong>Farklılaşma Stratejisi:</strong> ${escAttr(cr.differentiation_strategy || "-")}</div>
+                <p class="text-xs text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5">${escAttr(cr.source_disclaimer)}</p>
+                <p class="text-xs text-slate-200">${escAttr(cr.market_overview || "")}</p>
+                ${(cr.sources || []).length ? `<div class="text-[11px] text-teal-300">Kaynaklar: ${escAttr(cr.sources.join(" | "))}</div>` : ""}
               </div>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                ${(cr.competitors || []).map(c => `
+                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
+                    <div class="flex justify-between font-bold text-white"><span>${escAttr(c.name)}</span><span class="text-xs text-emerald-400">%${Number(c.share_of_voice_pct) || 0}</span></div>
+                    <div class="text-xs text-slate-300">Hizmet/Fiyat: ${escAttr(c.services_and_pricing || "-")}</div>
+                    <div class="text-xs text-emerald-300">+ ${escAttr(c.strengths || "-")}</div>
+                    <div class="text-xs text-rose-300">- ${escAttr(c.weaknesses || "-")}</div>
+                  </div>
+                `).join("")}
+              </div>
+              <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 text-xs text-slate-200"><strong class="text-emerald-400">Farklılaşma Stratejisi:</strong> ${escAttr(cr.differentiation_strategy || "-")}</div>
             ` : ""}
           `;
         } else if (state.module === "crm") {
-          const q = safeStr(state.crmFilter).toLowerCase();
           const filtered = state.companies.filter(c =>
-            safeStr(c.name).toLowerCase().includes(q) ||
-            safeStr(c.country).toLowerCase().includes(q) ||
-            safeStr(c.city).toLowerCase().includes(q) ||
-            safeStr(c.sector).toLowerCase().includes(q)
+            safeStr(c.name).toLowerCase().includes(state.crmFilter.toLowerCase()) ||
+            safeStr(c.country).toLowerCase().includes(state.crmFilter.toLowerCase()) ||
+            safeStr(c.city).toLowerCase().includes(state.crmFilter.toLowerCase()) ||
+            safeStr(c.sector).toLowerCase().includes(state.crmFilter.toLowerCase())
           );
-          const sel = filtered.find(c => String(c.id) === String(state.selectedCompanyId)) || filtered[0] || null;
+          const sel = state.companies.find(c => String(c.id) === String(state.selectedCompanyId)) || filtered[0];
 
           view.innerHTML = `
-            <div class="flex flex-wrap justify-between items-center gap-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <input type="text" value="${escAttr(state.crmFilter)}" oninput="state.crmFilter=this.value; renderView();" placeholder="CRM içinde ara (şirket, ülke, şehir, sektör)..." class="bg-[#0f172a] border border-slate-700 rounded-xl px-4 py-2 text-sm text-white w-72" />
-                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-teal-300 cursor-pointer">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <input type="text" value="${escAttr(state.crmFilter)}" oninput="state.crmFilter=this.value; renderView();" placeholder="Şirket, şehir, ülke veya sektör ara..." class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white w-72" />
+              <div class="flex flex-wrap gap-2">
+                <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 cursor-pointer">
                   📤 CSV / Excel İçe Aktar
                   <input type="file" accept=".csv,.txt" onchange="importCsvToCrm(event)" class="hidden" />
                 </label>
-                <button type="button" onclick="exportCsvData(state.companies, 'altuntas_crm.csv')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-emerald-300">${escAttr(t.exportCsvBtn)}</button>
+                ${state.companies.length ? `<button type="button" onclick="exportCsvData(state.companies, 'altuntas_crm.csv')" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold border border-slate-700">${escAttr(t.exportCsvBtn)}</button>` : ""}
+                <button type="button" onclick="openAddCompany()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${escAttr(t.addCompanyBtn)}</button>
               </div>
-              <button type="button" onclick="openAddCompany()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${escAttr(t.addCompanyBtn)}</button>
             </div>
 
-            ${filtered.length ? `
-              <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div class="lg:col-span-2 bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
-                  <table class="w-full text-sm">
-                    <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
-                      <tr><th class="p-4 text-start">${escAttr(t.companyName)}</th><th class="p-4 text-start">${escAttr(t.location)}</th><th class="p-4 text-start">${escAttr(t.contactInfo)}</th><th class="p-4 text-start">${escAttr(t.action)}</th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-800">
-                      ${filtered.map(c => `
-                        <tr onclick="state.selectedCompanyId='${escAttr(c.id)}'; renderView();" class="cursor-pointer hover:bg-slate-800/40 ${sel && String(sel.id) === String(c.id) ? "bg-emerald-500/10" : ""}">
-                          <td class="p-4 font-semibold text-white">
-                            ${escAttr(c.name)}
-                            ${c.trade_role ? `<span class="ml-1 px-2 py-0.5 rounded bg-teal-500/15 text-teal-300 text-[10px]">${escAttr(c.trade_role)}</span>` : ""}
-                            <div class="text-xs text-slate-400">${escAttr(c.sector)} • ${escAttr(c.source || "")}</div>
-                          </td>
-                          <td class="p-4 text-xs text-slate-300">${escAttr(c.city)}, ${escAttr(c.country)}</td>
-                          <td class="p-4 text-xs">
-                            <div class="text-slate-200">${escAttr(c.email || "E-posta yok")}</div>
-                            <div class="text-slate-400">${escAttr(c.phone || "Telefon yok")}</div>
-                          </td>
-                          <td class="p-4"><button type="button" onclick="event.stopPropagation(); deleteCompany('${escAttr(c.id)}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-300 text-xs">Sil</button></td>
-                        </tr>
-                      `).join("")}
-                    </tbody>
-                  </table>
-                </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div class="lg:col-span-2 bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                    <tr><th class="p-4 text-start">${escAttr(t.companyName)}</th><th class="p-4 text-start">${escAttr(t.location)}</th><th class="p-4 text-start">${escAttr(t.contactInfo)}</th><th class="p-4 text-start">${escAttr(t.action)}</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${filtered.map(c => `
+                      <tr onclick="state.selectedCompanyId='${escAttr(c.id)}'; renderView();" class="cursor-pointer ${sel && String(sel.id) === String(c.id) ? "bg-emerald-500/10" : "hover:bg-slate-900/60"}">
+                        <td class="p-4 font-semibold text-white">
+                          ${escAttr(c.name)}
+                          ${c.trade_role ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-teal-500/15 text-teal-300 text-[10px]">${escAttr(c.trade_role)}</span>` : ""}
+                          <div class="text-xs text-slate-400">${escAttr(c.sector)}</div>
+                          <div class="mt-1 flex flex-wrap gap-1">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] ${c.verified ? "bg-emerald-500/15 text-emerald-300" : "bg-amber-500/15 text-amber-300"}">${escAttr(c.verifiedStatus || (c.verified ? "Kaynaklı" : "Doğrulanmadı"))}</span>
+                            ${c.liveVerify?.mxProvider && c.liveVerify.mxProvider !== "-" ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 text-[10px]">${escAttr(c.liveVerify.mxProvider)}</span>` : ""}
+                          </div>
+                        </td>
+                        <td class="p-4 text-xs text-slate-300">${escAttr(c.city)}, ${escAttr(c.country)}</td>
+                        <td class="p-4 text-xs text-slate-300"><div>${escAttr(c.email || "-")}</div><div>${escAttr(c.phone || "-")}</div></td>
+                        <td class="p-4 flex gap-1.5">
+                          <button type="button" onclick="event.stopPropagation(); verifyCrmCompanyLive('${escAttr(c.id)}')" class="px-2 py-1 rounded bg-indigo-500/20 text-indigo-300 text-xs" title="Canlı DNS MX Doğrula">${c._verifying ? "..." : "🛡️"}</button>
+                          <button type="button" onclick="event.stopPropagation(); state.salesPreselectCompany='${escAttr(c.name)}'; selectModule('assistant');" class="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-300 text-xs">✍️ Satış</button>
+                          <button type="button" onclick="event.stopPropagation(); deleteCompany('${escAttr(c.id)}')" class="px-2 py-1 rounded bg-rose-500/15 text-rose-300 text-xs">🗑</button>
+                        </td>
+                      </tr>
+                    `).join("") || `<tr><td colspan="4" class="p-8 text-center text-xs text-slate-400">CRM'de henüz kayıtlı şirket yok. Lead Finder'dan keşfedebilir veya yeni şirket ekleyebilirsiniz.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
 
+              ${sel ? `
                 <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
-                  ${sel ? `
-                    <div class="border-b border-slate-800 pb-3 space-y-1">
+                  <div class="flex justify-between items-start gap-2">
+                    <div>
                       <h4 class="font-bold text-white text-base">${escAttr(sel.name)}</h4>
                       <div class="text-xs text-emerald-400">${escAttr(sel.city)}, ${escAttr(sel.country)} • ${escAttr(sel.website || "Web yok")}</div>
-                      <p class="text-xs text-slate-300 pt-1">${escAttr(sel.ai_summary || "")}</p>
-                      ${sel.liveVerify ? `<div class="pt-1 flex flex-wrap gap-1.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold ${sel.liveVerify.mxValid ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${escAttr(sel.liveVerify.status)}</span><span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 text-[11px]">${escAttr(sel.liveVerify.mxProvider)}</span></div>` : ""}
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                      <button type="button" onclick="verifyCrmCompanyLive('${escAttr(sel.id)}')" class="px-3 py-1.5 rounded-lg bg-indigo-600/25 border border-indigo-500/40 text-indigo-200 text-xs font-semibold">${sel._verifying ? "Sorgulanıyor..." : "🛡️ Canlı DNS MX Doğrula"}</button>
-                      <button type="button" onclick="state.salesPreselectCompany='${escAttr(sel.name)}'; selectModule('assistant');" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">✍️ Satış Mesajı</button>
-                      <button type="button" onclick="createDealFromCompany(state.companies.find(x=>String(x.id)==='${escAttr(sel.id)}'))" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold">📈 Fırsat Oluştur</button>
+                    <button type="button" onclick="createDealFromCompany(state.companies.find(x=>String(x.id)==='${escAttr(sel.id)}'))" class="px-2.5 py-1.5 rounded-lg bg-teal-600 text-white text-[11px] font-semibold">+ Fırsat Aç</button>
+                  </div>
+                  <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+                    <div><strong>Kaynak:</strong> ${escAttr(sel.source || "-")}</div>
+                    <div><strong>Durum:</strong> ${escAttr(sel.verifiedStatus || "-")} (${escAttr(sel.lastVerified || "-")})</div>
+                    <div><strong>Not:</strong> ${escAttr(sel.ai_summary || "-")}</div>
+                  </div>
+                  <div class="space-y-2 border-t border-slate-800 pt-3">
+                    <div class="text-xs font-bold uppercase text-emerald-400">Yetkili Kişiler (${(sel.contacts || []).length})</div>
+                    ${(sel.contacts || []).map(ct => `<div class="p-2 rounded-lg bg-slate-900 text-xs"><strong>${escAttr(ct.name)}</strong> (${escAttr(ct.title)}) • ${escAttr(ct.email)} • ${escAttr(ct.phone)}</div>`).join("") || `<div class="text-xs text-slate-500">Kayıtlı yetkili yok.</div>`}
+                    <div class="grid grid-cols-2 gap-1.5 pt-1">
+                      <input id="newContactName" type="text" placeholder="Ad Soyad" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                      <input id="newContactTitle" type="text" placeholder="Ünvan" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                      <input id="newContactEmail" type="text" placeholder="E-posta" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                      <input id="newContactPhone" type="text" placeholder="Telefon" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
                     </div>
-                    <div class="space-y-2 border-t border-slate-800 pt-3">
-                      <div class="text-xs font-bold uppercase text-emerald-400">Yetkili Kişiler (${(sel.contacts || []).length})</div>
-                      <div class="space-y-1.5">
-                        ${(sel.contacts || []).map(ct => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs"><div class="font-bold text-white">${escAttr(ct.name)} — ${escAttr(ct.title)}</div><div class="text-slate-400">${escAttr(ct.email)} • ${escAttr(ct.phone)}</div></div>`).join("") || `<div class="text-xs text-slate-500">Yetkili kişi eklenmemiş.</div>`}
-                      </div>
-                      <div class="grid grid-cols-2 gap-1.5 pt-1">
-                        <input id="newContactName" type="text" placeholder="Ad Soyad" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                        <input id="newContactTitle" type="text" placeholder="Ünvan" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                        <input id="newContactEmail" type="text" placeholder="E-posta" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                        <input id="newContactPhone" type="text" placeholder="Telefon" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                      </div>
-                      <button type="button" onclick="addCompanyContact('${escAttr(sel.id)}')" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold">+ Yetkili Ekle</button>
+                    <button type="button" onclick="addCompanyContact('${escAttr(sel.id)}')" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300">+ Yetkili Kişi Ekle</button>
+                  </div>
+                  <div class="space-y-2 border-t border-slate-800 pt-3">
+                    <div class="text-xs font-bold uppercase text-teal-400">Görüşme Geçmişi (${(sel.interactions || []).length})</div>
+                    <div class="max-h-36 overflow-y-auto space-y-1.5">
+                      ${(sel.interactions || []).map(it => `<div class="p-2 rounded-lg bg-slate-900 text-xs"><span class="text-emerald-400 font-semibold">[${escAttr(it.date)} • ${escAttr(it.channel)}]</span> ${escAttr(it.note)}</div>`).join("")}
                     </div>
-                    <div class="space-y-2 border-t border-slate-800 pt-3">
-                      <div class="text-xs font-bold uppercase text-teal-400">Görüşme Geçmişi (${(sel.interactions || []).length})</div>
-                      <div class="space-y-1.5 max-h-40 overflow-y-auto">
-                        ${(sel.interactions || []).map(it => `<div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-xs"><div class="text-[11px] text-teal-300 font-semibold">${escAttr(it.date)} • ${escAttr(it.channel)}</div><div class="text-slate-200 mt-0.5">${escAttr(it.note)}</div></div>`).join("")}
-                      </div>
-                      <div class="flex gap-1.5 pt-1">
-                        <select id="newIntChannel" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option>E-posta</option><option>WhatsApp</option><option>Telefon</option><option>Toplantı</option></select>
-                        <input id="newIntNote" type="text" placeholder="Görüşme notu..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-                        <button type="button" onclick="addCompanyInteraction('${escAttr(sel.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Ekle</button>
-                      </div>
+                    <div class="flex gap-1.5">
+                      <select id="newIntChannel" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white"><option>E-posta</option><option>WhatsApp</option><option>Telefon</option><option>Toplantı</option></select>
+                      <input id="newIntNote" type="text" placeholder="Görüşme notu ekle..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                      <button type="button" onclick="addCompanyInteraction('${escAttr(sel.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Ekle</button>
                     </div>
-                  ` : ""}
+                  </div>
                 </div>
-              </div>
-            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 text-xs text-slate-400">Bu çalışma alanında henüz CRM kaydı yok. Lead Finder'dan firma aktarabilir, CSV yükleyebilir veya "+ Yeni Şirket Ekle" butonunu kullanabilirsiniz.</div>`}
+              ` : ""}
+            </div>
           `;
         } else if (state.module === "pipeline") {
-          const weights = [0.2, 0.45, 0.65, 0.85, 1.0];
-          const weightedForecast = state.deals.reduce((s, d) => s + Number(d.value || 0) * (weights[Number(d.stage || 0)] || 0.2), 0);
+          const stageWeights = [0.2, 0.45, 0.6, 0.8, 1.0];
+          const weightedForecast = state.deals.reduce((s, d) => s + (Number(d.value || 0) * (stageWeights[Number(d.stage) || 0] || 0.2)), 0);
+          const lossReasonsList = ["", "Fiyat / Bütçe", "Teslim Süresi / Lojistik", "Rakip Tercihi", "Bütçe Ertelendi", "Yanıt Alınamadı"];
+
           view.innerHTML = `
             <div class="flex flex-wrap justify-between items-center gap-3">
-              <div class="flex flex-wrap gap-3 text-xs">
-                <div class="px-3.5 py-2 rounded-xl bg-[#0f172a] border border-slate-800">Toplam Pipeline: <strong class="text-emerald-400">$${totalPipeline.toLocaleString()}</strong></div>
-                <div class="px-3.5 py-2 rounded-xl bg-[#0f172a] border border-slate-800">Ağırlıklı Tahmin: <strong class="text-teal-300">$${Math.round(weightedForecast).toLocaleString()}</strong></div>
+              <div class="flex gap-4 text-xs">
+                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800">Toplam Hacim: <strong class="text-white">$${totalPipeline.toLocaleString()}</strong></span>
+                <span class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800">Ağırlıklı Tahmin: <strong class="text-emerald-400">$${Math.round(weightedForecast).toLocaleString()}</strong></span>
               </div>
               <button type="button" onclick="openAddDealModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${escAttr(t.addDealBtn)}</button>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
-              ${t.stages.map((stName, idx) => {
-                const items = state.deals.filter(d => Number(d.stage) === idx);
+            <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4">
+              ${t.stages.map((st, idx) => {
+                const deals = state.deals.filter(d => Number(d.stage) === idx);
                 return `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-3.5 space-y-3 min-h-[260px]">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-                      <span class="text-xs font-bold text-slate-200">${escAttr(stName)}</span>
-                      <span class="px-2 py-0.5 rounded bg-slate-800 text-[11px] text-emerald-400 font-bold">${items.length}</span>
-                    </div>
-                    ${items.map(d => `
-                      <div class="bg-slate-900 border border-slate-800 p-3 rounded-xl space-y-2 text-xs">
-                        <div class="font-semibold text-white">${escAttr(d.title)}</div>
-                        <div class="text-slate-400">${escAttr(d.company)}</div>
-                        <div class="flex justify-between text-emerald-400 font-bold"><span>${Number(d.value || 0).toLocaleString()} ${escAttr(d.currency || "USD")}</span><span class="text-[11px] text-slate-400">${escAttr(d.closeDate || "")}</span></div>
-                        <input type="text" value="${escAttr(d.lossReason || "")}" onchange="setDealLossReason('${escAttr(d.id)}', this.value)" placeholder="Not / Kaybedilme nedeni..." class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[11px] text-slate-300" />
+                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 space-y-3 min-h-[260px]">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-2"><span class="text-xs font-bold text-slate-300">${escAttr(st)}</span><span class="text-xs bg-slate-800 px-2 py-0.5 rounded-full text-emerald-400">${deals.length}</span></div>
+                    ${deals.map(d => `
+                      <div class="bg-slate-900 border border-slate-800 p-3.5 rounded-xl space-y-2">
+                        <div class="font-semibold text-xs text-white">${escAttr(d.title)}</div>
+                        <div class="text-[11px] text-slate-400">${escAttr(d.company)} • Kapanış: ${escAttr(d.closeDate || "-")}</div>
+                        <div class="text-xs font-bold text-emerald-400">${Number(d.value || 0).toLocaleString()} ${escAttr(d.currency || "USD")}</div>
+                        <div>
+                          <select onchange="setDealLossReason('${escAttr(d.id)}', this.value)" class="w-full bg-slate-950 border border-slate-800 rounded px-2 py-1 text-[10px] text-slate-400">
+                            ${lossReasonsList.map(r => `<option value="${escAttr(r)}" ${d.lossReason === r ? "selected" : ""}>${r ? "Kaybedilme: " + r : "Durum: Aktif / Kayıp Nedeni Yok"}</option>`).join("")}
+                          </select>
+                        </div>
                         <div class="flex justify-between pt-1">
-                          <button type="button" onclick="moveDealStage('${escAttr(d.id)}', -1)" ${idx === 0 ? "disabled" : ""} class="px-2 py-1 rounded bg-slate-800 disabled:opacity-30">←</button>
-                          <button type="button" onclick="moveDealStage('${escAttr(d.id)}', 1)" ${idx === 4 ? "disabled" : ""} class="px-2 py-1 rounded bg-emerald-600/25 text-emerald-300 disabled:opacity-30">→</button>
+                          <button type="button" onclick="moveDealStage('${escAttr(d.id)}', -1)" class="px-2 py-0.5 bg-slate-800 rounded text-xs">←</button>
+                          <button type="button" onclick="moveDealStage('${escAttr(d.id)}', 1)" class="px-2 py-0.5 bg-emerald-600/30 text-emerald-300 rounded text-xs">→</button>
                         </div>
                       </div>
                     `).join("")}
@@ -4255,64 +4255,55 @@ Return strictly a JSON object with keys:
             </div>
           `;
         } else if (state.module === "assistant") {
-          const tones = ["Profesyonel", "Yönetici / Kısa", "Danışman", "Samimi & Ticari"];
-          const stageTypes = ["İlk Temas", "Teklif Sunumu", "Takip / Follow-up", "Fuar / Toplantı Daveti"];
-          const senderDefault = state.salesSenderCompany || getActiveTenant()?.company || "";
-          const targetDefault = state.salesPreselectCompany || state.companies[0]?.name || "";
+          const preComp = state.salesPreselectCompany || state.companies[0]?.name || "";
+          const defaultSender = state.salesSenderCompany || getActiveTenant()?.company || "";
+          const tones = ["Profesyonel", "Yönetici Özeti", "Samimi & Ticari", "Acil Teklif"];
+          const stageTypes = ["İlk Temas", "Takip", "Teklif Sunumu", "Numune / Kapanış"];
 
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Gönderen Şirket Adı *</label>
-                  <input id="salesSenderInput" type="text" value="${escAttr(senderDefault)}" oninput="state.salesSenderCompany=this.value" placeholder="Kendi şirketinizin adı" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                  <label class="block text-[11px] text-slate-400 mb-1">Gönderen Şirket (Sizin Şirketiniz) *</label>
+                  <input id="salesSenderInput" type="text" value="${escAttr(defaultSender)}" oninput="state.salesSenderCompany=this.value" placeholder="Örn: Altuntaş Dış Ticaret A.Ş." class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 </div>
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Hedef Şirket * (CRM'den seçin veya yazın)</label>
-                  <input id="salesCompanySelect" list="crmCompaniesDataList" type="text" value="${escAttr(targetDefault)}" oninput="state.salesPreselectCompany=this.value" placeholder="Hedef şirket adı" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                  <label class="block text-[11px] text-slate-400 mb-1">Hedef Müşteri Şirket *</label>
+                  <input id="salesCompanySelect" list="crmCompaniesDataList" type="text" value="${escAttr(preComp)}" oninput="state.salesPreselectCompany=this.value" placeholder="CRM'den seçin veya şirket adı yazın" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                   <datalist id="crmCompaniesDataList">
                     ${state.companies.map(c => `<option value="${escAttr(c.name)}">${escAttr(c.city)}, ${escAttr(c.country)} — ${escAttr(c.sector)}</option>`).join("")}
                   </datalist>
                 </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <input id="salesGoal" type="text" value="B2B Tedarik & İhracat İş Birliği" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <select onchange="state.salesStageType=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                <input id="salesGoal" type="text" value="Katalog, fiyat listesi ve numune görüşmesi talebi" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <select onchange="state.salesStageType=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                   ${stageTypes.map(st => `<option value="${escAttr(st)}" ${state.salesStageType === st ? "selected" : ""}>${escAttr(st)}</option>`).join("")}
                 </select>
-                <select onchange="state.salesTone=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                <select onchange="state.salesTone=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                   ${tones.map(tn => `<option value="${escAttr(tn)}" ${state.salesTone === tn ? "selected" : ""}>${escAttr(tn)}</option>`).join("")}
                 </select>
-                <select id="salesTargetLang" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                  ${SUPPORTED_LANGUAGES.map(l => `<option value="${escAttr(l.promptName)}">${escAttr(l.label)}</option>`).join("")}
-                </select>
               </div>
-              <button type="button" onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Üretiliyor..." : escAttr(t.generateMsgBtn)}</button>
+              <div class="flex flex-wrap gap-3 items-center">
+                <select id="salesTargetLang" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+                  ${SUPPORTED_LANGUAGES.map(l => `<option value="${escAttr(l.promptName)}" ${l.code === state.lang ? "selected" : ""}>${escAttr(l.label)}</option>`).join("")}
+                </select>
+                <button type="button" onclick="generateSalesOutreach()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Hazırlanıyor..." : escAttr(t.generateMsgBtn)}</button>
+                ${state.salesOutput ? `<button type="button" onclick="saveOutreachToCompanyNote('${escAttr(state.salesOutput.targetCompany)}')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-teal-300 text-xs font-semibold border border-slate-700">💾 CRM Görüşme Geçmişine İşle</button>` : ""}
+              </div>
             </div>
 
             ${state.salesOutput ? `
-              <div class="bg-[#0f172a] border border-slate-800 p-4 rounded-2xl flex flex-wrap justify-between items-center gap-2 text-xs">
-                <span>Gönderen: <strong class="text-white">${escAttr(state.salesOutput.senderCompany)}</strong> → Hedef: <strong class="text-emerald-400">${escAttr(state.salesOutput.targetCompany)}</strong></span>
-                <button type="button" onclick="saveOutreachToCompanyNote('${escAttr(state.salesOutput.targetCompany)}')" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white font-semibold">CRM Görüşme Geçmişine Kaydet</button>
-              </div>
               <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                ${["email", "whatsapp", "linkedin"].map(ch => `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-3">
-                    <div>
-                      <div class="flex justify-between items-center mb-2">
-                        <span class="text-xs font-bold uppercase text-emerald-400">${ch}</span>
-                        <button type="button" onclick="copyText(state.salesOutput['${ch}'])" class="text-xs text-slate-400 hover:text-white">Kopyala</button>
-                      </div>
-                      <pre class="whitespace-pre-wrap text-xs text-slate-200 font-sans leading-relaxed">${escAttr(state.salesOutput[ch] || "")}</pre>
-                    </div>
-                  </div>
-                `).join("")}
+                <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl space-y-3"><div class="flex justify-between"><span class="text-xs font-bold text-emerald-400">E-POSTA</span><button type="button" onclick="copyText(state.salesOutput.email)" class="text-xs text-slate-400 hover:text-white">📋 Kopyala</button></div><pre class="whitespace-pre-wrap text-xs text-slate-200 font-sans">${escAttr(state.salesOutput.email)}</pre></div>
+                <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl space-y-3"><div class="flex justify-between"><span class="text-xs font-bold text-teal-400">WHATSAPP</span><button type="button" onclick="copyText(state.salesOutput.whatsapp)" class="text-xs text-slate-400 hover:text-white">📋 Kopyala</button></div><pre class="whitespace-pre-wrap text-xs text-slate-200 font-sans">${escAttr(state.salesOutput.whatsapp)}</pre></div>
+                <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl space-y-3"><div class="flex justify-between"><span class="text-xs font-bold text-sky-400">LINKEDIN</span><button type="button" onclick="copyText(state.salesOutput.linkedin)" class="text-xs text-slate-400 hover:text-white">📋 Kopyala</button></div><pre class="whitespace-pre-wrap text-xs text-slate-200 font-sans">${escAttr(state.salesOutput.linkedin)}</pre></div>
               </div>
             ` : ""}
           `;
         } else if (state.module === "abm") {
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               ${renderCountryCitySelectors({
                 targetPath: "abmInput",
                 countryKey: "targetCountry",
@@ -4322,7 +4313,7 @@ Return strictly a JSON object with keys:
                 gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
               })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.abmInput.targetSector)}" oninput="state.abmInput.targetSector=this.value" placeholder="ABM Hedef Sektör / Ürün *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.abmInput.targetSector)}" oninput="state.abmInput.targetSector=this.value" placeholder="${escAttr(t.sectorLabel)}" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <select onchange="state.abmInput.accountCount=Number(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-300">
                   <option value="15" ${state.abmInput.accountCount === 15 ? "selected" : ""}>${escAttr(t.abmAccounts15)}</option>
                   <option value="30" ${state.abmInput.accountCount === 30 ? "selected" : ""}>${escAttr(t.abmAccounts30)}</option>
@@ -4330,199 +4321,174 @@ Return strictly a JSON object with keys:
               </div>
               <button type="button" onclick="runAbmEngine()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? escAttr(t.abmBuildingBtn) : escAttr(t.abmBuildBtn)}</button>
             </div>
-            ${state.abmAccounts.length ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                ${state.abmAccounts.map((a, idx) => `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2.5">
-                    <div class="flex justify-between items-start gap-2">
-                      <div>
-                        <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[11px] font-bold">${escAttr(a.priority)} • %${Number(a.intent_score)}</span>
-                        <h4 class="font-bold text-white text-sm mt-1">${escAttr(a.company_name)}</h4>
-                        <div class="text-xs text-slate-400">${escAttr(a.decision_maker || "")} ${a.website ? "• " + escAttr(a.website) : ""}</div>
-                      </div>
-                      <button type="button" onclick="promoteAbmToSales(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${a.promoted ? "bg-emerald-500/20 text-emerald-300" : "bg-teal-600 text-white"}">${a.promoted ? escAttr(t.promotedLabel) : escAttr(t.promoteToSalesBtn)}</button>
-                    </div>
-                    <p class="text-xs text-slate-300">${escAttr(a.custom_approach)}</p>
-                  </div>
-                `).join("")}
-              </div>
-            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 text-xs text-slate-400">${escAttr(t.abmEmptyHint)}</div>`}
-          `;
-        } else if (state.module === "journey") {
-          const jm = computeLiveJourneyMetrics();
-          view.innerHTML = `
-            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">CRM Şirketi</p><p class="text-2xl font-bold text-white mt-1">${jm.totalCrm}</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">CRM → Fırsat Dönüşümü</p><p class="text-2xl font-bold text-emerald-400 mt-1">%${jm.crmToDealPct}</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Teklif / İleri Aşama</p><p class="text-2xl font-bold text-teal-300 mt-1">%${jm.dealToProposalPct}</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">Kazanılan Fırsat Oranı</p><p class="text-2xl font-bold text-amber-300 mt-1">%${jm.winPct} (${jm.wonDeals})</p></div>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-              <h3 class="font-bold text-sm text-white">Gerçek Pipeline Aşama Dağılımı</h3>
-              <div class="grid grid-cols-1 sm:grid-cols-5 gap-3">
-                ${t.stages.map((st, idx) => `
-                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                    <div class="text-xs text-slate-400">${escAttr(st)}</div>
-                    <div class="text-2xl font-bold text-emerald-400 mt-1">${jm.stageCounts[idx]}</div>
-                  </div>
-                `).join("")}
-              </div>
-              <div class="text-xs text-slate-400">Not: Tüm oranlar çalışma alanınızdaki gerçek CRM ve Pipeline kayıtlarından canlı hesaplanır.</div>
-            </div>
-          `;
-        } else if (state.module === "offers") {
-          view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
-              <h3 class="text-sm font-bold text-white">Yeni Müşteri Teklifi Oluştur</h3>
-              <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
-                <input type="text" value="${escAttr(state.newOffer.client)}" oninput="state.newOffer.client=this.value" placeholder="Müşteri Adı *" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
-                <input type="text" value="${escAttr(state.newOffer.title)}" oninput="state.newOffer.title=this.value" placeholder="Teklif Başlığı *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
-                <input type="number" value="${escAttr(state.newOffer.amount)}" oninput="state.newOffer.amount=Number(this.value)" placeholder="Tutar" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
-                <button type="button" onclick="addOfferRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Teklif Kaydet</button>
-              </div>
-            </div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
               <table class="w-full text-sm">
                 <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
-                  <tr><th class="p-4 text-start">Teklif No</th><th class="p-4 text-start">Müşteri</th><th class="p-4 text-start">Kapsam</th><th class="p-4 text-start">Tutar</th><th class="p-4 text-start">Revizyon</th><th class="p-4 text-start">Durum</th></tr>
+                  <tr><th class="p-4 text-start">#</th><th class="p-4 text-start">${escAttr(t.companyName)}</th><th class="p-4 text-start">Karar Verici</th><th class="p-4 text-start">Yaklaşım</th><th class="p-4 text-start">${escAttr(t.action)}</th></tr>
                 </thead>
                 <tbody class="divide-y divide-slate-800">
-                  ${state.offers.map(o => `
+                  ${state.abmAccounts.map((a, i) => `
                     <tr>
-                      <td class="p-4 font-mono text-xs text-emerald-400">${escAttr(o.code)}</td>
-                      <td class="p-4 font-semibold text-white">${escAttr(o.client)}</td>
-                      <td class="p-4 text-xs text-slate-300">${escAttr(o.title)}</td>
-                      <td class="p-4 text-xs font-bold text-white">${Number(o.amount || 0).toLocaleString()} ${escAttr(o.currency)}</td>
-                      <td class="p-4 text-xs text-teal-300">${escAttr(o.revision)}</td>
-                      <td class="p-4"><button type="button" onclick="cycleOfferStatus('${escAttr(o.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-emerald-300 font-semibold">${escAttr(o.status)} ↻</button></td>
+                      <td class="p-4 text-xs text-slate-500">${i + 1}</td>
+                      <td class="p-4 font-semibold text-white">${escAttr(a.company_name)} <span class="text-xs text-emerald-400">(${Number(a.intent_score)}/100)</span><div class="text-xs text-slate-400">${escAttr(a.website || "-")}</div></td>
+                      <td class="p-4 text-xs text-slate-300">${escAttr(a.decision_maker || "-")}</td>
+                      <td class="p-4 text-xs text-slate-300">${escAttr(a.custom_approach)}</td>
+                      <td class="p-4"><button type="button" onclick="promoteAbmToSales(${i})" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${a.promoted ? "bg-emerald-500/20 text-emerald-300" : "bg-emerald-600 text-white"}">${a.promoted ? escAttr(t.promotedLabel) : escAttr(t.promoteToSalesBtn)}</button></td>
                     </tr>
-                  `).join("") || `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Henüz teklif kaydı bulunmuyor.</td></tr>`}
+                  `).join("") || `<tr><td colspan="5" class="p-8 text-center text-xs text-slate-400">${escAttr(t.abmEmptyHint)}</td></tr>`}
                 </tbody>
               </table>
             </div>
           `;
-        } else if (state.module === "tradeTools") {
-          const calc = computeExactProforma();
-          const incotermsList = ["EXW", "FCA", "FOB", "CFR", "CIF", "DAP", "DDP"];
+        } else if (state.module === "journey") {
+          const jm = computeLiveJourneyMetrics();
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.tradeInput.quoteNo)}" oninput="state.tradeInput.quoteNo=this.value" placeholder="Proforma No" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white" />
-                <input type="text" value="${escAttr(state.tradeInput.productName)}" oninput="state.tradeInput.productName=this.value" placeholder="Ürün Adı" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white" />
-                <input type="text" value="${escAttr(state.tradeInput.hsCode)}" oninput="state.tradeInput.hsCode=this.value" placeholder="GTİP / HS Kodu" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white" />
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><div class="text-xs text-slate-400">CRM Şirketi</div><div class="text-2xl font-bold text-white mt-1">${jm.totalCrm}</div></div>
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><div class="text-xs text-slate-400">CRM -> Fırsat Dönüşümü</div><div class="text-2xl font-bold text-emerald-400 mt-1">%${jm.crmToDealPct}</div></div>
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><div class="text-xs text-slate-400">Aktif İlerleyen Fırsat</div><div class="text-2xl font-bold text-teal-400 mt-1">%${jm.dealToProposalPct}</div></div>
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><div class="text-xs text-slate-400">Kazanılan Fırsat Oranı</div><div class="text-2xl font-bold text-white mt-1">%${jm.winPct} (${jm.wonDeals}/${jm.totalDeals})</div></div>
+            </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <h3 class="text-sm font-bold text-white">Gerçek Pipeline Aşama Dağılımı</h3>
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                ${t.stages.map((stName, idx) => `
+                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800">
+                    <div class="text-xs text-slate-400">${escAttr(stName)}</div>
+                    <div class="text-2xl font-bold text-emerald-400 mt-1">${jm.stageCounts[idx]}</div>
+                  </div>
+                `).join("")}
               </div>
-
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-                  <div class="text-xs font-bold text-emerald-400">Çıkış Ülkesi & Şehri</div>
-                  ${renderCountryCitySelectors({
-                    targetPath: "tradeInput",
-                    countryKey: "originCountry",
-                    cityKey: "originCity",
-                    countryLabel: "Çıkış Ülkesi",
-                    cityLabel: "Çıkış Şehri / Limanı",
-                    gridClass: "grid grid-cols-2 gap-2"
-                  })}
-                </div>
-                <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
-                  <div class="text-xs font-bold text-teal-400">Varış Ülkesi & Şehri</div>
-                  ${renderCountryCitySelectors({
-                    targetPath: "tradeInput",
-                    countryKey: "destinationCountry",
-                    cityKey: "destinationCity",
-                    countryLabel: "Varış Ülkesi",
-                    cityLabel: "Varış Şehri / Limanı",
-                    gridClass: "grid grid-cols-2 gap-2"
-                  })}
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Incoterms</label>
-                  <select onchange="state.tradeInput.incoterms=this.value; renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
-                    ${incotermsList.map(ic => `<option value="${ic}" ${state.tradeInput.incoterms === ic ? "selected" : ""}>${ic}</option>`).join("")}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Ödeme Şekli</label>
-                  <input type="text" value="${escAttr(state.tradeInput.paymentTerm)}" oninput="state.tradeInput.paymentTerm=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Miktar</label>
-                  <input type="number" value="${escAttr(state.tradeInput.quantityTons)}" oninput="state.tradeInput.quantityTons=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Birim Fiyat ($)</label>
-                  <input type="number" value="${escAttr(state.tradeInput.unitPriceUsd)}" oninput="state.tradeInput.unitPriceUsd=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Navlun ($)</label>
-                  <input type="number" value="${escAttr(state.tradeInput.freightCost)}" oninput="state.tradeInput.freightCost=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">Vergi / Gümrük (%)</label>
-                  <input type="number" value="${escAttr(state.tradeInput.taxRatePct)}" oninput="state.tradeInput.taxRatePct=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-900 border border-emerald-500/30 text-xs">
-                <div><span class="text-slate-400">Mal Bedeli:</span><div class="font-bold text-white text-sm">$${calc.goodsSubtotal.toLocaleString()}</div></div>
-                <div><span class="text-slate-400">Navlun:</span><div class="font-bold text-white text-sm">$${calc.freight.toLocaleString()}</div></div>
-                <div><span class="text-slate-400">Vergi (%${calc.taxPct}):</span><div class="font-bold text-amber-300 text-sm">$${calc.taxAmount.toLocaleString()}</div></div>
-                <div><span class="text-slate-400">Genel Toplam:</span><div class="font-bold text-emerald-400 text-base">$${calc.grandTotal.toLocaleString()}</div></div>
-              </div>
-
-              <div class="flex flex-wrap gap-2">
-                <button type="button" onclick="runTradeTools()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${state.isLoading ? "Hazırlanıyor..." : "🚢 Gümrük & Mevzuat Notu Ekle"}</button>
-                <button type="button" onclick="printProformaPdf()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold border border-slate-700">🖨️ Proforma Önizle / PDF</button>
+              <div class="text-xs text-slate-300">
+                <strong>Kayıtlı Kaybedilme / Durum Nedenleri:</strong> ${jm.lossReasons.length ? escAttr(jm.lossReasons.join(" | ")) : "Henüz kaydedilmiş kaybedilme nedeni bulunmuyor."}
               </div>
             </div>
-            ${state.tradeOutput ? `
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-3 text-xs">
-                <div class="text-emerald-400 font-bold">Rota: ${escAttr(state.tradeOutput.origin)} → ${escAttr(state.tradeOutput.dest)} • Genel Toplam: $${state.tradeOutput.calc.grandTotal.toLocaleString()}</div>
-                ${state.tradeOutput.commercial_summary ? `<p class="text-slate-200">${escAttr(state.tradeOutput.commercial_summary)}</p>` : ""}
-                ${state.tradeOutput.customs_and_hs_notes ? `<p class="text-teal-300">${escAttr(state.tradeOutput.customs_and_hs_notes)}</p>` : ""}
+          `;
+        } else if (state.module === "offers") {
+          view.innerHTML = `
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+                <input list="offerClientList" type="text" value="${escAttr(state.newOffer.client)}" oninput="state.newOffer.client=this.value" placeholder="Müşteri Şirket *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <datalist id="offerClientList">${state.companies.map(c => `<option value="${escAttr(c.name)}">`).join("")}</datalist>
+                <input type="text" value="${escAttr(state.newOffer.title)}" oninput="state.newOffer.title=this.value" placeholder="Teklif Başlığı *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input type="number" value="${Number(state.newOffer.amount)}" oninput="state.newOffer.amount=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <button type="button" onclick="addOfferRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Teklif Oluştur</button>
               </div>
-            ` : ""}
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                    <tr><th class="p-3.5 text-start">Teklif No</th><th class="p-3.5 text-start">Müşteri</th><th class="p-3.5 text-start">Başlık</th><th class="p-3.5 text-start">Tutar</th><th class="p-3.5 text-start">Revizyon</th><th class="p-3.5 text-start">Durum</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${state.offers.map(o => `
+                      <tr>
+                        <td class="p-3.5 font-mono text-xs text-emerald-400">${escAttr(o.code)}</td>
+                        <td class="p-3.5 font-semibold text-white">${escAttr(o.client)}</td>
+                        <td class="p-3.5 text-xs text-slate-300">${escAttr(o.title)}</td>
+                        <td class="p-3.5 text-xs font-bold text-white">${Number(o.amount).toLocaleString()} ${escAttr(o.currency)}</td>
+                        <td class="p-3.5 text-xs text-teal-300">${escAttr(o.revision)}</td>
+                        <td class="p-3.5"><button type="button" onclick="cycleOfferStatus('${escAttr(o.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-xs font-semibold text-emerald-300">${escAttr(o.status)} ↻</button></td>
+                      </tr>
+                    `).join("") || `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-400">Henüz teklif kaydı yok.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        } else if (state.module === "tradeTools") {
+          const calc = computeExactProforma();
+          const out = state.tradeOutput;
+          view.innerHTML = `
+            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <div><label class="block text-[11px] text-slate-400 mb-1">Proforma No</label><input type="text" value="${escAttr(state.tradeInput.quoteNo)}" oninput="state.tradeInput.quoteNo=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Ürün Adı</label><input type="text" value="${escAttr(state.tradeInput.productName)}" oninput="state.tradeInput.productName=this.value" placeholder="Örn: Sızma Zeytinyağı" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">GTİP / HS Kodu</label><input type="text" value="${escAttr(state.tradeInput.hsCode)}" oninput="state.tradeInput.hsCode=this.value" placeholder="Örn: 1509.10" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Teslim Şekli (Incoterms)</label><select onchange="state.tradeInput.incoterms=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">${["EXW", "FOB", "CFR", "CIF", "DAP", "DDP"].map(inc => `<option ${state.tradeInput.incoterms === inc ? "selected" : ""}>${inc}</option>`).join("")}</select></div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${renderCountryCitySelectors({
+                  targetPath: "tradeInput",
+                  countryKey: "originCountry",
+                  cityKey: "originCity",
+                  countryLabel: "Çıkış Ülkesi",
+                  cityLabel: "Çıkış Şehri / Limanı",
+                  gridClass: "grid grid-cols-2 gap-2"
+                })}
+                ${renderCountryCitySelectors({
+                  targetPath: "tradeInput",
+                  countryKey: "destinationCountry",
+                  cityKey: "destinationCity",
+                  countryLabel: "Varış Ülkesi",
+                  cityLabel: "Varış Şehri / Limanı",
+                  gridClass: "grid grid-cols-2 gap-2"
+                })}
+              </div>
+              <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                <div><label class="block text-[11px] text-slate-400 mb-1">Miktar (Ton/Adet)</label><input type="number" value="${Number(state.tradeInput.quantityTons)}" oninput="state.tradeInput.quantityTons=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Birim Fiyat ($)</label><input type="number" value="${Number(state.tradeInput.unitPriceUsd)}" oninput="state.tradeInput.unitPriceUsd=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Navlun ($)</label><input type="number" value="${Number(state.tradeInput.freightCost)}" oninput="state.tradeInput.freightCost=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Vergi / Gümrük (%)</label><input type="number" value="${Number(state.tradeInput.taxRatePct)}" oninput="state.tradeInput.taxRatePct=Number(this.value); renderView();" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+                <div><label class="block text-[11px] text-slate-400 mb-1">Ödeme Koşulu</label><input type="text" value="${escAttr(state.tradeInput.paymentTerm)}" oninput="state.tradeInput.paymentTerm=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" /></div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="runTradeTools()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${state.isLoading ? "Hesaplanıyor..." : "🚢 Proforma Hesapla & Gümrük Notu Üret"}</button>
+                <button type="button" onclick="printProformaPdf()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 text-xs font-semibold border border-slate-700">🖨️ Proforma PDF / Yazdır</button>
+              </div>
+            </div>
+
+            <div class="bg-[#0f172a] border border-emerald-500/30 p-6 rounded-2xl space-y-4">
+              <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                <div class="p-3.5 rounded-xl bg-slate-900"><span class="text-slate-400">Mal Bedeli (${calc.qty} × $${calc.unitPrice}):</span><div class="font-bold text-white text-base mt-1">$${calc.goodsSubtotal.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-xl bg-slate-900"><span class="text-slate-400">Navlun:</span><div class="font-bold text-white text-base mt-1">$${calc.freight.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-xl bg-slate-900"><span class="text-slate-400">Vergi (%${calc.taxPct}):</span><div class="font-bold text-amber-300 text-base mt-1">$${calc.taxAmount.toLocaleString()}</div></div>
+                <div class="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30"><span class="text-emerald-300">GENEL TOPLAM:</span><div class="font-bold text-emerald-400 text-lg mt-1">$${calc.grandTotal.toLocaleString()}</div></div>
+              </div>
+              ${out?.commercial_summary ? `<div class="p-3.5 rounded-xl bg-slate-900 text-xs text-slate-200"><strong class="text-emerald-400">Ticari Özet:</strong> ${escAttr(out.commercial_summary)}</div>` : ""}
+              ${out?.customs_and_hs_notes ? `<div class="p-3.5 rounded-xl bg-slate-900 text-xs text-slate-200"><strong class="text-teal-400">Gümrük & Mevzuat Notu:</strong> ${escAttr(out.customs_and_hs_notes)}</div>` : ""}
+            </div>
           `;
         } else if (state.module === "catalogLogistics") {
           view.innerHTML = `
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div class="flex justify-between items-center">
-                  <h3 class="text-sm font-bold text-white">📦 İhracat Ürün Kataloğu (${state.catalogItems.length})</h3>
-                  <button type="button" onclick="openAddCatalogModal()" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">+ Ürün Ekle</button>
-                </div>
-                <div class="space-y-2">
-                  ${state.catalogItems.map((it, idx) => `
-                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">
-                      <div>
-                        <span class="font-mono text-emerald-400 font-bold">${escAttr(it.sku)}</span> • <span class="text-white font-semibold">${escAttr(it.name)}</span>
-                        <div class="text-slate-400 mt-0.5">GTİP: ${escAttr(it.hs)} • Fiyat: ${escAttr(it.unitPrice)} • MOQ: ${escAttr(it.moq)}</div>
-                      </div>
-                      <button type="button" onclick="deleteCatalogItem(${idx})" class="text-rose-400 hover:underline">Sil</button>
-                    </div>
-                  `).join("") || `<div class="text-xs text-slate-400">Katalogda henüz ürün bulunmuyor.</div>`}
-                </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex justify-between items-center">
+                <h3 class="text-sm font-bold text-white">📦 İhracat Ürün Kataloğu (${state.catalogItems.length})</h3>
+                <button type="button" onclick="openAddCatalogModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Ürün Ekle</button>
               </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                    <tr><th class="p-3 text-start">SKU</th><th class="p-3 text-start">Ürün</th><th class="p-3 text-start">GTİP</th><th class="p-3 text-start">Birim Fiyat</th><th class="p-3 text-start">MOQ</th><th class="p-3 text-start">İşlem</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${state.catalogItems.map((it, idx) => `
+                      <tr>
+                        <td class="p-3 font-mono text-xs text-emerald-400">${escAttr(it.sku)}</td>
+                        <td class="p-3 font-semibold text-white">${escAttr(it.name)}</td>
+                        <td class="p-3 text-xs text-slate-300">${escAttr(it.hs)}</td>
+                        <td class="p-3 text-xs text-emerald-300">${escAttr(it.unitPrice)}</td>
+                        <td class="p-3 text-xs text-slate-400">${escAttr(it.moq)}</td>
+                        <td class="p-3"><button type="button" onclick="deleteCatalogItem(${idx})" class="text-xs text-rose-400">Sil</button></td>
+                      </tr>
+                    `).join("") || `<tr><td colspan="6" class="p-5 text-center text-xs text-slate-400">Katalogda ürün yok.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
+            </div>
 
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-                <div class="flex justify-between items-center">
-                  <h3 class="text-sm font-bold text-white">🚢 Sevkiyat Takip Kayıtları (${state.shipments.length})</h3>
-                  <button type="button" onclick="openAddShipmentModal()" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold">+ Sevkiyat Ekle</button>
-                </div>
-                <div class="space-y-2">
-                  ${state.shipments.map(sh => `
-                    <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
-                      <div class="flex justify-between font-bold">
-                        <span class="text-white">${escAttr(sh.ref)} (${escAttr(sh.orderNo)})</span>
-                        <span class="text-emerald-400">${escAttr(sh.status)}</span>
-                      </div>
-                      <div class="text-slate-300">Rota: ${escAttr(sh.route)} • Taşıyıcı: ${escAttr(sh.vessel)} • ETA: ${escAttr(sh.eta)}</div>
-                    </div>
-                  `).join("") || `<div class="text-xs text-slate-400">Kayıtlı sevkiyat bulunmuyor.</div>`}
-                </div>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex justify-between items-center">
+                <h3 class="text-sm font-bold text-white">🚢 Sevkiyat Takibi (${state.shipments.length})</h3>
+                <button type="button" onclick="openAddShipmentModal()" class="px-3.5 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">+ Yeni Sevkiyat</button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                ${state.shipments.map(s => `
+                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1">
+                    <div class="flex justify-between font-bold text-white"><span>${escAttr(s.ref)} (${escAttr(s.orderNo)})</span><span class="text-emerald-400">${escAttr(s.status)}</span></div>
+                    <div class="text-slate-300">Rota: ${escAttr(s.route)} • Taşıyıcı: ${escAttr(s.vessel)}</div>
+                    <div class="text-slate-400">Tahmini Varış: ${escAttr(s.eta || "-")}</div>
+                  </div>
+                `).join("") || `<div class="text-xs text-slate-400">Aktif sevkiyat kaydı yok.</div>`}
               </div>
             </div>
           `;
@@ -4530,114 +4496,111 @@ Return strictly a JSON object with keys:
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex justify-between items-center">
-                <h3 class="text-sm font-bold text-white">📑 İhracat Belgeleri & Onay Kontrolü (${state.exportDocs.length})</h3>
-                <button type="button" onclick="openAddExportDocModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Belge Ekle</button>
+                <h3 class="text-sm font-bold text-white">📑 İhracat Belgeleri & Onay Süreci</h3>
+                <button type="button" onclick="openAddExportDocModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Belge Ekle</button>
               </div>
-              <div class="space-y-2.5">
+              <div class="divide-y divide-slate-800">
                 ${state.exportDocs.map(d => `
-                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap justify-between items-center gap-3 text-xs">
+                  <div class="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div>
-                      <div class="font-bold text-white">${escAttr(d.name)} <span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-teal-300 font-mono">${escAttr(d.version)}</span></div>
-                      <div class="text-slate-400 mt-0.5">Yetkili: ${escAttr(d.checker)} • Güncelleme: ${escAttr(d.updatedAt)}</div>
+                      <div class="font-bold text-white">${escAttr(d.name)} <span class="font-mono text-teal-300">(${escAttr(d.version)})</span></div>
+                      <div class="text-slate-400">Yetkili: ${escAttr(d.checker)} • Güncelleme: ${escAttr(d.updatedAt)}</div>
                     </div>
                     <button type="button" onclick="approveExportDoc('${escAttr(d.id)}')" class="px-3.5 py-1.5 rounded-lg font-semibold ${d.approved ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${d.approved ? "Onaylandı ✓" : "Onayla"}</button>
                   </div>
-                `).join("") || `<div class="text-xs text-slate-400">Henüz ihracat belgesi eklenmedi.</div>`}
+                `).join("") || `<div class="py-6 text-center text-xs text-slate-400">Henüz ihracat belgesi eklenmedi.</div>`}
               </div>
             </div>
           `;
         } else if (state.module === "dashboard") {
-          const openTasks = state.tasks.filter(x => !x.done).length;
+          const pendingTasks = state.tasks.filter(x => !x.done).length;
           view.innerHTML = `
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiCompanies)}</p><p class="text-2xl font-bold text-white mt-1">${state.companies.length}</p></div>
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiPipeline)}</p><p class="text-2xl font-bold text-emerald-400 mt-1">$${totalPipeline.toLocaleString()}</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiAvgScore)}</p><p class="text-2xl font-bold text-teal-400 mt-1">${avgScore}/100</p></div>
-              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiTasks)}</p><p class="text-2xl font-bold text-amber-400 mt-1">${openTasks}</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiAvgScore)}</p><p class="text-2xl font-bold text-teal-400 mt-1">${avgScore} / 100</p></div>
+              <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiTasks)}</p><p class="text-2xl font-bold text-amber-400 mt-1">${pendingTasks}</p></div>
             </div>
-
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-3">
-              <h3 class="text-sm font-bold text-white">Denetim & İşlem Geçmişi (Audit Log)</h3>
-              <div class="space-y-1.5 max-h-72 overflow-y-auto text-xs">
-                ${state.auditLogs.map(a => `
-                  <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap justify-between gap-2">
-                    <span><strong class="text-emerald-400">[${escAttr(a.entity)}]</strong> <span class="text-white">${escAttr(a.detail)}</span></span>
-                    <span class="text-slate-500">${escAttr(a.actor)} • ${escAttr(a.time)}</span>
+              <h3 class="text-sm font-bold text-white">Denetim ve İşlem Geçmişi (Audit Log)</h3>
+              <div class="max-h-72 overflow-y-auto divide-y divide-slate-800 text-xs">
+                ${state.auditLogs.map(log => `
+                  <div class="py-2.5 flex flex-wrap justify-between gap-2">
+                    <div><span class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300 font-mono mr-2">${escAttr(log.actionType)}</span><strong class="text-white">${escAttr(log.actor)}</strong>: <span class="text-slate-300">${escAttr(log.detail)}</span></div>
+                    <span class="text-slate-500">${escAttr(log.time)}</span>
                   </div>
-                `).join("") || `<div class="text-slate-400">Henüz kayıtlı işlem geçmişi yok.</div>`}
+                `).join("") || `<div class="py-4 text-slate-400">Henüz denetim kaydı yok.</div>`}
               </div>
             </div>
           `;
         } else if (state.module === "strategist") {
           const sp = state.strategistPlan;
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               ${renderCountryCitySelectors({
                 targetPath: "strategistInput",
                 countryKey: "country",
                 cityKey: "city",
                 countryLabel: t.searchCountry,
                 cityLabel: t.searchCity,
+                includeAllCity: true,
                 gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
               })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.strategistInput.focusGoal)}" oninput="state.strategistInput.focusGoal=this.value" placeholder="Büyüme / İhracat Hedefi *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <input type="text" value="${escAttr(state.strategistInput.monthlyBudget)}" oninput="state.strategistInput.monthlyBudget=this.value" placeholder="Bütçe / Kaynak Notu (Opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.strategistInput.focusGoal)}" oninput="state.strategistInput.focusGoal=this.value" placeholder="Hedef (ör. Yeni distribütör ağı kurmak) *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.strategistInput.monthlyBudget)}" oninput="state.strategistInput.monthlyBudget=this.value" placeholder="Bütçe / Kaynak notu" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               </div>
-              <button type="button" onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Hazırlanıyor..." : "🧭 Strateji Planı Oluştur"}</button>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${state.isLoading ? "Hazırlanıyor..." : "🧭 Büyüme Stratejisi Üret"}</button>
+                ${sp?.daily_executive_tasks?.length ? `<button type="button" onclick="applyStrategistTasksToWorkflow()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-emerald-300 text-xs font-semibold border border-slate-700">⚡ Görevleri İş Akışına Aktar</button>` : ""}
+              </div>
             </div>
             ${sp ? `
-              <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4 text-xs">
-                <div class="flex justify-between items-center">
-                  <p class="text-sm text-slate-200">${escAttr(sp.executive_diagnosis || "")}</p>
-                  <button type="button" onclick="applyStrategistTasksToWorkflow()" class="px-3.5 py-2 rounded-lg bg-teal-600 text-white font-semibold shrink-0">Görevleri İş Akışına Aktar</button>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  ${(sp.weekly_strategy || []).map(w => `<div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800"><div class="font-bold text-emerald-400">${escAttr(w.day_block)} • ${escAttr(w.channel)}</div><div class="text-slate-200 mt-1">${escAttr(w.action_plan)}</div><div class="text-teal-300 mt-1">KPI: ${escAttr(w.kpi_target)}</div></div>`).join("")}
+              <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
+                <p class="text-sm text-slate-200">${escAttr(sp.executive_diagnosis || "")}</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  ${(sp.new_market_opportunities || []).map(m => `<div class="p-4 rounded-xl bg-slate-900 border border-slate-800 text-xs space-y-1"><div class="font-bold text-white">${escAttr(m.market)} • ${escAttr(m.sector)}</div><div class="text-slate-300">${escAttr(m.why_now)}</div></div>`).join("")}
                 </div>
               </div>
             ` : ""}
           `;
         } else if (state.module === "campaignIntel") {
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
-              <div class="flex flex-wrap justify-between items-center gap-2">
-                <h3 class="text-sm font-bold text-white">Kampanya Performans Kayıtları</h3>
-                <div class="flex gap-2">
-                  <button type="button" onclick="addSampleCampaignMarker()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-xs text-amber-300 border border-slate-700">+ Örnek Kayıt Ekle (Demo Etiketli)</button>
-                  ${state.campaigns.some(c => c.isSample) ? `<button type="button" onclick="removeSampleCampaigns()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-xs text-rose-300">Örnek Kayıtları Temizle</button>` : ""}
-                </div>
-              </div>
-              <div class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="grid grid-cols-1 md:grid-cols-6 gap-2">
                 <input type="text" value="${escAttr(state.newCamp.name)}" oninput="state.newCamp.name=this.value" placeholder="Kampanya Adı *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <input type="text" value="${escAttr(state.newCamp.target)}" oninput="state.newCamp.target=this.value" placeholder="Hedef Segment" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <select onchange="state.newCamp.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"><option>LinkedIn</option><option>Google Ads</option><option>E-posta</option><option>Fuar</option></select>
                 <input type="number" value="${escAttr(state.newCamp.budget)}" oninput="state.newCamp.budget=this.value" placeholder="Bütçe ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <input type="number" value="${escAttr(state.newCamp.revenue)}" oninput="state.newCamp.revenue=this.value" placeholder="Gelir ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <button type="button" onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Kampanya Ekle</button>
+                <input type="number" value="${escAttr(state.newCamp.leads)}" oninput="state.newCamp.leads=this.value" placeholder="Lead" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <button type="button" onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Kayıt Ekle</button>
               </div>
-            </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
-                  <tr><th class="p-4 text-start">Kampanya</th><th class="p-4 text-start">Veri Türü</th><th class="p-4 text-start">Bütçe</th><th class="p-4 text-start">Gelir</th></tr>
-                </thead>
-                <tbody class="divide-y divide-slate-800">
-                  ${state.campaigns.map(c => `
-                    <tr>
-                      <td class="p-4 font-semibold text-white">${escAttr(c.name)}<div class="text-xs text-slate-400">${escAttr(c.channel)} • ${escAttr(c.target)}</div></td>
-                      <td class="p-4 text-xs"><span class="px-2 py-0.5 rounded font-bold ${c.isSample ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}">${c.isSample ? "ÖRNEK / DEMO VERİ" : "GERÇEK KAYIT"}</span></td>
-                      <td class="p-4 text-xs text-slate-300">$${Number(c.budget || 0).toLocaleString()}</td>
-                      <td class="p-4 text-xs font-bold text-emerald-400">$${Number(c.revenue || 0).toLocaleString()}</td>
-                    </tr>
-                  `).join("") || `<tr><td colspan="4" class="p-6 text-center text-xs text-slate-400">Henüz kampanya kaydı yok.</td></tr>`}
-                </tbody>
-              </table>
+              <div class="flex gap-2 text-xs">
+                <button type="button" onclick="addSampleCampaignMarker()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">+ Örnek Veri Ekle (Etiketli)</button>
+                ${state.campaigns.some(c => c.isSample) ? `<button type="button" onclick="removeSampleCampaigns()" class="px-3 py-1.5 rounded-lg bg-rose-500/15 text-rose-300">Örnek Verileri Kaldır</button>` : ""}
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800">
+                    <tr><th class="p-3 text-start">Kampanya</th><th class="p-3 text-start">Kanal</th><th class="p-3 text-start">Bütçe</th><th class="p-3 text-start">Lead</th><th class="p-3 text-start">Veri Türü</th></tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${state.campaigns.map(c => `
+                      <tr>
+                        <td class="p-3 font-semibold text-white">${escAttr(c.name)}</td>
+                        <td class="p-3 text-xs text-teal-300">${escAttr(c.channel)}</td>
+                        <td class="p-3 text-xs text-slate-300">$${Number(c.budget).toLocaleString()}</td>
+                        <td class="p-3 text-xs font-bold text-white">${Number(c.leads)}</td>
+                        <td class="p-3 text-xs">${c.isSample ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">ÖRNEK VERİ</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">GERÇEK KAYIT</span>`}</td>
+                      </tr>
+                    `).join("") || `<tr><td colspan="5" class="p-6 text-center text-xs text-slate-400">Henüz kampanya kaydı yok.</td></tr>`}
+                  </tbody>
+                </table>
+              </div>
             </div>
           `;
         } else if (state.module === "seoSocial") {
-          const platforms = ["LinkedIn", "Instagram", "Facebook", "X", "YouTube", "WhatsApp"];
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 p-6 rounded-2xl space-y-4">
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               ${renderCountryCitySelectors({
                 targetPath: "seoInput",
                 countryKey: "country",
@@ -4647,106 +4610,92 @@ Return strictly a JSON object with keys:
                 includeAllCity: true,
                 gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
               })}
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.seoInput.topic)}" oninput="state.seoInput.topic=this.value" placeholder="SEO Anahtar Kelime Konusu *" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <select onchange="state.socialInput.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
-                  ${platforms.map(p => `<option value="${escAttr(p)}" ${state.socialInput.channel === p ? "selected" : ""}>${escAttr(p)}</option>`).join("")}
-                </select>
-                <input type="text" value="${escAttr(state.socialInput.theme)}" oninput="state.socialInput.theme=this.value" placeholder="Sosyal Medya İçerik Teması" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                <input type="text" value="${escAttr(state.seoInput.topic)}" oninput="state.seoInput.topic=this.value" placeholder="SEO / İçerik Konusu *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <select onchange="state.socialInput.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"><option>LinkedIn</option><option>X / Twitter</option><option>Instagram</option></select>
+                <button type="button" onclick="runSeoSocial()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${state.isLoading ? "Üretiliyor..." : "📱 SEO & İçerik Üret"}</button>
               </div>
-              <button type="button" onclick="runSeoSocial()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Üretiliyor..." : "📱 SEO & Sosyal İçerik Üret"}</button>
             </div>
-            ${state.socialPosts.length ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                ${state.socialPosts.map(p => `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2.5 text-xs">
-                    <div class="flex justify-between items-center">
-                      <span class="font-bold text-emerald-400">${escAttr(p.platform)} • ${escAttr(p.location || "")}</span>
-                      <button type="button" onclick="cycleSocialStatus('${escAttr(p.id)}')" class="px-2.5 py-0.5 rounded bg-slate-800 text-teal-300 font-semibold">${escAttr(p.status)}</button>
-                    </div>
-                    <div class="font-bold text-white text-sm">${escAttr(p.title)}</div>
-                    <p class="text-slate-300 whitespace-pre-wrap">${escAttr(p.copy)}</p>
-                    <button type="button" onclick="copyText(state.socialPosts.find(x=>x.id==='${escAttr(p.id)}').copy)" class="text-emerald-400 hover:underline">Metni Kopyala</button>
-                  </div>
-                `).join("")}
+            ${state.seoReport ? `
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+                ${(state.seoReport.keywords || []).map(k => `<div class="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 text-xs"><div class="font-bold text-white">${escAttr(k.keyword)}</div><div class="text-emerald-400 mt-1">${escAttr(k.intent)}</div></div>`).join("")}
               </div>
             ` : ""}
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.socialPosts.map(p => `
+                <div class="p-4 rounded-2xl bg-[#0f172a] border border-slate-800 space-y-2">
+                  <div class="flex justify-between text-xs"><span class="font-bold text-sky-400">${escAttr(p.platform)} • ${escAttr(p.location || "")}</span><button type="button" onclick="cycleSocialStatus('${escAttr(p.id)}')" class="px-2 py-0.5 rounded bg-slate-800 text-emerald-300">${escAttr(p.status)}</button></div>
+                  <div class="font-bold text-white text-sm">${escAttr(p.title)}</div>
+                  <p class="text-xs text-slate-300 whitespace-pre-wrap">${escAttr(p.copy)}</p>
+                </div>
+              `).join("")}
+            </div>
           `;
         } else if (state.module === "retention") {
           const items = computeLiveRetentionItems();
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-              <p class="text-xs text-slate-300">Her şirketin CRM'deki gerçek <strong>son temas günü (last_contact_days)</strong> değerine göre risk seviyesi dinamik hesaplanır. Gün değerini güncellediğinizde risk durumu anında değişir.</p>
-              ${items.length ? `
-                <div class="space-y-3">
-                  ${items.map(it => {
-                    const badgeCls = it.riskLevel === "Yüksek Risk"
-                      ? "bg-rose-500/20 text-rose-300"
-                      : it.riskLevel === "Orta Risk"
-                        ? "bg-amber-500/20 text-amber-300"
-                        : "bg-emerald-500/20 text-emerald-300";
-                    return `
-                      <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-wrap justify-between items-center gap-3 text-xs">
-                        <div class="space-y-1 max-w-xl">
-                          <div class="flex items-center gap-2">
-                            <span class="font-bold text-white text-sm">${escAttr(it.company.name)}</span>
-                            <span class="px-2 py-0.5 rounded font-bold ${badgeCls}">${escAttr(it.riskLevel)}</span>
-                          </div>
-                          <div class="text-slate-300">${escAttr(it.recommendation)}</div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                          <label class="text-slate-400">Son Temas (Gün):</label>
-                          <input type="number" min="0" value="${it.days}" onchange="updateCompanyContactDays('${escAttr(it.company.id)}', this.value)" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-bold" />
-                        </div>
-                      </div>
-                    `;
-                  }).join("")}
-                </div>
-              ` : `<div class="text-xs text-slate-400">CRM'de kayıtlı müşteri olmadığı için analiz edilecek hesap bulunmuyor.</div>`}
+              <div class="text-xs text-slate-400">Tüm hesaplamalar CRM'deki şirketlerin gerçek <strong>son temas gününe (last_contact_days)</strong> göre anlık güncellenir.</div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${items.map(it => `
+                  <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-center">
+                      <span class="font-bold text-white text-sm">${escAttr(it.company.name)}</span>
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${it.riskLevel === "Yüksek Risk" ? "bg-rose-500/20 text-rose-300" : it.riskLevel === "Orta Risk" ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}">${escAttr(it.riskLevel)}</span>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                      <span>Son temas:</span>
+                      <input type="number" min="0" value="${it.days}" onchange="updateCompanyContactDays('${escAttr(it.company.id)}', this.value)" class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" />
+                      <span>gün önce</span>
+                    </div>
+                    <p class="text-xs text-slate-300">${escAttr(it.recommendation)}</p>
+                  </div>
+                `).join("") || `<div class="text-xs text-slate-400">CRM'de kayıtlı müşteri bulunmadığı için risk hesaplanacak kayıt yok.</div>`}
+              </div>
             </div>
           `;
         } else if (state.module === "workflows") {
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex justify-between items-center">
-                <h3 class="text-sm font-bold text-white">Görev Listesi (${state.tasks.length})</h3>
+                <h3 class="text-sm font-bold text-white">⚡ Görevler (${state.tasks.length})</h3>
                 <button type="button" onclick="openAddTaskModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${escAttr(t.addTaskBtn)}</button>
               </div>
-              <div class="space-y-2">
+              <div class="divide-y divide-slate-800">
                 ${state.tasks.map(tk => `
-                  <div onclick="toggleTask('${escAttr(tk.id)}')" class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center cursor-pointer text-xs">
-                    <div class="flex items-center gap-3">
-                      <input type="checkbox" ${tk.done ? "checked" : ""} class="w-4 h-4 accent-emerald-500" />
+                  <div class="py-3 flex items-center justify-between gap-3">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                      <input type="checkbox" ${tk.done ? "checked" : ""} onchange="toggleTask('${escAttr(tk.id)}')" class="w-4 h-4 accent-emerald-500" />
                       <div>
-                        <div class="font-semibold ${tk.done ? "line-through text-slate-500" : "text-white"}">${escAttr(tk.title)}</div>
-                        <div class="text-slate-400">Sorumlu: ${escAttr(tk.owner)} • Öncelik: ${escAttr(tk.priority)} • Son Tarih: ${escAttr(tk.due)}</div>
+                        <span class="text-sm ${tk.done ? "line-through text-slate-500" : "text-white font-medium"}">${escAttr(tk.title)}</span>
+                        <div class="text-[11px] text-slate-400">Sorumlu: ${escAttr(tk.owner || "-")} • Son Tarih: ${escAttr(tk.due || "-")}</div>
                       </div>
-                    </div>
-                    <span class="px-2.5 py-0.5 rounded ${tk.done ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"}">${tk.done ? "Tamamlandı" : "Açık"}</span>
+                    </label>
+                    <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">${escAttr(tk.priority)}</span>
                   </div>
-                `).join("") || `<div class="text-xs text-slate-400">Henüz görev eklenmedi.</div>`}
+                `).join("") || `<div class="py-6 text-center text-xs text-slate-400">Henüz görev eklenmedi.</div>`}
               </div>
             </div>
           `;
         } else if (state.module === "integrations") {
-          const items = [
-            { key: "googleWorkspace", title: "Google Workspace & Gmail", desc: "Kurumsal e-posta ve takvim senkronizasyonu" },
-            { key: "microsoft365", title: "Microsoft 365 & Outlook", desc: "Exchange ve kurumsal posta akışı" },
-            { key: "whatsappBusiness", title: "WhatsApp Business", desc: "Hızlı teklif ve numune mesaj şablonları" },
-            { key: "webForms", title: "Web Talep / RFQ Formları", desc: "Gelen talepleri doğrudan CRM'e aktarır" },
-            { key: "erpBridge", title: "ERP / Muhasebe Köprüsü", desc: "Proforma ve sipariş verisi aktarımı" }
+          const channels = [
+            { key: "googleWorkspace", title: "Google Workspace (Gmail / Takvim)", desc: "E-posta taslaklarını doğrudan çalışma alanınızla hizalayın." },
+            { key: "microsoft365", title: "Microsoft 365 / Outlook", desc: "Kurumsal e-posta ve toplantı akışı." },
+            { key: "whatsappBusiness", title: "WhatsApp Business", desc: "Üretilen WhatsApp mesajlarını tek tıkla kopyalayıp gönderin." },
+            { key: "webForms", title: "Web Form / CSV İçe Aktarım", desc: "Web sitesi taleplerini ve CSV listelerini CRM'e alın." },
+            { key: "erpBridge", title: "ERP / Muhasebe Dışa Aktarım", desc: "Teklif ve proforma verilerini dışa aktarın." }
           ];
           view.innerHTML = `
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              ${items.map(it => {
-                const active = !!state.integrationsConfig[it.key];
+              ${channels.map(ch => {
+                const active = Boolean(state.integrationsConfig[ch.key]);
                 return `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex justify-between items-center gap-3">
+                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-3">
                     <div>
-                      <div class="font-bold text-white text-sm">${escAttr(it.title)}</div>
-                      <div class="text-xs text-slate-400 mt-0.5">${escAttr(it.desc)}</div>
+                      <div class="font-bold text-white text-sm">${escAttr(ch.title)}</div>
+                      <div class="text-xs text-slate-400 mt-1">${escAttr(ch.desc)}</div>
                     </div>
-                    <button type="button" onclick="toggleIntegrationKey('${it.key}')" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold ${active ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300"}">${active ? "Aktif ✓" : "Etkinleştir"}</button>
+                    <button type="button" onclick="toggleIntegrationKey('${ch.key}')" class="px-3.5 py-2 rounded-xl text-xs font-bold ${active ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300"}">${active ? "Aktif" : "Pasif"}</button>
                   </div>
                 `;
               }).join("")}
@@ -4756,41 +4705,50 @@ Return strictly a JSON object with keys:
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex justify-between items-center">
-                <h3 class="text-sm font-bold text-white">Çalışma Alanı Ekibi (${state.teamMembers.length})</h3>
+                <h3 class="text-sm font-bold text-white">👥 Ekip Üyeleri (${state.teamMembers.length})</h3>
                 <button type="button" onclick="openInviteMemberModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${escAttr(t.inviteMemberBtn)}</button>
               </div>
-              <div class="space-y-2">
+              <div class="divide-y divide-slate-800">
                 ${state.teamMembers.map(m => `
-                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex justify-between items-center text-xs">
-                    <div><div class="font-bold text-white">${escAttr(m.name)}</div><div class="text-slate-400">${escAttr(m.email || "-")}</div></div>
-                    <span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 font-semibold">${escAttr(m.role)}</span>
+                  <div class="py-3 flex justify-between items-center text-sm">
+                    <div><div class="font-bold text-white">${escAttr(m.name)}</div><div class="text-xs text-slate-400">${escAttr(m.email || "-")}</div></div>
+                    <div class="flex gap-2 items-center"><span class="px-2.5 py-1 rounded bg-slate-800 text-xs text-teal-300">${escAttr(m.role)}</span><span class="px-2.5 py-1 rounded bg-emerald-500/15 text-xs text-emerald-300">${escAttr(m.status)}</span></div>
                   </div>
-                `).join("") || `<div class="text-xs text-slate-400">Henüz ekip üyesi eklenmedi.</div>`}
+                `).join("") || `<div class="py-6 text-center text-xs text-slate-400">Henüz ekip üyesi eklenmedi.</div>`}
               </div>
             </div>
           `;
         } else if (state.module === "onboarding") {
           const steps = [
-            { key: "step1_leads", label: "1. AI Lead Finder ile ilk hedef pazar taramasını yapın" },
-            { key: "step2_crm", label: "2. Uygun firmaları Kurumsal CRM'e kaydedin" },
-            { key: "step3_offer", label: "3. Müşteri için ilk teklifi veya proformayı hazırlayın" },
-            { key: "step4_docs", label: "4. İhracat belgelerini ekleyip yetkili onayı verin" },
-            { key: "step5_integrations", label: "5. İletişim kanalı entegrasyonlarını yapılandırın" }
+            { key: "step1_leads", title: "1. Growth & Intelligence: İlk pazar aramasını çalıştırın", mod: "leadFinder" },
+            { key: "step2_crm", title: "2. Sales & CRM: En az 1 gerçek şirketi CRM'e kaydedin", mod: "crm" },
+            { key: "step3_offer", title: "3. Export Operations: İlk müşteri teklifini veya proformasını oluşturun", mod: "offers" },
+            { key: "step4_docs", title: "4. Export Docs: İhracat belge kontrol listesini onaylayın", mod: "tradeDocs" },
+            { key: "step5_integrations", title: "5. Business Intelligence & Ops: İletişim kanallarını yapılandırın", mod: "integrations" }
           ];
+          const doneCount = steps.filter(s => state.onboardingChecks[s.key]).length;
           view.innerHTML = `
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-3">
-              <h3 class="text-sm font-bold text-white">Kurulum & Kullanım Kontrol Listesi</h3>
-              ${steps.map(s => `
-                <div onclick="state.onboardingChecks['${s.key}']=!state.onboardingChecks['${s.key}']; persistTenantData(); renderView();" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center gap-3 cursor-pointer text-xs">
-                  <input type="checkbox" ${state.onboardingChecks[s.key] ? "checked" : ""} class="w-4 h-4 accent-emerald-500" />
-                  <span class="${state.onboardingChecks[s.key] ? "line-through text-slate-500" : "text-white font-medium"}">${escAttr(s.label)}</span>
-                </div>
-              `).join("")}
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex justify-between items-center">
+                <h3 class="text-base font-bold text-white">Kurulum & Kullanım Rehberi (${doneCount} / ${steps.length})</h3>
+                <div class="w-40 h-2 bg-slate-800 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Math.round((doneCount / steps.length) * 100)}%"></div></div>
+              </div>
+              <div class="space-y-2.5">
+                ${steps.map(st => `
+                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3">
+                    <label class="flex items-center gap-3 text-xs text-white cursor-pointer">
+                      <input type="checkbox" ${state.onboardingChecks[st.key] ? "checked" : ""} onchange="state.onboardingChecks['${st.key}']=this.checked; persistTenantData(); renderView();" class="w-4 h-4 accent-emerald-500" />
+                      <span>${escAttr(st.title)}</span>
+                    </label>
+                    <button type="button" onclick="selectModule('${st.mod}')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-emerald-300">Modüle Git →</button>
+                  </div>
+                `).join("")}
+              </div>
             </div>
           `;
         }
       } catch (err) {
-        view.innerHTML = `<div class="bg-rose-500/10 border border-rose-500/40 rounded-2xl p-6 text-xs text-rose-200">Ekran oluşturulurken hata oluştu: ${escAttr(err?.message || "Bilinmeyen hata")}</div>`;
+        view.innerHTML = `<div class="bg-rose-500/10 border border-rose-500/30 text-rose-300 p-5 rounded-2xl text-xs">Görünüm yüklenirken hata oluştu: ${escAttr(err?.message)}</div>`;
       }
     }
 
@@ -4799,19 +4757,19 @@ Return strictly a JSON object with keys:
       document.getElementById("inputSupabaseUrl").value = state.supabaseUrl;
       document.getElementById("inputSupabaseKey").value = state.supabaseKey;
       document.getElementById("inputGeminiKey").value = state.geminiKey;
-      const m = document.getElementById("settingsModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
+      document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.add("flex");
     }
+
     function closeSettings() {
-      const m = document.getElementById("settingsModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
+      document.getElementById("settingsModal").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("flex");
     }
+
     function saveSettings() {
       if (state.session?.role !== "admin") return;
-      state.supabaseUrl = safeStr(document.getElementById("inputSupabaseUrl").value).trim() || DEFAULT_SUPABASE_URL;
-      state.supabaseKey = safeStr(document.getElementById("inputSupabaseKey").value).trim() || DEFAULT_SUPABASE_KEY;
+      state.supabaseUrl = safeStr(document.getElementById("inputSupabaseUrl").value).trim();
+      state.supabaseKey = safeStr(document.getElementById("inputSupabaseKey").value).trim();
       state.geminiKey = safeStr(document.getElementById("inputGeminiKey").value).trim();
       localStorage.setItem("altuntas_sb_url", state.supabaseUrl);
       localStorage.setItem("altuntas_sb_key", state.supabaseKey);
@@ -4820,15 +4778,12 @@ Return strictly a JSON object with keys:
       initSupabase();
       updateAiStatusBadge();
       closeSettings();
+      renderView();
       showToast("✓ Altyapı anahtarları kaydedildi.");
     }
 
-    // Boot
     initSupabase();
-    if (state.session) {
-      state.activeWorkspaceId = state.session.role === "admin" ? "admin" : state.session.tenantId;
-      hydrateTenantData();
-    }
+    if (state.session) hydrateTenantData();
     setLanguage(state.lang);
     applySessionShell();
   </script>

@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AltuntasAI OS" />
-  <title>AltuntasAI Growth OS v8.1 | Enterprise B2B SaaS</title>
+  <title>AltuntasAI Growth OS v8.2 | Enterprise B2B SaaS</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
@@ -72,7 +72,7 @@
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-slate-950 text-lg shadow-lg shadow-emerald-500/20">A</div>
           <div>
             <h1 class="font-bold text-base tracking-tight text-white">AltuntasAI</h1>
-            <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v8.1 SaaS</p>
+            <p class="text-xs text-emerald-400 font-medium" data-i18n="brandSub">Growth OS v8.2 SaaS</p>
           </div>
         </div>
         <button type="button" id="sidebarSettingsBtn" onclick="openSettings()" class="hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="System Infrastructure">⚙️</button>
@@ -155,17 +155,14 @@
 
   <!-- ADD CRM COMPANY MODAL -->
   <div id="addCompanyModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+    <div id="addCompanyModalCard" class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <h3 class="text-base font-bold text-white">Yeni Kurumsal Müşteri Ekle</h3>
         <button type="button" onclick="closeAddCompany()" class="text-slate-400 hover:text-white">✕</button>
       </div>
       <div class="space-y-3">
         <input id="newCompName" type="text" placeholder="Şirket Adı *" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-        <div class="grid grid-cols-2 gap-2">
-          <input id="newCompCountry" type="text" placeholder="Ülke (örn. Suudi Arabistan)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-          <input id="newCompCity" type="text" placeholder="Şehir (örn. Riyad)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
-        </div>
+        <div id="newCompGeoSelectors"></div>
         <input id="newCompSector" type="text" placeholder="Sektör (örn. Gıda İthalatı)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
         <input id="newCompWeb" type="text" placeholder="Web Sitesi (örn. example.sa)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
         <div class="grid grid-cols-2 gap-2">
@@ -177,6 +174,35 @@
       <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
         <button type="button" onclick="closeAddCompany()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">İptal</button>
         <button type="button" onclick="submitNewCompany()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Kaydet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD NEW TENANT MODAL (COUNTRY + CITY SELECTOR MODEL) -->
+  <div id="addTenantModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div id="addTenantModalCard" class="bg-[#0f172a] border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h3 class="text-base font-bold text-white">Yeni Kurumsal Müşteri & Lisans Oluştur</h3>
+        <button type="button" onclick="closeAddTenantModal()" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Müşteri Şirket Adı *</label>
+          <input id="newTenantCompany" type="text" placeholder="Örn: Gulf Horizon Trading" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+        </div>
+        <div id="newTenantGeoSelectors"></div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Lisans Paketi</label>
+          <select id="newTenantPlan" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+            <option value="Enterprise" selected>Enterprise ($490/ay)</option>
+            <option value="Pro">Pro ($190/ay)</option>
+            <option value="Starter">Starter ($79/ay)</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-3 border-t border-slate-800">
+        <button type="button" onclick="closeAddTenantModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">İptal</button>
+        <button type="button" onclick="submitNewTenantClient()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Lisans Üret ve Kaydet</button>
       </div>
     </div>
   </div>
@@ -285,7 +311,7 @@
     };
 
     const BASE_UI_TR = {
-      brandSub: "Growth OS v8.1 SaaS",
+      brandSub: "Growth OS v8.2 SaaS",
       activeWorkspace: "Aktif Kurumsal Hesap",
       gateTitle: "Kurumsal Çalışma Alanı Girişi",
       gateDesc: "Size tanımlanan kurumsal erişim / lisans kodunu girerek panelinize bağlanın.",
@@ -419,7 +445,7 @@
 
     const BASE_UI_AR = {
       ...BASE_UI_TR,
-      brandSub: "نظام النمو الذكي v8.1 SaaS",
+      brandSub: "نظام النمو الذكي v8.2 SaaS",
       activeWorkspace: "حساب الشركة النشط",
       gateTitle: "تسجيل الدخول إلى مساحة العمل",
       gateDesc: "أدخل رمز الترخيص المؤسسي المخصص لك للوصول إلى لوحة التحكم.",
@@ -550,6 +576,7 @@
         company: safeStr(row.company_name || row.company || "Kurumsal Müşteri"),
         licenseCode: safeStr(row.license_code || row.licenseCode || "").trim().toUpperCase(),
         country: safeStr(row.country || "Suudi Arabistan"),
+        city: safeStr(row.city || "Riyad"),
         plan: safeStr(row.plan || "Enterprise"),
         seats: safeStr(row.plan) === "Enterprise" ? 15 : 5,
         mrr: Number(row.mrr ?? 490),
@@ -600,27 +627,35 @@
       tasks: [],
       teamMembers: [],
       strategistInput: {
+        country: "Suudi Arabistan",
+        city: "Riyad",
         focusGoal: "Suudi Arabistan (Riyad, Cidde, Dammam) ve Körfez pazarlarında yüksek hacimli kurumsal distribütör ve ithalatçı kazanımı",
         monthlyBudget: "0 USD (Doğrudan B2B Outreach & ABM)"
       },
       strategistPlan: null,
-      competitorInput: { market: "Suudi Arabistan & Körfez (GCC)", sector: "Gıda, FMCG & Endüstriyel Tedarik", knownCompetitors: "" },
+      competitorInput: { country: "Suudi Arabistan", city: "Riyad", market: "Suudi Arabistan & Körfez (GCC)", sector: "Gıda, FMCG & Endüstriyel Tedarik", knownCompetitors: "" },
       competitorReport: null,
-      abmInput: { targetCountry: "Suudi Arabistan", targetSector: "Gıda & Süpermarket Tedarik Zinciri", accountCount: 15 },
+      abmInput: { targetCountry: "Suudi Arabistan", targetCity: "Riyad", targetSector: "Gıda & Süpermarket Tedarik Zinciri", accountCount: 15 },
       abmAccounts: [],
-      seoInput: { topic: "B2B wholesale supplier Saudi Arabia GCC", market: "Suudi Arabistan & BAE" },
+      seoInput: { country: "Suudi Arabistan", city: "Riyad", topic: "B2B wholesale supplier Saudi Arabia GCC", market: "Suudi Arabistan & BAE" },
       seoReport: null,
       socialInput: { channel: "LinkedIn", theme: "Körfez pazarına yönelik güvenilir tedarik zinciri ve doğrudan üretici gücü" },
       socialPosts: [],
       campaigns: [],
-      newCamp: { name: "", channel: "LinkedIn + WhatsApp", target: "", budget: 0, leads: 5, revenue: 20000 },
+      newCamp: { name: "", channel: "LinkedIn + WhatsApp", country: "Suudi Arabistan", city: "Riyad", target: "", budget: 0, leads: 5, revenue: 20000 },
+      newCompanyGeo: { country: "Suudi Arabistan", city: "Riyad" },
+      newTenantGeo: { country: "Suudi Arabistan", city: "Riyad" },
       journeyInput: { funnelStageFocus: "Teklif Gönderildi -> Numune / RFQ geçişindeki kayıplar" },
       journeyReport: null,
       retentionReport: null,
       tradeInput: {
         productName: "Kuruyemiş / Bakliyat & Gıda İhracatı",
+        originCountry: "Türkiye",
+        originCity: "Mersin",
+        destinationCountry: "Suudi Arabistan",
+        destinationCity: "Cidde",
         origin: "Türkiye (Mersin Limanı)",
-        destination: "Suudi Arabistan (Cidde / Dammam Limanı)",
+        destination: "Suudi Arabistan (Cidde Limanı)",
         incoterms: "CIF Jeddah",
         paymentTerm: "30% Peşin + 70% B/L Karşılığı",
         quantityAndPrice: "1 Konteyner (20 Ton) - Birim Fiyat $2,450/ton",
@@ -640,19 +675,115 @@
 
     let sbClient = null;
 
-    function getCountryCities(countryName) {
-      const list = WORLD_COUNTRIES_CITIES[countryName];
-      if (Array.isArray(list) && list.length) return list;
-      return ["Merkez / Başkent", "Ana Ticaret Bölgesi", "Tüm Şehirler"];
+    /* =========================================================================
+       GLOBAL COUNTRY & CITY SELECTOR MODEL (ALL MODULES)
+       ========================================================================= */
+    function getCountryCities(countryName, includeAllOption = false) {
+      const base = WORLD_COUNTRIES_CITIES[countryName];
+      const list = Array.isArray(base) && base.length
+        ? [...base]
+        : ["Merkez / Başkent", "Ana Ticaret Bölgesi"];
+      if (includeAllOption && !list.includes("Tüm Şehirler")) {
+        list.unshift("Tüm Şehirler");
+      }
+      return list;
     }
 
-    function onCountrySelectChange(newCountry) {
-      state.searchInput.country = newCountry;
-      const cities = getCountryCities(newCountry);
-      if (!cities.includes(state.searchInput.city)) {
-        state.searchInput.city = cities[0] || "";
+    function normalizeCountryCity(targetObj, countryKey = "country", cityKey = "city", includeAllOption = false) {
+      const countryNames = Object.keys(WORLD_COUNTRIES_CITIES);
+      if (!targetObj[countryKey] || !WORLD_COUNTRIES_CITIES[targetObj[countryKey]]) {
+        targetObj[countryKey] = countryNames[0];
+      }
+      const cities = getCountryCities(targetObj[countryKey], includeAllOption);
+      if (!targetObj[cityKey] || !cities.includes(targetObj[cityKey])) {
+        targetObj[cityKey] = cities[0];
+      }
+      return { countryNames, cities };
+    }
+
+    function renderCountryCitySelectors(options) {
+      const {
+        targetPath,
+        countryKey = "country",
+        cityKey = "city",
+        countryLabel = "Ülke Seçin",
+        cityLabel = "Şehir Seçin",
+        includeAllCity = false,
+        gridClass = "grid grid-cols-1 md:grid-cols-2 gap-3",
+        onChangeExtra = ""
+      } = options;
+
+      const obj = targetPath.split(".").reduce((acc, k) => (acc ? acc[k] : null), state);
+      if (!obj) return "";
+
+      const { countryNames, cities } = normalizeCountryCity(obj, countryKey, cityKey, includeAllCity);
+      const extraJs = onChangeExtra ? `; ${onChangeExtra}` : "";
+
+      return `
+        <div class="${gridClass}">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">${escAttr(countryLabel)}</label>
+            <select onchange="onGlobalCountryChange('${escAttr(targetPath)}', '${escAttr(countryKey)}', '${escAttr(cityKey)}', this.value, ${includeAllCity ? "true" : "false"})${escAttr(extraJs)}" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white">
+              ${countryNames.map(cName => `<option value="${escAttr(cName)}" ${obj[countryKey] === cName ? "selected" : ""}>${escAttr(cName)}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">${escAttr(cityLabel)}</label>
+            <select onchange="onGlobalCityChange('${escAttr(targetPath)}', '${escAttr(cityKey)}', this.value)${escAttr(extraJs)}" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white">
+              ${cities.map(ct => `<option value="${escAttr(ct)}" ${obj[cityKey] === ct ? "selected" : ""}>${escAttr(ct)}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    function onGlobalCountryChange(targetPath, countryKey, cityKey, newCountry, includeAllCity = false) {
+      const obj = targetPath.split(".").reduce((acc, k) => (acc ? acc[k] : null), state);
+      if (!obj) return;
+      obj[countryKey] = newCountry;
+      const cities = getCountryCities(newCountry, includeAllCity);
+      obj[cityKey] = cities[0] || "";
+
+      if (targetPath === "newCompanyGeo") {
+        mountModalGeoSelectors();
+        return;
+      }
+      if (targetPath === "newTenantGeo") {
+        mountModalGeoSelectors();
+        return;
       }
       renderView();
+    }
+
+    function onGlobalCityChange(targetPath, cityKey, newCity) {
+      const obj = targetPath.split(".").reduce((acc, k) => (acc ? acc[k] : null), state);
+      if (!obj) return;
+      obj[cityKey] = newCity;
+    }
+
+    function mountModalGeoSelectors() {
+      const compBox = document.getElementById("newCompGeoSelectors");
+      if (compBox) {
+        compBox.innerHTML = renderCountryCitySelectors({
+          targetPath: "newCompanyGeo",
+          countryKey: "country",
+          cityKey: "city",
+          countryLabel: "Ülke",
+          cityLabel: "Şehir",
+          gridClass: "grid grid-cols-2 gap-2"
+        });
+      }
+      const tnBox = document.getElementById("newTenantGeoSelectors");
+      if (tnBox) {
+        tnBox.innerHTML = renderCountryCitySelectors({
+          targetPath: "newTenantGeo",
+          countryKey: "country",
+          cityKey: "city",
+          countryLabel: "Müşteri Ülke",
+          cityLabel: "Müşteri Şehir",
+          gridClass: "grid grid-cols-2 gap-2"
+        });
+      }
     }
 
     function getActiveTenant() {
@@ -695,7 +826,7 @@
           { id: "sp1", platform: "LinkedIn", date: "2026-12-10", title: "B2B Tedarik Zincirinde Doğrudan İş Ortaklığı", copy: "Doğrudan tedarik modeliyle kurumsal alıcılara hız ve marj kazandırıyoruz.", status: "Onaylandı ✓", engagement: "5.4% Tahmini" }
         ];
         state.campaigns = [
-          { id: "cmp1", name: "Riyad & GCC B2B Outreach", channel: "LinkedIn + WhatsApp + Email", target: "Suudi Arabistan & GCC", budget: 0, leads: 22, revenue: 85000, status: "Aktif", copy: "Doğrudan tedarik ve numune planı." }
+          { id: "cmp1", name: "Riyad & GCC B2B Outreach", channel: "LinkedIn + WhatsApp + Email", country: "Suudi Arabistan", city: "Riyad", target: "Suudi Arabistan - Riyad", budget: 0, leads: 22, revenue: 85000, status: "Aktif", copy: "Doğrudan tedarik ve numune planı." }
         ];
       } else {
         const tn = getActiveTenant();
@@ -1070,11 +1201,27 @@
       }
     }
 
-    async function addTenantClient() {
-      const company = prompt("Yeni Kurumsal Müşteri Şirket Adı:");
+    function openAddTenantModal() {
+      const elCompany = document.getElementById("newTenantCompany");
+      if (elCompany) elCompany.value = "";
+      mountModalGeoSelectors();
+      const modal = document.getElementById("addTenantModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeAddTenantModal() {
+      const modal = document.getElementById("addTenantModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function submitNewTenantClient() {
+      const company = safeStr(document.getElementById("newTenantCompany")?.value).trim();
       if (!company) return;
-      const country = prompt("Ülke / Bölge:", "Suudi Arabistan") || "Suudi Arabistan";
-      const plan = prompt("Lisans Paketi (Starter / Pro / Enterprise):", "Enterprise") || "Enterprise";
+      const country = safeStr(state.newTenantGeo.country || "Suudi Arabistan");
+      const city = safeStr(state.newTenantGeo.city || "Riyad");
+      const plan = safeStr(document.getElementById("newTenantPlan")?.value || "Enterprise");
       const prefix = company.replace(/[^a-zA-Z0-9]/g, "").slice(0, 6).toUpperCase() || "CLIENT";
       const customCode = `${prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
       const mrr = plan === "Enterprise" ? 490 : plan === "Pro" ? 190 : 79;
@@ -1084,6 +1231,7 @@
         company,
         licenseCode: customCode,
         country,
+        city,
         plan,
         seats: plan === "Enterprise" ? 15 : 5,
         mrr,
@@ -1098,6 +1246,7 @@
             license_code: customCode,
             company_name: company,
             country,
+            city,
             plan,
             mrr,
             status: "Aktif",
@@ -1112,6 +1261,7 @@
 
       state.tenants.unshift(newTenant);
       persistTenants();
+      closeAddTenantModal();
       applySessionShell();
       showToast(`Yeni müşteri eklendi! Lisans Kodu: ${customCode}`);
     }
@@ -1130,21 +1280,22 @@
 
     function buildFallbackStrategist() {
       const tenantName = getActiveTenant()?.company || "Enterprise Partner";
+      const locLabel = `${state.strategistInput.city || "Riyad"}, ${state.strategistInput.country || "Suudi Arabistan"}`;
       return {
-        executive_diagnosis: `${tenantName} için doğrudan tedarikçi konumlandırması, hedef odaklı B2B e-posta ve WhatsApp erişimi ile düşük maliyetle hızlı distribütör dönüşümü sağlar.`,
+        executive_diagnosis: `${tenantName} için ${locLabel} odağında doğrudan tedarikçi konumlandırması, hedef odaklı B2B e-posta ve WhatsApp erişimi ile düşük maliyetle hızlı distribütör dönüşümü sağlar.`,
         new_market_opportunities: [
-          { market: "Suudi Arabistan (Riyad & Cidde)", sector: "Gıda, FMCG & Perakende Zincirleri", why_now: "SFDA uyumlu güvenilir tedarikçi ve doğrudan ithalat talebi yüksek.", expected_margin: "%25 - %38" },
+          { market: `${locLabel}`, sector: "Gıda, FMCG & Perakende Zincirleri", why_now: `${locLabel} pazarında güvenilir tedarikçi ve doğrudan ithalat talebi yüksek.`, expected_margin: "%25 - %38" },
           { market: "BAE (Dubai & Abu Dabi)", sector: "Endüstriyel Ambalaj & Gıda", why_now: "Bölgesel dağıtım ve re-export hacmi yıl boyu güçlü.", expected_margin: "%22 - %34" },
           { market: "Almanya & Avrupa", sector: "Toptan Gıda & Private Label", why_now: "Aracı maliyetlerini düşüren üretici arayışı artıyor.", expected_margin: "%20 - %32" }
         ],
         ideal_customer_profile: {
-          company_type: "Bölgesel ithalatçı, toptancı ve süpermarket tedarik zincirleri",
+          company_type: `${locLabel} bölgesel ithalatçı, toptancı ve süpermarket tedarik zincirleri`,
           annual_import_capacity: "$500K - $5M+ yıllık tedarik hacmi",
           key_pain_point: "Aracı komisyonları, gecikmeli numune/sevkiyat ve mevzuat uyumsuzlukları",
           decision_maker_titles: "Head of Procurement, Category Buyer, Supply Chain Director"
         },
         weekly_strategy: [
-          { day_block: "Pzt - Sal", channel: "ABM & Lead Finder", action_plan: "Hedef ülkede 30 nitelikli alıcı firma listele ve karar vericileri belirle.", kpi_target: "30 nitelikli şirket" },
+          { day_block: "Pzt - Sal", channel: "ABM & Lead Finder", action_plan: `${locLabel} için 30 nitelikli alıcı firma listele ve karar vericileri belirle.`, kpi_target: "30 nitelikli şirket" },
           { day_block: "Çar", channel: "WhatsApp & E-posta", action_plan: "Kişiselleştirilmiş ilk temas ve katalog teklifi gönder.", kpi_target: "%18+ yanıt oranı" },
           { day_block: "Per", channel: "AI İstihbarat & Teklif", action_plan: "Dönen firmalar için özel CIF/FOB proforma ve şartname hazırla.", kpi_target: "8 aktif görüşme" },
           { day_block: "Cum - Cmt", channel: "Pipeline & Takip", action_plan: "Numune ve konteyner müzakerelerini takip et.", kpi_target: "3 RFQ / numune" }
@@ -1155,7 +1306,7 @@
           { channel: "İçerik & Organik Görünürlük", allocation: "%15", zero_capital_tactic: "Haftalık 3 LinkedIn B2B tedarik gücü paylaşımı." }
         ],
         daily_executive_tasks: [
-          { priority: "Yüksek", task: "ABM Engine üzerinden hedef pazarda 15 öncelikli alıcıyı satışa aktar", owner: "İhracat Ekibi", impact: "Hızlı pipeline girişi" },
+          { priority: "Yüksek", task: `ABM Engine üzerinden ${locLabel} pazarında 15 öncelikli alıcıyı satışa aktar`, owner: "İhracat Ekibi", impact: "Hızlı pipeline girişi" },
           { priority: "Yüksek", task: "Teklif aşamasındaki firmalara numune & sevkiyat planı ile dönüş yap", owner: "Satış Yönetimi", impact: "Dönüşüm hızlandırma" },
           { priority: "Orta", task: "Riskli/teması geciken müşteriler için kontrol mesajı gönder", owner: "Müşteri İlişkileri", impact: "Kayıp önleme" }
         ]
@@ -1169,8 +1320,10 @@
       const outLang = getLanguageMeta(state.lang).promptName;
       const totalPipeline = state.deals.reduce((s, d) => s + Number(d.value || 0), 0);
       const tenantName = getActiveTenant()?.company || "Enterprise Client";
+      const locLabel = `${state.strategistInput.city || "Riyad"}, ${state.strategistInput.country || "Suudi Arabistan"}`;
 
       const prompt = `You are the Central AI Marketing Strategist for ${tenantName}.
+Target Location: ${locLabel}.
 Data: ${state.companies.length} CRM accounts, $${totalPipeline} pipeline across ${state.deals.length} deals.
 Goal: "${state.strategistInput.focusGoal}" | Budget: "${state.strategistInput.monthlyBudget}"
 Write concisely in ${outLang}. Return JSON with keys:
@@ -1198,17 +1351,18 @@ Write concisely in ${outLang}. Return JSON with keys:
     }
 
     function buildFallbackCompetitorReport() {
-      const mkt = state.competitorInput.market || "Suudi Arabistan & GCC";
+      const locLabel = `${state.competitorInput.city || "Riyad"}, ${state.competitorInput.country || "Suudi Arabistan"}`;
+      const mkt = state.competitorInput.market || locLabel;
       const sec = state.competitorInput.sector || "B2B İhracat";
       return {
-        market_overview: `${mkt} pazarında ${sec} alanında standart tedarikçiler genellikle yavaş teklif dönüşü ve yüksek ara komisyonlarla çalışıyor.`,
+        market_overview: `${locLabel} (${mkt}) pazarında ${sec} alanında standart tedarikçiler genellikle yavaş teklif dönüşü ve yüksek ara komisyonlarla çalışıyor.`,
         competitors: [
           { name: "Gulf Regional Trade Co.", website: "gulfregional.example", services_and_pricing: "Orta/yüksek marjlı aracılık, standart katalog", web_social_content: "Kurumsal web sitesi ve aylık LinkedIn duyuruları", strengths: "Bölgesel bilinirlik", weaknesses: "Yavaş teklif dönüşü", share_of_voice_pct: 32 },
           { name: "Arabia Supply Partners", website: "arabiasupply.example", services_and_pricing: "Konteyner bazlı toptan satış, esnek olmayan şartlar", web_social_content: "Düz ürün listeleri", strengths: "Lojistik ağ", weaknesses: "Kişiselleştirme eksikliği", share_of_voice_pct: 28 },
           { name: "PrimeImport Riyadh", website: "primeimport.example", services_and_pricing: "Yüksek minimum sipariş (MOQ) zorunluluğu", web_social_content: "Fuar paylaşımları", strengths: "Büyük hacimli alıcı bağlantıları", weaknesses: "Yeni alıcılara yüksek bariyer", share_of_voice_pct: 22 },
           { name: "DirectSource MENA", website: "directsource.example", services_and_pricing: "Rekabetçi fiyat ama sınırlı numune desteği", web_social_content: "Düşük sıklıkta paylaşım", strengths: "Fiyat odaklılık", weaknesses: "Zayıf satış sonrası takip", share_of_voice_pct: 18 }
         ],
-        differentiation_strategy: "Doğrudan tedarik avantajı, 24 saat içinde net proforma/sevkiyat planı ve mevzuat uyumuyla rakiplerin yavaş kaldığı noktaları avantaja çevirin.",
+        differentiation_strategy: `${locLabel} için doğrudan tedarik avantajı, 24 saat içinde net proforma/sevkiyat planı ve mevzuat uyumuyla rakiplerin yavaş kaldığı noktaları avantaja çevirin.`,
         winning_angles: ["24 saat içinde net teklif & sevkiyat planı", "Esnek numune ve özel etiket desteği", "Çok dilli hızlı iletişim"]
       };
     }
@@ -1218,7 +1372,8 @@ Write concisely in ${outLang}. Return JSON with keys:
       state.isLoading = true;
       renderView();
       const outLang = getLanguageMeta(state.lang).promptName;
-      const prompt = `B2B Competitor Intelligence in "${state.competitorInput.market}" and sector "${state.competitorInput.sector}".
+      const locLabel = `${state.competitorInput.city || "Riyad"}, ${state.competitorInput.country || "Suudi Arabistan"}`;
+      const prompt = `B2B Competitor Intelligence in "${locLabel}" (${state.competitorInput.market}) and sector "${state.competitorInput.sector}".
 ${state.competitorInput.knownCompetitors ? `Include: ${state.competitorInput.knownCompetitors}` : ""}
 Write concisely in ${outLang}. Return JSON with keys:
 "market_overview",
@@ -1233,20 +1388,21 @@ Write concisely in ${outLang}. Return JSON with keys:
 
     function buildFallbackAbmAccounts() {
       const country = state.abmInput.targetCountry || "Suudi Arabistan";
+      const city = state.abmInput.targetCity || "Riyad";
       const sector = state.abmInput.targetSector || "Gıda & Tedarik";
       const count = Number(state.abmInput.accountCount) || 15;
-      const prefixes = ["Al-Riyadh", "Jeddah", "Dammam", "Al-Khobar", "Najd", "Hijaz", "GulfStar", "Oasis", "Falcon", "Crown", "Prime", "Meridian", "Apex", "Horizon", "Summit", "Royal", "Imperial", "Barakah", "Noor", "Safa"];
+      const prefixes = [city, "Al-Riyadh", "Jeddah", "Dammam", "Al-Khobar", "Najd", "Hijaz", "GulfStar", "Oasis", "Falcon", "Crown", "Prime", "Meridian", "Apex", "Horizon", "Summit", "Royal", "Imperial", "Barakah", "Noor"];
       const suffixes = ["Food Trading Co.", "Wholesale Group", "Distribution LLC", "Import & Supply Co.", "Retail Partners", "Commercial Est.", "Logistics & Foods"];
       return Array.from({ length: count }, (_, i) => {
         const name = `${prefixes[i % prefixes.length]} ${suffixes[i % suffixes.length]}`;
         const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "");
         return {
           company_name: name,
-          website: `${slug}.sa`,
-          email: `procurement@${slug}.sa`,
-          needs_analysis: `${country} pazarında ${sector} için güvenilir ve kesintisiz tedarik ihtiyacı.`,
+          website: `${slug}.com`,
+          email: `procurement@${slug}.com`,
+          needs_analysis: `${city}, ${country} bölgesinde ${sector} için güvenilir ve kesintisiz tedarik ihtiyacı.`,
           decision_maker: i % 2 === 0 ? "Head of Procurement" : "Category & Supply Manager",
-          custom_approach: "Doğrudan tedarik avantajı, numune gönderimi ve net teslimat takvimi ile özel teklif.",
+          custom_approach: `${city} sevkiyat avantajı, numune gönderimi ve net teslimat takvimi ile özel teklif.`,
           channel_sequence: "1. Gün WhatsApp/Email -> 3. Gün LinkedIn -> 6. Gün Teklif & Numune Görüşmesi",
           intent_score: 84 + (i % 15),
           stage: "Araştırıldı"
@@ -1260,7 +1416,8 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
       const outLang = getLanguageMeta(state.lang).promptName;
       const count = Number(state.abmInput.accountCount) || 15;
-      const prompt = `Generate ${count} high-value ABM target enterprise companies in "${state.abmInput.targetCountry}" for sector "${state.abmInput.targetSector}".
+      const locLabel = `${state.abmInput.targetCity || "Riyad"}, ${state.abmInput.targetCountry || "Suudi Arabistan"}`;
+      const prompt = `Generate ${count} high-value ABM target enterprise companies in "${locLabel}" for sector "${state.abmInput.targetSector}".
 Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
 "company_name", "website", "email", "needs_analysis", "decision_maker", "custom_approach", "channel_sequence", "intent_score" (75-99), "stage" ("Araştırıldı").`;
       const raw = await callGemini(prompt, true, buildFallbackAbmAccounts);
@@ -1278,7 +1435,7 @@ Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
         id: "c_abm_" + Date.now(),
         name: safeStr(acc.company_name),
         country: safeStr(state.abmInput.targetCountry),
-        city: "HQ",
+        city: safeStr(state.abmInput.targetCity || "HQ"),
         sector: safeStr(state.abmInput.targetSector),
         website: safeStr(acc.website),
         email: safeStr(acc.email),
@@ -1304,21 +1461,22 @@ Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
 
     function buildFallbackSeoReport() {
       const kw = state.seoInput.topic || "B2B Export";
-      const mkt = state.seoInput.market || "Suudi Arabistan";
+      const locLabel = `${state.seoInput.city || "Riyad"}, ${state.seoInput.country || "Suudi Arabistan"}`;
+      const mkt = state.seoInput.market || locLabel;
       return {
-        visibility_summary: `${mkt} pazarında '${kw}' odaklı kurumsal alıcı aramalarında sertifikasyon, kalite ve doğrudan tedarik güvencesi öne çıkıyor.`,
+        visibility_summary: `${locLabel} (${mkt}) pazarında '${kw}' odaklı kurumsal alıcı aramalarında sertifikasyon, kalite ve doğrudan tedarik güvencesi öne çıkıyor.`,
         competitor_content_strategy: "Rakipler genel tanıtım sayfaları kullanırken, alıcıların aradığı spesifik ürün ve lojistik sayfaları hızlı sıralama kazandırır.",
         keywords: [
-          { keyword: `${kw} supplier`, search_intent: "Ticari / Satın Alma", difficulty: "Orta", opportunity_note: "Doğrudan tedarikçi arayan alıcılar için açılış sayfası" },
-          { keyword: `wholesale ${kw} ${mkt}`, search_intent: "Toptan Alım", difficulty: "Düşük-Orta", opportunity_note: "Bölgesel distribütör sorgularını yakalar" },
+          { keyword: `${kw} ${state.seoInput.city || ""}`.trim(), search_intent: "Ticari / Satın Alma", difficulty: "Orta", opportunity_note: "Doğrudan tedarikçi arayan alıcılar için açılış sayfası" },
+          { keyword: `wholesale ${kw} ${state.seoInput.country || ""}`.trim(), search_intent: "Toptan Alım", difficulty: "Düşük-Orta", opportunity_note: "Bölgesel distribütör sorgularını yakalar" },
           { keyword: `private label ${kw}`, search_intent: "Özel Üretim", difficulty: "Orta", opportunity_note: "Yüksek kârlı kurumsal anlaşma niyeti" }
         ],
         content_calendar: [
-          { title: `${kw} İthalatında Kalite, Paketleme ve Sevkiyat Rehberi`, format: "B2B Rehber / Blog", target_keyword: `${kw} supplier`, goal: "Teklif formu dönüşümü" },
-          { title: `${mkt} Pazarına Yönelik Tedarik Zinciri Avantajları`, format: "Landing Page", target_keyword: `wholesale ${kw}`, goal: "Distribütör başvurusu" },
+          { title: `${kw} İthalatında Kalite, Paketleme ve Sevkiyat Rehberi (${locLabel})`, format: "B2B Rehber / Blog", target_keyword: `${kw} ${state.seoInput.city || ""}`.trim(), goal: "Teklif formu dönüşümü" },
+          { title: `${locLabel} Pazarına Yönelik Tedarik Zinciri Avantajları`, format: "Landing Page", target_keyword: `wholesale ${kw}`, goal: "Distribütör başvurusu" },
           { title: `Numune ve Teklif Sürecinde Dikkat Edilmesi Gerekenler`, format: "SSS / Teknik Not", target_keyword: `private label ${kw}`, goal: "Satış itirazlarını azaltma" }
         ],
-        seo_draft: `Güvenilir B2B Tedarik ve İhracat Çözümleri\n\nKurumsal alıcılar için şeffaf süreçler, zamanında sevkiyat planlaması ve esnek tedarik seçenekleriyle ${mkt} pazarında sürdürülebilir iş ortaklıkları kuruyoruz.`
+        seo_draft: `Güvenilir B2B Tedarik ve İhracat Çözümleri — ${locLabel}\n\nKurumsal alıcılar için şeffaf süreçler, zamanında sevkiyat planlaması ve esnek tedarik seçenekleriyle ${locLabel} pazarında sürdürülebilir iş ortaklıkları kuruyoruz.`
       };
     }
 
@@ -1327,7 +1485,8 @@ Write concisely in ${outLang}. Return JSON array of ${count} objects with keys:
       state.isLoading = true;
       renderView();
       const outLang = getLanguageMeta(state.lang).promptName;
-      const prompt = `B2B export SEO & Content Marketing report on topic "${state.seoInput.topic}" in market "${state.seoInput.market}".
+      const locLabel = `${state.seoInput.city || "Riyad"}, ${state.seoInput.country || "Suudi Arabistan"}`;
+      const prompt = `B2B export SEO & Content Marketing report on topic "${state.seoInput.topic}" in location "${locLabel}" (market: "${state.seoInput.market}").
 Write concisely in ${outLang}. Return JSON with keys:
 "visibility_summary",
 "competitor_content_strategy",
@@ -1380,11 +1539,15 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
 
     function addCampaignRecord() {
       if (!safeStr(state.newCamp.name).trim()) return;
+      const geoTarget = `${safeStr(state.newCamp.city || "")}${state.newCamp.city && state.newCamp.country ? ", " : ""}${safeStr(state.newCamp.country || "")}`;
+      const finalTarget = safeStr(state.newCamp.target).trim() || geoTarget || "GCC B2B";
       state.campaigns.unshift({
         id: "cmp_" + Date.now(),
         name: safeStr(state.newCamp.name).trim(),
         channel: safeStr(state.newCamp.channel),
-        target: safeStr(state.newCamp.target).trim() || "GCC B2B",
+        country: safeStr(state.newCamp.country),
+        city: safeStr(state.newCamp.city),
+        target: finalTarget,
         budget: Number(state.newCamp.budget) || 0,
         leads: Number(state.newCamp.leads) || 1,
         revenue: Number(state.newCamp.revenue) || 0,
@@ -1392,7 +1555,7 @@ Write concisely in ${outLang}. Return JSON with keys: "title", "copy", "engageme
         copy: "Campaign Intelligence üzerinden oluşturuldu."
       });
       persistTenantData();
-      state.newCamp = { name: "", channel: "LinkedIn + WhatsApp", target: "", budget: 0, leads: 5, revenue: 20000 };
+      state.newCamp = { name: "", channel: "LinkedIn + WhatsApp", country: state.newCamp.country || "Suudi Arabistan", city: state.newCamp.city || "Riyad", target: "", budget: 0, leads: 5, revenue: 20000 };
       renderView();
     }
 
@@ -1469,9 +1632,11 @@ Write concisely in ${outLang}. Return JSON with keys:
 
     function buildFallbackTradeOutput() {
       const tenantName = getActiveTenant()?.company || "Enterprise Supplier";
+      const originLabel = `${state.tradeInput.originCity || "Mersin"}, ${state.tradeInput.originCountry || "Türkiye"}`;
+      const destLabel = `${state.tradeInput.destinationCity || "Cidde"}, ${state.tradeInput.destinationCountry || "Suudi Arabistan"}`;
       return {
-        proforma_draft: `PROFORMA TEKLİF TASLAĞI\nTedarikçi: ${tenantName}\nÜrün: ${state.tradeInput.productName}\nMiktar/Fiyat: ${state.tradeInput.quantityAndPrice}\nTeslim Şekli: ${state.tradeInput.incoterms} (${state.tradeInput.origin} -> ${state.tradeInput.destination})\nÖdeme: ${state.tradeInput.paymentTerm}`,
-        hs_code_and_customs: "İlgili ürün grubuna göre GTİP (HS Code) sınıflandırması, menşe belgesi, fatura/çeki listesi ve hedef ülke ithalat standartları sevkiyat öncesi teyit edilmelidir.",
+        proforma_draft: `PROFORMA TEKLİF TASLAĞI\nTedarikçi: ${tenantName}\nÜrün: ${state.tradeInput.productName}\nMiktar/Fiyat: ${state.tradeInput.quantityAndPrice}\nTeslim Şekli: ${state.tradeInput.incoterms} (${originLabel} -> ${destLabel})\nÖdeme: ${state.tradeInput.paymentTerm}`,
+        hs_code_and_customs: `${originLabel} çıkışlı ve ${destLabel} varışlı sevkiyatlarda ilgili GTİP (HS Code) sınıflandırması, menşe belgesi, fatura/çeki listesi ve hedef ülke ithalat standartları sevkiyat öncesi teyit edilmelidir.`,
         objection_reply: "Ürünlerimiz hedef pazar standartlarına ve sertifikasyon süreçlerine tam uyumludur. Numune onayıyla birlikte planlı sevkiyat takvimimizi ve tüm evrak desteğimizi sunuyoruz."
       };
     }
@@ -1482,8 +1647,10 @@ Write concisely in ${outLang}. Return JSON with keys:
       renderView();
       const outLang = getLanguageMeta(state.lang).promptName;
       const tenantName = getActiveTenant()?.company || "Enterprise Supplier";
+      const originLabel = `${state.tradeInput.originCity || "Mersin"}, ${state.tradeInput.originCountry || "Türkiye"}`;
+      const destLabel = `${state.tradeInput.destinationCity || "Cidde"}, ${state.tradeInput.destinationCountry || "Suudi Arabistan"}`;
       const prompt = `International trade & export specialist for ${tenantName}.
-Product: "${state.tradeInput.productName}", Origin: "${state.tradeInput.origin}", Destination: "${state.tradeInput.destination}",
+Product: "${state.tradeInput.productName}", Origin: "${originLabel}", Destination: "${destLabel}",
 Incoterms: "${state.tradeInput.incoterms}", Payment: "${state.tradeInput.paymentTerm}", Qty/Price: "${state.tradeInput.quantityAndPrice}",
 Customer Objection: "${state.tradeInput.customerObjection}".
 Write concisely in ${outLang}. Return JSON with keys:
@@ -1799,6 +1966,7 @@ Return JSON object with exact keys:
     }
 
     function openAddCompany() {
+      mountModalGeoSelectors();
       document.getElementById("addCompanyModal").classList.remove("hidden");
       document.getElementById("addCompanyModal").classList.add("flex");
     }
@@ -1812,11 +1980,13 @@ Return JSON object with exact keys:
       const email = document.getElementById("newCompEmail").value.trim();
       const phone = document.getElementById("newCompPhone").value.trim();
       const buyer = document.getElementById("newCompBuyer").value.trim() || "Satın Alma Müdürü";
+      const country = safeStr(state.newCompanyGeo.country || "Suudi Arabistan");
+      const city = safeStr(state.newCompanyGeo.city || "Riyad");
       const item = {
         id: "c_" + Date.now(),
         name,
-        country: document.getElementById("newCompCountry").value.trim() || "Suudi Arabistan",
-        city: document.getElementById("newCompCity").value.trim() || "Riyad",
+        country,
+        city,
         sector: document.getElementById("newCompSector").value.trim() || "B2B Trade",
         website: document.getElementById("newCompWeb").value.trim() || "-",
         email,
@@ -1956,9 +2126,9 @@ Return JSON object with exact keys:
               <div class="flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <h3 class="font-bold text-sm text-white">Kurumsal Müşteri & Lisans Yönetimi</h3>
-                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu üretin; tüm cihazlardan giriş yapılabilmesi için buluta kaydedin.</p>
+                  <p class="text-xs text-slate-400">Her müşteriye özel lisans kodu üretin; ülke ve şehir seçimiyle kaydedin.</p>
                 </div>
-                <button type="button" onclick="addTenantClient()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Yeni Kurumsal Müşteri & Lisans Oluştur</button>
+                <button type="button" onclick="openAddTenantModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Yeni Kurumsal Müşteri & Lisans Oluştur</button>
               </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-sm">
@@ -1975,7 +2145,7 @@ Return JSON object with exact keys:
                   <tbody class="divide-y divide-slate-800">
                     ${state.tenants.length ? state.tenants.map(tn => `
                       <tr>
-                        <td class="p-3.5 font-semibold text-white">${escAttr(tn.company)}<div class="text-xs text-slate-400">${escAttr(tn.country || "Global")}</div></td>
+                        <td class="p-3.5 font-semibold text-white">${escAttr(tn.company)}<div class="text-xs text-slate-400">${escAttr(tn.city ? tn.city + ", " : "")}${escAttr(tn.country || "Global")}</div></td>
                         <td class="p-3.5"><span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-emerald-500/30 font-mono text-xs text-emerald-300 font-bold">${escAttr(tn.licenseCode)}</span> <button type="button" onclick="copyText('${escAttr(tn.licenseCode)}')" class="text-xs text-slate-400 hover:text-white ml-1">📋</button></td>
                         <td class="p-3.5 text-xs"><span class="text-teal-300 font-bold">${escAttr(tn.plan)}</span> • <span class="text-emerald-400 font-bold">$${Number(tn.mrr)}/ay</span></td>
                         <td class="p-3.5 text-xs text-slate-300">${Number(tn.leadsCount || 0)} Lead • <span class="text-slate-400">${escAttr(tn.lastActive || "-")}</span></td>
@@ -2002,6 +2172,15 @@ Return JSON object with exact keys:
                   <span class="text-xs text-slate-400">${state.companies.length} CRM • $${totalPipeline.toLocaleString()} Pipeline • ${state.campaigns.length} Kampanya</span>
                 </div>
               </div>
+              ${renderCountryCitySelectors({
+                targetPath: "strategistInput",
+                countryKey: "country",
+                cityKey: "city",
+                countryLabel: "Hedef Ülke Seçin",
+                cityLabel: "Hedef Şehir Seçin",
+                includeAllCity: true,
+                gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
+              })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input type="text" value="${escAttr(state.strategistInput.focusGoal)}" oninput="state.strategistInput.focusGoal=this.value" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <input type="text" value="${escAttr(state.strategistInput.monthlyBudget)}" oninput="state.strategistInput.monthlyBudget=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
@@ -2038,6 +2217,15 @@ Return JSON object with exact keys:
           const cr = state.competitorReport;
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              ${renderCountryCitySelectors({
+                targetPath: "competitorInput",
+                countryKey: "country",
+                cityKey: "city",
+                countryLabel: "Rakip Ülke Seçin",
+                cityLabel: "Rakip Şehir Seçin",
+                includeAllCity: true,
+                gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
+              })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input type="text" value="${escAttr(state.competitorInput.market)}" oninput="state.competitorInput.market=this.value" placeholder="Hedef Pazar" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <input type="text" value="${escAttr(state.competitorInput.sector)}" oninput="state.competitorInput.sector=this.value" placeholder="Sektör" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
@@ -2053,14 +2241,22 @@ Return JSON object with exact keys:
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 ${(Array.isArray(cr.competitors) ? cr.competitors : []).map(c => `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3"><div class="flex justify-between"><div><h4 class="font-bold text-white">${escAttr(c.name)}</h4><span class="text-xs text-emerald-400">${escAttr(c.website)}</span></div><span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs">SOV: %${Number(c.share_of_voice_pct) || 20}</span></div><p class="text-xs"><strong class="text-slate-400">Hizmet & Fiyatlandırma:</strong> <span class="text-slate-200">${escAttr(c.services_and_pricing)}</span></p><p class="text-xs"><strong class="text-slate-400">Web & Sosyal Medya İçeriği:</strong> <span class="text-slate-200">${escAttr(c.web_social_content)}</span></p><div class="grid grid-cols-2 gap-2 text-xs"><div class="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-500/20"><span class="font-bold text-emerald-400 block mb-1">+ Güçlü Yönler</span><span class="text-slate-300">${escAttr(c.strengths)}</span></div><div class="p-2.5 rounded-xl bg-rose-950/30 border border-rose-500/20"><span class="font-bold text-rose-400 block mb-1">- Zayıf Yönler</span><span class="text-slate-300">${escAttr(c.weaknesses)}</span></div></div></div>`).join("")}
               </div>
-            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Rakip analizi başlatmak için pazar ve sektör girin.</div>`}
+            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Rakip analizi başlatmak için ülke, şehir ve sektör seçin.</div>`}
           `;
         } else if (state.module === "abm") {
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              ${renderCountryCitySelectors({
+                targetPath: "abmInput",
+                countryKey: "targetCountry",
+                cityKey: "targetCity",
+                countryLabel: "Hedef Ülke Seçin",
+                cityLabel: "Hedef Şehir Seçin",
+                includeAllCity: true,
+                gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
+              })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.abmInput.targetCountry)}" oninput="state.abmInput.targetCountry=this.value" placeholder="Hedef Ülke (örn. Suudi Arabistan)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <input type="text" value="${escAttr(state.abmInput.targetSector)}" oninput="state.abmInput.targetSector=this.value" placeholder="Hedef Sektör" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.abmInput.targetSector)}" oninput="state.abmInput.targetSector=this.value" placeholder="Hedef Sektör" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <select onchange="state.abmInput.accountCount=Number(this.value)" class="bg-slate-900 border border-emerald-500/40 rounded-xl px-4 py-2.5 text-sm font-semibold text-emerald-300">
                   <option value="15" ${state.abmInput.accountCount === 15 ? "selected" : ""}>🎯 15 Büyük Kurumsal Hesap</option>
                   <option value="30" ${state.abmInput.accountCount === 30 ? "selected" : ""}>🎯 30 Büyük Kurumsal Hesap</option>
@@ -2088,12 +2284,21 @@ Return JSON object with exact keys:
                   </tbody>
                 </table>
               </div>
-            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Hedef ülke/sektör seçip ABM planını oluşturun.</div>`}
+            ` : `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">Hedef ülke/şehir ve sektör seçip ABM planını oluşturun.</div>`}
           `;
         } else if (state.module === "seo") {
           const sr = state.seoReport;
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              ${renderCountryCitySelectors({
+                targetPath: "seoInput",
+                countryKey: "country",
+                cityKey: "city",
+                countryLabel: "SEO Hedef Ülke",
+                cityLabel: "SEO Hedef Şehir",
+                includeAllCity: true,
+                gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3"
+              })}
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <input type="text" value="${escAttr(state.seoInput.topic)}" oninput="state.seoInput.topic=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
                 <input type="text" value="${escAttr(state.seoInput.market)}" oninput="state.seoInput.market=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
@@ -2138,9 +2343,18 @@ Return JSON object with exact keys:
             </div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-3">
               <h4 class="text-sm font-bold text-white">+ Yeni Kampanya Ekle & Karşılaştır</h4>
+              ${renderCountryCitySelectors({
+                targetPath: "newCamp",
+                countryKey: "country",
+                cityKey: "city",
+                countryLabel: "Kampanya Ülke",
+                cityLabel: "Kampanya Şehir",
+                includeAllCity: true,
+                gridClass: "grid grid-cols-1 md:grid-cols-2 gap-2"
+              })}
               <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
                 <input type="text" value="${escAttr(state.newCamp.name)}" oninput="state.newCamp.name=this.value" placeholder="Kampanya Adı" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <input type="text" value="${escAttr(state.newCamp.target)}" oninput="state.newCamp.target=this.value" placeholder="Hedef Kitle / Ülke" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <input type="text" value="${escAttr(state.newCamp.target)}" oninput="state.newCamp.target=this.value" placeholder="Ek Hedef Kitle Notu (Opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input type="number" value="${escAttr(state.newCamp.budget)}" oninput="state.newCamp.budget=this.value" placeholder="Bütçe ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input type="number" value="${escAttr(state.newCamp.leads)}" oninput="state.newCamp.leads=this.value" placeholder="Kazanılan Lead" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <button type="button" onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">Kampanya Ekle</button>
@@ -2174,7 +2388,34 @@ Return JSON object with exact keys:
           const to = state.tradeOutput;
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><input type="text" value="${escAttr(state.tradeInput.productName)}" oninput="state.tradeInput.productName=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" /><input type="text" value="${escAttr(state.tradeInput.destination)}" oninput="state.tradeInput.destination=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" /><input type="text" value="${escAttr(state.tradeInput.incoterms)}" oninput="state.tradeInput.incoterms=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" /></div>
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+                  <div class="text-xs font-bold text-teal-400">📤 Çıkış Ülke & Şehir</div>
+                  ${renderCountryCitySelectors({
+                    targetPath: "tradeInput",
+                    countryKey: "originCountry",
+                    cityKey: "originCity",
+                    countryLabel: "Çıkış Ülke",
+                    cityLabel: "Çıkış Şehir",
+                    gridClass: "grid grid-cols-2 gap-2"
+                  })}
+                </div>
+                <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 space-y-2">
+                  <div class="text-xs font-bold text-emerald-400">📥 Varış Ülke & Şehir</div>
+                  ${renderCountryCitySelectors({
+                    targetPath: "tradeInput",
+                    countryKey: "destinationCountry",
+                    cityKey: "destinationCity",
+                    countryLabel: "Varış Ülke",
+                    cityLabel: "Varış Şehir",
+                    gridClass: "grid grid-cols-2 gap-2"
+                  })}
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <input type="text" value="${escAttr(state.tradeInput.productName)}" oninput="state.tradeInput.productName=this.value" placeholder="Ürün / GTİP" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.tradeInput.incoterms)}" oninput="state.tradeInput.incoterms=this.value" placeholder="Incoterms (örn. CIF Jeddah)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+              </div>
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3"><input type="text" value="${escAttr(state.tradeInput.quantityAndPrice)}" oninput="state.tradeInput.quantityAndPrice=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" /><input type="text" value="${escAttr(state.tradeInput.paymentTerm)}" oninput="state.tradeInput.paymentTerm=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" /></div>
               <input type="text" value="${escAttr(state.tradeInput.customerObjection)}" oninput="state.tradeInput.customerObjection=this.value" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               <button type="button" onclick="runTradeTools()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "🚢 Hazırlanıyor..." : "🚢 Proforma Taslağı, GTİP/Lojistik & İtiraz Yanıtı Üret"}</button>
@@ -2195,29 +2436,18 @@ Return JSON object with exact keys:
             </div>
           `;
         } else if (state.module === "leadFinder") {
-          const countryNames = Object.keys(WORLD_COUNTRIES_CITIES);
-          if (!WORLD_COUNTRIES_CITIES[state.searchInput.country]) {
-            state.searchInput.country = countryNames[0];
-          }
-          const citiesForCountry = getCountryCities(state.searchInput.country);
-          if (!citiesForCountry.includes(state.searchInput.city)) {
-            state.searchInput.city = citiesForCountry[0];
-          }
-
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-4">
-              <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">${escAttr(t.searchCountry)}</label>
-                  <select onchange="onCountrySelectChange(this.value)" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white">
-                    ${countryNames.map(cName => `<option value="${escAttr(cName)}" ${state.searchInput.country === cName ? "selected" : ""}>${escAttr(cName)}</option>`).join("")}
-                  </select>
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">${escAttr(t.searchCity)}</label>
-                  <select onchange="state.searchInput.city=this.value" class="w-full bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-white">
-                    ${citiesForCountry.map(ct => `<option value="${escAttr(ct)}" ${state.searchInput.city === ct ? "selected" : ""}>${escAttr(ct)}</option>`).join("")}
-                  </select>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                <div class="md:col-span-2">
+                  ${renderCountryCitySelectors({
+                    targetPath: "searchInput",
+                    countryKey: "country",
+                    cityKey: "city",
+                    countryLabel: t.searchCountry,
+                    cityLabel: t.searchCity,
+                    gridClass: "grid grid-cols-1 sm:grid-cols-2 gap-3"
+                  })}
                 </div>
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">Sektör / Ürün / GTİP</label>
@@ -2308,11 +2538,11 @@ Return JSON object with exact keys:
         } else if (state.module === "crm") {
           const filtered = state.companies.filter(c => {
             const q = safeStr(state.crmFilter).toLowerCase();
-            return !q || safeStr(c.name).toLowerCase().includes(q) || safeStr(c.country).toLowerCase().includes(q) || safeStr(c.sector || c.industry).toLowerCase().includes(q) || safeStr(c.email).toLowerCase().includes(q);
+            return !q || safeStr(c.name).toLowerCase().includes(q) || safeStr(c.country).toLowerCase().includes(q) || safeStr(c.city).toLowerCase().includes(q) || safeStr(c.sector || c.industry).toLowerCase().includes(q) || safeStr(c.email).toLowerCase().includes(q);
           });
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-              <input type="text" value="${escAttr(state.crmFilter)}" oninput="state.crmFilter=this.value; renderView();" placeholder="🔍 Şirket, e-posta, ülke veya sektöre göre filtrele..." class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white" />
+              <input type="text" value="${escAttr(state.crmFilter)}" oninput="state.crmFilter=this.value; renderView();" placeholder="🔍 Şirket, e-posta, ülke, şehir veya sektöre göre filtrele..." class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-white" />
               <div class="flex gap-2">
                 <button type="button" onclick="openAddCompany()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">+ Yeni Şirket Ekle</button>
                 <button type="button" onclick="exportCsvData(state.companies, 'AltuntasAI_CRM.csv')" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold border border-slate-700">📥 CSV İndir</button>

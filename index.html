@@ -1514,7 +1514,7 @@
       if (!state.geminiKey || !safeStr(state.geminiKey).trim()) {
         throw new Error("Gemini API anahtarı tanımlı değil. Lütfen Altyapı Anahtarları üzerinden geçerli bir Gemini API anahtarı girin.");
       }
-      const models = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+      const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash"];
       let lastErr = null;
 
       for (const model of models) {
@@ -3765,9 +3765,14 @@ Return strictly a JSON object with keys:
               <div class="bg-[#0f172a] border border-slate-800 p-5 rounded-2xl"><p class="text-xs text-slate-400">${escAttr(t.kpiTasks)}</p><p class="text-2xl font-bold text-amber-400 mt-1">${pendingTasks}</p></div>
             </div>
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-3">
-              <div class="flex justify-between items-center"><h3 class="text-sm font-bold text-white">Denetim Kayıtları (Audit Trail — ${state.auditLogs.length})</h3><span class="text-xs text-slate-400">Gerçek çalışma alanı işlemleri</span></div>
+              <h3 class="text-sm font-bold text-white">Denetim & İşlem Kayıtları (${state.auditLogs.length})</h3>
               <div class="space-y-2 max-h-72 overflow-y-auto">
-                ${state.auditLogs.map(a => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs flex flex-wrap justify-between gap-2"><div><span class="font-mono text-emerald-400">[${escAttr(a.entity)}]</span> <span class="font-semibold text-white">${escAttr(a.actionType)}</span> — <span class="text-slate-300">${escAttr(a.detail)}</span></div><div class="text-slate-500">${escAttr(a.time)} • ${escAttr(a.actor)}</div></div>`).join("") || `<div class="text-xs text-slate-400">Henüz işlem kaydı oluşmadı.</div>`}
+                ${state.auditLogs.slice(0, 30).map(log => `
+                  <div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs flex flex-wrap justify-between gap-2">
+                    <div><span class="font-mono text-emerald-400">[${escAttr(log.actionType)}]</span> <span class="text-teal-300 font-semibold">${escAttr(log.entity)}</span> — <span class="text-slate-200">${escAttr(log.detail)}</span></div>
+                    <div class="text-slate-400">${escAttr(log.actor)} • ${escAttr(log.time)}</div>
+                  </div>
+                `).join("") || `<div class="text-xs text-slate-400">Henüz işlem kaydı oluşmadı.</div>`}
               </div>
             </div>
           `;
@@ -3777,56 +3782,56 @@ Return strictly a JSON object with keys:
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               ${renderCountryCitySelectors({ targetPath: "strategistInput", countryKey: "country", cityKey: "city", countryLabel: t.searchCountry, cityLabel: t.searchCity, gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3" })}
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <input type="text" value="${escAttr(state.strategistInput.focusGoal)}" oninput="state.strategistInput.focusGoal=this.value" placeholder="Büyüme / İhracat Hedefi *" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <input type="text" value="${escAttr(state.strategistInput.monthlyBudget)}" oninput="state.strategistInput.monthlyBudget=this.value" placeholder="Bütçe / Hedef Aralık (Opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.strategistInput.focusGoal)}" oninput="state.strategistInput.focusGoal=this.value" placeholder="Hedef (ör. Körfez ve Avrupa ihracatını büyütmek)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <input type="text" value="${escAttr(state.strategistInput.monthlyBudget)}" oninput="state.strategistInput.monthlyBudget=this.value" placeholder="Bütçe / öncelik notu (opsiyonel)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               </div>
-              <button type="button" onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Planlanıyor..." : "🧭 Strateji & Aksiyon Planı Üret"}</button>
+              <button type="button" onclick="runMarketingStrategist()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Strateji üretiliyor..." : "🧭 Strateji & Aksiyon Planı Üret"}</button>
             </div>
             ${sp ? `
               <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
-                <div class="flex flex-wrap justify-between items-center gap-2"><div class="text-xs font-mono text-slate-400">İşlem ID: ${escAttr(sp.reqId)} • ${escAttr(state.strategistInput.city)}, ${escAttr(state.strategistInput.country)}</div><button type="button" onclick="applyStrategistTasksToWorkflow()" class="px-3.5 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-semibold">⚡ Görevleri İş Akışına Aktar</button></div>
-                <p class="text-sm text-slate-200">${escAttr(sp.executive_diagnosis || "")}</p>
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                  <div><div class="text-[11px] font-mono text-slate-400">İşlem ID: ${escAttr(sp.reqId)}</div><h3 class="text-base font-bold text-white mt-0.5">${escAttr(sp.executive_diagnosis || "")}</h3></div>
+                  <button type="button" onclick="applyStrategistTasksToWorkflow()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold">⚡ Görevleri İş Akışına Aktar</button>
+                </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2"><div class="text-xs font-bold text-emerald-400">Pazar Fırsatları</div>${(sp.new_market_opportunities || []).map(x => `<div class="text-xs text-slate-200">• <strong>${escAttr(x.market)}</strong> (${escAttr(x.sector)}): ${escAttr(x.why_now)}</div>`).join("")}</div>
-                  <div class="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-2"><div class="text-xs font-bold text-teal-400">Aksiyon Görevleri</div>${(sp.daily_executive_tasks || []).map(x => `<div class="text-xs text-slate-200">• [${escAttr(x.priority)}] ${escAttr(x.task)} — <span class="text-emerald-300">${escAttr(x.impact)}</span></div>`).join("")}</div>
+                  <div class="space-y-2"><div class="text-xs font-bold text-emerald-400">Pazar Fırsatları</div>${(sp.new_market_opportunities || []).map(o => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"><div class="font-bold text-white">${escAttr(o.market)} — ${escAttr(o.sector)}</div><div class="text-slate-300 mt-1">${escAttr(o.why_now)}</div><div class="text-emerald-300 mt-1">Marj: ${escAttr(o.expected_margin)}</div></div>`).join("")}</div>
+                  <div class="space-y-2"><div class="text-xs font-bold text-teal-400">Öncelikli Aksiyonlar</div>${(sp.daily_executive_tasks || []).map(tk => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"><div class="font-bold text-white">[${escAttr(tk.priority)}] ${escAttr(tk.task)}</div><div class="text-slate-400 mt-0.5">Sorumlu: ${escAttr(tk.owner)} • Etki: ${escAttr(tk.impact)}</div></div>`).join("")}</div>
                 </div>
               </div>
             ` : ""}
           `;
         } else if (state.module === "campaignIntel") {
-          const hasSample = state.campaigns.some(c => c.isSample);
+          const sampleCount = state.campaigns.filter(c => c.isSample).length;
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               <div class="flex flex-wrap justify-between items-center gap-2">
                 <h3 class="text-sm font-bold text-white">Gerçek Kampanya Kaydı Ekle</h3>
                 <div class="flex gap-2">
-                  <button type="button" onclick="addSampleCampaignMarker()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 text-xs border border-slate-700">+ Örnek Kayıt Ekle</button>
-                  ${hasSample ? `<button type="button" onclick="removeSampleCampaigns()" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-semibold">Örnek Verileri Temizle</button>` : ""}
+                  <button type="button" onclick="addSampleCampaignMarker()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-amber-300 text-xs font-semibold border border-amber-500/30">+ Örnek Kayıt Ekle</button>
+                  ${sampleCount > 0 ? `<button type="button" onclick="removeSampleCampaigns()" class="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-300 text-xs font-semibold border border-rose-500/30">Örnekleri Temizle (${sampleCount})</button>` : ""}
                 </div>
               </div>
-              <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
-                <input type="text" value="${escAttr(state.newCamp.name)}" oninput="state.newCamp.name=this.value" placeholder="Kampanya Adı *" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <select onchange="state.newCamp.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"><option>LinkedIn</option><option>E-posta</option><option>Fuar / B2B</option><option>Search</option></select>
+              <div class="grid grid-cols-1 md:grid-cols-6 gap-2.5">
+                <input type="text" value="${escAttr(state.newCamp.name)}" oninput="state.newCamp.name=this.value" placeholder="Kampanya adı *" class="md:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+                <select onchange="state.newCamp.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"><option>LinkedIn</option><option>Google Ads</option><option>Fuar / B2B</option><option>E-posta</option></select>
                 <input type="number" value="${escAttr(state.newCamp.budget)}" oninput="state.newCamp.budget=this.value" placeholder="Bütçe ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
                 <input type="number" value="${escAttr(state.newCamp.revenue)}" oninput="state.newCamp.revenue=this.value" placeholder="Gelir ($)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-                <button type="button" onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">+ Kaydet</button>
+                <button type="button" onclick="addCampaignRecord()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">+ Kaydet</button>
               </div>
             </div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800"><tr><th class="p-4 text-start">Kampanya</th><th class="p-4 text-start">Kanal</th><th class="p-4 text-start">Bütçe</th><th class="p-4 text-start">Gelir</th><th class="p-4 text-start">Tür</th></tr></thead>
-                <tbody class="divide-y divide-slate-800">
-                  ${state.campaigns.map(c => `
-                    <tr class="${c.isSample ? "bg-amber-950/15" : ""}">
-                      <td class="p-4 font-semibold text-white text-xs">${escAttr(c.name)}</td>
-                      <td class="p-4 text-xs text-slate-300">${escAttr(c.channel)}</td>
-                      <td class="p-4 text-xs text-slate-300">$${Number(c.budget || 0).toLocaleString()}</td>
-                      <td class="p-4 text-xs text-emerald-400 font-bold">$${Number(c.revenue || 0).toLocaleString()}</td>
-                      <td class="p-4 text-xs">${c.isSample ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-semibold">Örnek Veri</span>` : `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Gerçek Kayıt</span>`}</td>
-                    </tr>
-                  `).join("") || `<tr><td colspan="5" class="p-6 text-center text-xs text-slate-400">Henüz kampanya kaydı yok.</td></tr>`}
-                </tbody>
-              </table>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${state.campaigns.map(c => {
+                const roi = Number(c.budget) > 0 ? Math.round(((Number(c.revenue) - Number(c.budget)) / Number(c.budget)) * 100) : 0;
+                return `
+                  <div class="bg-[#0f172a] border ${c.isSample ? "border-amber-500/40" : "border-slate-800"} rounded-2xl p-5 space-y-2">
+                    <div class="flex justify-between items-start">
+                      <div class="font-bold text-white text-sm">${escAttr(c.name)}</div>
+                      <span class="px-2.5 py-0.5 rounded text-[11px] font-bold ${c.isSample ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}">${c.isSample ? "Örnek Veri" : "Gerçek Kayıt"}</span>
+                    </div>
+                    <div class="text-xs text-slate-400">Kanal: ${escAttr(c.channel)} • Bütçe: $${Number(c.budget || 0).toLocaleString()} • Gelir: $${Number(c.revenue || 0).toLocaleString()} • ROI: %${roi}</div>
+                  </div>
+                `;
+              }).join("") || `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 text-xs text-slate-400">Henüz kampanya kaydı yok. Yukarıdan gerçek kampanya ekleyebilirsiniz.</div>`}
             </div>
           `;
         } else if (state.module === "seoSocial") {
@@ -3834,21 +3839,24 @@ Return strictly a JSON object with keys:
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
               ${renderCountryCitySelectors({ targetPath: "seoInput", countryKey: "country", cityKey: "city", countryLabel: t.searchCountry, cityLabel: t.searchCity, includeAllCity: true, gridClass: "grid grid-cols-1 md:grid-cols-2 gap-3" })}
               <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <input type="text" value="${escAttr(state.seoInput.topic)}" oninput="state.seoInput.topic=this.value" placeholder="SEO Anahtar Kelime / Konu" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <input type="text" value="${escAttr(state.socialInput.theme)}" oninput="state.socialInput.theme=this.value" placeholder="Sosyal Medya Teması" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
-                <select onchange="state.socialInput.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">${["LinkedIn", "Instagram", "X", "YouTube"].map(ch => `<option ${state.socialInput.channel === ch ? "selected" : ""}>${ch}</option>`).join("")}</select>
+                <input type="text" value="${escAttr(state.seoInput.topic)}" oninput="state.seoInput.topic=this.value" placeholder="SEO anahtar konu (ör. Endüstriyel ambalaj)" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
+                <select onchange="state.socialInput.channel=this.value" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white"><option>LinkedIn</option><option>X / Twitter</option><option>Instagram</option></select>
+                <input type="text" value="${escAttr(state.socialInput.theme)}" oninput="state.socialInput.theme=this.value" placeholder="Sosyal gönderi teması" class="bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" />
               </div>
               <button type="button" onclick="runSeoSocial()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">${state.isLoading ? "Üretiliyor..." : "📱 SEO & Sosyal İçerik Üret"}</button>
             </div>
-            ${state.seoReport?.keywords ? `
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                ${state.seoReport.keywords.map(k => `<div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-4"><div class="text-sm font-bold text-white">${escAttr(k.keyword)}</div><div class="text-xs text-slate-400 mt-1">${escAttr(k.intent)} • <span class="text-emerald-300">${escAttr(k.priority)}</span></div></div>`).join("")}
+            ${state.seoReport ? `
+              <div class="bg-[#0f172a] border border-emerald-500/30 rounded-2xl p-5 space-y-2">
+                <div class="text-xs font-bold text-emerald-400">Anahtar Kelimeler (İşlem ID: ${escAttr(state.seoReport.reqId)})</div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                  ${(state.seoReport.keywords || []).map(k => `<div class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs"><span class="font-bold text-white">${escAttr(k.keyword)}</span> — <span class="text-teal-300">${escAttr(k.intent)}</span> [${escAttr(k.priority)}]</div>`).join("")}
+                </div>
               </div>
             ` : ""}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="space-y-3">
               ${state.socialPosts.map(p => `
                 <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 space-y-2">
-                  <div class="flex justify-between text-xs"><span class="font-bold text-emerald-400">${escAttr(p.platform)} • ${escAttr(p.location)}</span><button type="button" onclick="cycleSocialStatus('${escAttr(p.id)}')" class="px-2.5 py-0.5 rounded bg-slate-800 text-teal-300">${escAttr(p.status)} ↻</button></div>
+                  <div class="flex justify-between items-center text-xs"><span class="font-bold text-emerald-400">${escAttr(p.platform)} • ${escAttr(p.location)} • ${escAttr(p.date)}</span><button type="button" onclick="cycleSocialStatus('${escAttr(p.id)}')" class="px-2.5 py-1 rounded bg-slate-800 text-teal-300 font-semibold">${escAttr(p.status)} ↻</button></div>
                   <div class="font-bold text-white text-sm">${escAttr(p.title)}</div>
                   <pre class="whitespace-pre-wrap text-xs text-slate-200 bg-slate-950 p-3 rounded-xl border border-slate-800">${escAttr(p.copy)}</pre>
                 </div>
@@ -3859,54 +3867,57 @@ Return strictly a JSON object with keys:
           const items = computeLiveRetentionItems();
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
-              <div class="text-xs text-slate-400">Risk seviyesi ve öneriler CRM'deki her firmanın <strong>Son Temas Gün</strong> değerine göre canlı hesaplanır.</div>
-              <div class="space-y-3">
-                ${items.map(it => {
-                  const badgeCls = it.riskLevel === "Yüksek Risk" ? "bg-rose-500/20 text-rose-300" : it.riskLevel === "Orta Risk" ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300";
-                  return `
-                    <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
-                      <div class="space-y-1">
-                        <div class="flex items-center gap-2"><span class="font-bold text-white text-sm">${escAttr(it.company.name)}</span><span class="px-2.5 py-0.5 rounded text-xs font-bold ${badgeCls}">${escAttr(it.riskLevel)}</span></div>
-                        <p class="text-xs text-slate-300">${escAttr(it.recommendation)}</p>
-                      </div>
-                      <div class="flex items-center gap-2 text-xs">
-                        <span class="text-slate-400">Son Temas (Gün):</span>
-                        <input type="number" min="0" value="${it.days}" onchange="updateCompanyContactDays('${escAttr(it.company.id)}', this.value)" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-mono" />
-                      </div>
+              <h3 class="text-sm font-bold text-white">CRM Kayıtları İçin Dinamik Temas & Risk Analizi (${items.length})</h3>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${items.map(it => `
+                  <div class="p-4 rounded-2xl bg-slate-900 border border-slate-800 space-y-2">
+                    <div class="flex justify-between items-start gap-2">
+                      <div><div class="font-bold text-white text-sm">${escAttr(it.company.name)}</div><div class="text-xs text-slate-400">${escAttr(it.company.city)}, ${escAttr(it.company.country)}</div></div>
+                      <span class="px-2.5 py-1 rounded-lg text-xs font-bold ${it.riskLevel === "Yüksek Risk" ? "bg-rose-500/20 text-rose-300" : it.riskLevel === "Orta Risk" ? "bg-amber-500/20 text-amber-300" : "bg-emerald-500/20 text-emerald-300"}">${escAttr(it.riskLevel)}</span>
                     </div>
-                  `;
-                }).join("") || `<div class="text-xs text-slate-400">CRM'de firma kaydı bulunduğunda retention analizi burada listelenir.</div>`}
+                    <div class="flex items-center gap-2 text-xs text-slate-300">
+                      <span>Son temas:</span>
+                      <input type="number" min="0" value="${it.days}" onchange="updateCompanyContactDays('${escAttr(it.company.id)}', this.value)" class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-white" />
+                      <span>gün önce</span>
+                    </div>
+                    <p class="text-xs text-teal-300">${escAttr(it.recommendation)}</p>
+                  </div>
+                `).join("") || `<div class="text-xs text-slate-400">Risk analizi için önce CRM'e şirket ekleyin.</div>`}
               </div>
             </div>
           `;
         } else if (state.module === "workflows") {
           view.innerHTML = `
-            <div class="flex justify-end"><button type="button" onclick="openAddTaskModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${escAttr(t.addTaskBtn)}</button></div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl divide-y divide-slate-800">
-              ${state.tasks.map(tk => `
-                <div class="p-4 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3"><input type="checkbox" ${tk.done ? "checked" : ""} onchange="toggleTask('${escAttr(tk.id)}')" class="w-4 h-4 accent-emerald-500" /><div><div class="text-sm font-medium ${tk.done ? "line-through text-slate-500" : "text-white"}">${escAttr(tk.title)}</div><div class="text-xs text-slate-400">${escAttr(tk.owner)} • ${escAttr(tk.due || "")}</div></div></div>
-                  <span class="px-2.5 py-1 rounded text-xs font-semibold ${tk.priority === "Yüksek" ? "bg-rose-500/20 text-rose-300" : "bg-amber-500/20 text-amber-300"}">${escAttr(tk.priority)}</span>
-                </div>
-              `).join("") || `<div class="p-6 text-center text-xs text-slate-400">Henüz görev eklenmemiş.</div>`}
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex justify-between items-center"><h3 class="text-sm font-bold text-white">Görev & Operasyon Listesi (${state.tasks.length})</h3><button type="button" onclick="openAddTaskModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${escAttr(t.addTaskBtn)}</button></div>
+              <div class="divide-y divide-slate-800">
+                ${state.tasks.map(tk => `
+                  <div class="py-3 flex justify-between items-center gap-3 text-xs">
+                    <div class="flex items-center gap-3">
+                      <input type="checkbox" ${tk.done ? "checked" : ""} onchange="toggleTask('${escAttr(tk.id)}')" class="w-4 h-4 accent-emerald-500" />
+                      <div><div class="${tk.done ? "line-through text-slate-500" : "text-white font-semibold"}">${escAttr(tk.title)}</div><div class="text-slate-400">Sorumlu: ${escAttr(tk.owner)} • Öncelik: ${escAttr(tk.priority)} • Son Tarih: ${escAttr(tk.due || "-")}</div></div>
+                    </div>
+                  </div>
+                `).join("") || `<div class="py-4 text-xs text-slate-400">Henüz görev kaydı yok.</div>`}
+              </div>
             </div>
           `;
         } else if (state.module === "integrations") {
-          const cards = [
-            { key: "googleWorkspace", name: "Google Workspace", desc: "Gmail ve Takvim koordinasyon anahtarı" },
-            { key: "microsoft365", name: "Microsoft 365", desc: "Outlook ve Teams iletişim anahtarı" },
-            { key: "whatsappBusiness", name: "WhatsApp Business", desc: "Doğrudan mesajlaşma şablon anahtarı" },
-            { key: "webForms", name: "Web Form & Webhook", desc: "Gelen talep yönlendirme anahtarı" },
-            { key: "erpBridge", name: "ERP / Muhasebe Köprüsü", desc: "Teklif ve fatura eşitleme anahtarı" }
+          const channels = [
+            ["googleWorkspace", "Google Workspace (Gmail / Drive / Calendar)", "Kurumsal e-posta ve doküman senkronizasyonu"],
+            ["microsoft365", "Microsoft 365 (Outlook / Teams)", "Kurumsal takvim ve mesajlaşma köprüsü"],
+            ["whatsappBusiness", "WhatsApp Business Cloud API", "Onaylı şablon ile hızlı B2B iletişim"],
+            ["webForms", "Web Form & Webhook Yakalayıcı", "Web sitesi formlarını doğrudan CRM'e alma"],
+            ["erpBridge", "ERP / Muhasebe Veri Köprüsü", "Fatura, stok ve sipariş verisi eşitleme"]
           ];
           view.innerHTML = `
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              ${cards.map(c => {
-                const active = !!state.integrationsConfig[c.key];
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${channels.map(([key, title, desc]) => {
+                const active = Boolean(state.integrationsConfig[key]);
                 return `
-                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between gap-4">
-                    <div><div class="flex justify-between items-center"><span class="font-bold text-white text-sm">${escAttr(c.name)}</span><span class="px-2 py-0.5 rounded text-[11px] font-bold ${active ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800 text-slate-400"}">${active ? "Aktif" : "Kapalı"}</span></div><p class="text-xs text-slate-400 mt-1">${escAttr(c.desc)}</p></div>
-                    <button type="button" onclick="toggleIntegrationKey('${c.key}')" class="w-full py-2 rounded-xl text-xs font-semibold ${active ? "bg-slate-800 text-slate-200" : "bg-emerald-600 text-white"}">${active ? "Devre Dışı Bırak" : "Etkinleştir"}</button>
+                  <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-5 flex items-center justify-between gap-3">
+                    <div><div class="font-bold text-white text-sm">${escAttr(title)}</div><div class="text-xs text-slate-400 mt-0.5">${escAttr(desc)}</div></div>
+                    <button type="button" onclick="toggleIntegrationKey('${key}')" class="px-3.5 py-1.5 rounded-xl text-xs font-bold ${active ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 border border-slate-700"}">${active ? "Aktif" : "Pasif"}</button>
                   </div>
                 `;
               }).join("")}
@@ -3914,88 +3925,75 @@ Return strictly a JSON object with keys:
           `;
         } else if (state.module === "team") {
           view.innerHTML = `
-            <div class="flex justify-end"><button type="button" onclick="openInviteMemberModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">${escAttr(t.inviteMemberBtn)}</button></div>
-            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl overflow-x-auto">
-              <table class="w-full text-sm">
-                <thead class="bg-slate-900 text-xs text-slate-400 border-b border-slate-800"><tr><th class="p-4 text-start">Üye</th><th class="p-4 text-start">E-posta</th><th class="p-4 text-start">Rol</th><th class="p-4 text-start">Durum</th></tr></thead>
-                <tbody class="divide-y divide-slate-800">
-                  ${state.teamMembers.map(m => `<tr><td class="p-4 font-semibold text-white">${escAttr(m.name)}</td><td class="p-4 text-xs text-slate-300">${escAttr(m.email || "-")}</td><td class="p-4 text-xs text-emerald-400 font-semibold">${escAttr(m.role)}</td><td class="p-4 text-xs text-emerald-300">${escAttr(m.status)}</td></tr>`).join("") || `<tr><td colspan="4" class="p-6 text-center text-xs text-slate-400">Henüz ekip üyesi eklenmemiş.</td></tr>`}
-                </tbody>
-              </table>
+            <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-4">
+              <div class="flex justify-between items-center"><h3 class="text-sm font-bold text-white">Çalışma Alanı Ekibi (${state.teamMembers.length})</h3><button type="button" onclick="openInviteMemberModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">${escAttr(t.inviteMemberBtn)}</button></div>
+              <div class="divide-y divide-slate-800">
+                ${state.teamMembers.map(m => `<div class="py-3 flex justify-between items-center text-xs"><div><div class="font-bold text-white">${escAttr(m.name)}</div><div class="text-slate-400">${escAttr(m.email || "-")} • Rol: ${escAttr(m.role)}</div></div><span class="px-2.5 py-1 rounded bg-emerald-500/15 text-emerald-300 font-semibold">${escAttr(m.status)}</span></div>`).join("") || `<div class="py-4 text-xs text-slate-400">Henüz ekip üyesi eklenmemiş.</div>`}
+              </div>
             </div>
           `;
         } else if (state.module === "onboarding") {
           const steps = [
-            { k: "step1_leads", label: "1. AI Lead Finder ile hedef pazar taraması yapın", mod: "leadFinder" },
-            { k: "step2_crm", label: "2. Adayları Kurumsal CRM'e kaydedin", mod: "crm" },
-            { k: "step3_offer", label: "3. Müşteri teklifi veya proforma hazırlayın", mod: "offers" },
-            { k: "step4_docs", label: "4. İhracat belgelerini onaylayın", mod: "tradeDocs" },
-            { k: "step5_integrations", label: "5. İletişim kanallarını yapılandırın", mod: "integrations" }
+            ["step1_leads", "1. AI Lead Finder ile hedef pazarda şirket tarayın"],
+            ["step2_crm", "2. Bulunan firmaları veya CSV verisini Kurumsal CRM'e aktarın"],
+            ["step3_offer", "3. Teklif Yönetimi veya Proforma modülünde ilk teklifi oluşturun"],
+            ["step4_docs", "4. İhracat Belgeleri kontrol listesinde onay sürecini tamamlayın"],
+            ["step5_integrations", "5. Integration Hub üzerinden iletişim kanallarını yapılandırın"]
           ];
           view.innerHTML = `
             <div class="bg-[#0f172a] border border-slate-800 rounded-2xl p-6 space-y-3">
               <h3 class="text-sm font-bold text-white">Başlangıç Kontrol Listesi</h3>
-              ${steps.map(s => `
-                <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-3 text-xs">
-                  <div class="flex items-center gap-2.5"><input type="checkbox" ${state.onboardingChecks[s.k] ? "checked" : ""} onchange="state.onboardingChecks['${s.k}']=this.checked; persistTenantData(); renderView();" class="w-4 h-4 accent-emerald-500" /><span class="text-slate-200 font-medium">${escAttr(s.label)}</span></div>
-                  <button type="button" onclick="selectModule('${s.mod}')" class="px-3 py-1 rounded-lg bg-slate-800 text-emerald-300 font-semibold">Modüle Git →</button>
-                </div>
-              `).join("")}
+              ${steps.map(([k, lbl]) => {
+                const checked = Boolean(state.onboardingChecks[k]);
+                return `<label class="flex items-center gap-3 p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs cursor-pointer"><input type="checkbox" ${checked ? "checked" : ""} onchange="state.onboardingChecks['${k}']=this.checked; persistTenantData();" class="w-4 h-4 accent-emerald-500" /><span class="${checked ? "text-emerald-300 font-semibold" : "text-slate-200"}">${escAttr(lbl)}</span></label>`;
+              }).join("")}
             </div>
           `;
         }
       } catch (err) {
-        showErrorBanner(`Görünüm render hatası: ${err?.message || "Bilinmeyen hata"}`);
+        showErrorBanner(err?.message || "Görünüm oluşturulurken bir hata oluştu.");
       }
     }
 
     function openSettings() {
       if (state.session?.role !== "admin") return;
-      document.getElementById("inputSupabaseUrl").value = state.supabaseUrl || "";
-      document.getElementById("inputSupabaseKey").value = state.supabaseKey || "";
-      document.getElementById("inputGeminiKey").value = state.geminiKey || "";
-      const m = document.getElementById("settingsModal");
-      m.classList.remove("hidden");
-      m.classList.add("flex");
+      document.getElementById("inputSupabaseUrl").value = state.supabaseUrl;
+      document.getElementById("inputSupabaseKey").value = state.supabaseKey;
+      document.getElementById("inputGeminiKey").value = state.geminiKey;
+      document.getElementById("settingsModal").classList.remove("hidden");
+      document.getElementById("settingsModal").classList.add("flex");
     }
 
     function closeSettings() {
-      const m = document.getElementById("settingsModal");
-      m.classList.add("hidden");
-      m.classList.remove("flex");
+      document.getElementById("settingsModal").classList.add("hidden");
+      document.getElementById("settingsModal").classList.remove("flex");
     }
 
-    async function saveSettings() {
+    function saveSettings() {
       if (state.session?.role !== "admin") return;
-      state.supabaseUrl = safeStr(document.getElementById("inputSupabaseUrl").value).trim();
-      state.supabaseKey = safeStr(document.getElementById("inputSupabaseKey").value).trim();
+      state.supabaseUrl = safeStr(document.getElementById("inputSupabaseUrl").value).trim() || DEFAULT_SUPABASE_URL;
+      state.supabaseKey = safeStr(document.getElementById("inputSupabaseKey").value).trim() || DEFAULT_SUPABASE_KEY;
       state.geminiKey = safeStr(document.getElementById("inputGeminiKey").value).trim();
-
       try {
         localStorage.setItem("altuntas_sb_url", state.supabaseUrl);
         localStorage.setItem("altuntas_sb_key", state.supabaseKey);
         localStorage.setItem("altuntas_gemini_key", state.geminiKey);
         localStorage.setItem("gemini_api_key", state.geminiKey);
       } catch (_) {}
-
       initSupabase();
-      clearErrorBanner();
       updateAiStatusBadge();
       closeSettings();
       renderView();
-      showToast("✓ Altyapı anahtarları kaydedildi.");
+      showToast("✓ Altyapı ayarları kaydedildi.");
     }
 
     initSupabase();
     if (state.session) {
       if (state.session.role === "admin") state.activeWorkspaceId = state.activeWorkspaceId || "admin";
-      else state.activeWorkspaceId = state.session.tenantId || "";
       hydrateTenantData();
-      applySessionShell();
-    } else {
-      applySessionShell();
     }
     setLanguage(state.lang);
+    applySessionShell();
   </script>
 </body>
 </html>

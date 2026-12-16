@@ -8,13 +8,13 @@ on:
   workflow_dispatch:
     inputs:
       cities:
-        description: "Şehirler (virgülle, rehberdeki yazım: istanbul,ankara,izmir)"
-        default: "istanbul"
+        description: "Şehirler: all = 81 ilin hepsi (büyükten küçüğe), ya da virgülle: istanbul,ankara,izmir"
+        default: "all"
       rounds:
         description: "Tur sayısı (her tur en fazla ~45 dk)"
         default: "7"
   schedule:
-    - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — ilk tarama bittikten sonra yalnızca eskiyen kayıtları yeniler (birkaç dakika)
+    - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — tüm illeri kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
 
 permissions:
   contents: write
@@ -36,9 +36,17 @@ jobs:
         with:
           node-version: 20
 
+      # Şehir listeleri (işlenecek firmalar) bir sonraki günlük çalışmada da kullanılsın; her gün rehberi baştan taramayalım
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: lead-cache-${{ github.run_id }}
+          restore-keys: |
+            lead-cache-
+
       - name: Tara ve her turda kaydet
         env:
-          CITIES: ${{ github.event.inputs.cities || 'istanbul' }}
+          CITIES: ${{ github.event.inputs.cities || 'all' }}
           ROUNDS: ${{ github.event.inputs.rounds || '7' }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           BUDGET_MIN: "44"

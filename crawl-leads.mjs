@@ -6,12 +6,14 @@
 // ve sonucu data/<şehir>/<kategori>.json dosyalarına yazar. Uygulama bu dosyalardan saniyeler içinde firma getirir.
 //
 // Ortam değişkenleri (hepsi isteğe bağlı):
-//   CITIES=istanbul            virgülle ayrılmış şehir listesi (rehberdeki adres: istanbul, ankara, izmir, bursa ...)
+//   CITIES=istanbul            virgülle ayrılmış şehir listesi (rehberdeki adres: istanbul,ankara,izmir ...) ya da all = 81 ilin hepsi (büyükten küçüğe)
 //   BUDGET_MIN=40              bu çalıştırmanın süre sınırı (dk). Bitmeyen iş sonraki çalıştırmada kaldığı yerden sürer.
 //   WORKERS=24                 aynı anda işlenen firma sayısı
 //   DIR_GAP_MS=250             rehbere iki istek arası en az süre (ms) — rehbere nazik davranır, engellenirse otomatik yavaşlar
 //   PROXY_URL=                 rehber doğrudan engellerse kullanılacak yedek (örn. https://siteniz.vercel.app/api/scrape)
 //   OUT_DIR=data               çıktı klasörü
+//   CACHE_DIR=.cache           listeleme önbelleği (işlenecek firmalar); depoya yazılmaz, her turda listeyi baştan çekmemek için
+//   LIST_DAYS=14               bir şehir tamamlanınca listesi kaç gün sonra yeniden çekilsin
 //   ONLY_CATS=kd-makine,...    yalnızca bu kategorileri tara (deneme için)
 //   MAX_FIRMS=0                0 = sınırsız; deneme için üst sınır
 // Çıkış kodu: 0 = tüm firmalar işlendi, 10 = süre doldu (devam edilecek), 2 = rehber engelledi.
@@ -654,7 +656,17 @@ return { setFetcher, safeStr, normalizeForMatch, htmlToPlainText, dirSlug, DIR_B
 
 const E = process.env;
 const BASE = (E.DIR_BASE || "https://www.firmasec.com").replace(/\/$/, "");
-const CITIES = (E.CITIES || "istanbul").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+const PROVINCES = [ // [rehber adresi, görünen ad, alan kodu(ları)] — büyük sanayi/ticaret illerinden küçüğe doğru sıralı
+  ["istanbul","İstanbul",["212","216"]],["kocaeli","Kocaeli",["262"]],["bursa","Bursa",["224"]],["izmir","İzmir",["232"]],["ankara","Ankara",["312"]],["gaziantep","Gaziantep",["342"]],["konya","Konya",["332"]],["adana","Adana",["322"]],["kayseri","Kayseri",["352"]],["tekirdag","Tekirdağ",["282"]],["sakarya","Sakarya",["264"]],["denizli","Denizli",["258"]],["manisa","Manisa",["236"]],["mersin","Mersin",["324"]],["antalya","Antalya",["242"]],["eskisehir","Eskişehir",["222"]],["balikesir","Balıkesir",["266"]],["hatay","Hatay",["326"]],["samsun","Samsun",["362"]],["trabzon","Trabzon",["462"]],["diyarbakir","Diyarbakır",["412"]],["sanliurfa","Şanlıurfa",["414"]],["malatya","Malatya",["422"]],["kahramanmaras","Kahramanmaraş",["344"]],["aydin","Aydın",["256"]],["mugla","Muğla",["252"]],["corum","Çorum",["364"]],["duzce","Düzce",["380"]],["yalova","Yalova",["226"]],["bilecik","Bilecik",["228"]],["usak","Uşak",["276"]],["kirklareli","Kırklareli",["288"]],["edirne","Edirne",["284"]],["canakkale","Çanakkale",["286"]],["zonguldak","Zonguldak",["372"]],["karabuk","Karabük",["370"]],["bolu","Bolu",["374"]],["afyonkarahisar","Afyonkarahisar",["272"]],["kutahya","Kütahya",["274"]],["isparta","Isparta",["246"]],["burdur","Burdur",["248"]],["nigde","Niğde",["388"]],["aksaray","Aksaray",["382"]],["karaman","Karaman",["338"]],["kirikkale","Kırıkkale",["318"]],["kirsehir","Kırşehir",["386"]],["nevsehir","Nevşehir",["384"]],["yozgat","Yozgat",["354"]],["sivas","Sivas",["346"]],["tokat","Tokat",["356"]],["amasya","Amasya",["358"]],["ordu","Ordu",["452"]],["giresun","Giresun",["454"]],["rize","Rize",["464"]],["artvin","Artvin",["466"]],["erzurum","Erzurum",["442"]],["erzincan","Erzincan",["446"]],["elazig","Elazığ",["424"]],["van","Van",["432"]],["batman","Batman",["488"]],["mardin","Mardin",["482"]],["osmaniye","Osmaniye",["328"]],["adiyaman","Adıyaman",["416"]],["kilis","Kilis",["348"]],["siirt","Siirt",["484"]],["bitlis","Bitlis",["434"]],["mus","Muş",["436"]],["bingol","Bingöl",["426"]],["tunceli","Tunceli",["428"]],["agri","Ağrı",["472"]],["kars","Kars",["474"]],["ardahan","Ardahan",["478"]],["igdir","Iğdır",["476"]],["hakkari","Hakkari",["438"]],["sirnak","Şırnak",["486"]],["gumushane","Gümüşhane",["456"]],["bayburt","Bayburt",["458"]],["kastamonu","Kastamonu",["366"]],["sinop","Sinop",["368"]],["bartin","Bartın",["378"]],["cankiri","Çankırı",["376"]]
+];
+const ALL_CITIES = PROVINCES.map(x => x[0]);
+const CITIES = (() => {
+  const raw = (E.CITIES || "istanbul").split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
+  if (raw.includes("all") || raw.includes("hepsi")) return Array.from(new Set([...raw.filter(x => x !== "all" && x !== "hepsi"), ...ALL_CITIES]));
+  return raw;
+})();
+const CACHE_DIR = E.CACHE_DIR || ".cache";
+const LIST_DAYS = Number(E.LIST_DAYS || 14);
 const BUDGET_MS = Math.max(0.5, Number(E.BUDGET_MIN || 40)) * 60000;
 const OUT = E.OUT_DIR || "data";
 const WORKERS = Math.max(1, Number(E.WORKERS || 24));
@@ -674,8 +686,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const dayNum = () => Math.floor(Date.now() / 86400000);
 const log = (...a) => console.log(`[${String(Math.round((Date.now() - T0) / 1000)).padStart(5)}s]`, ...a);
 
-const CITY_NAMES = { istanbul: "İstanbul", ankara: "Ankara", izmir: "İzmir", bursa: "Bursa", kocaeli: "Kocaeli", antalya: "Antalya", konya: "Konya", gaziantep: "Gaziantep", adana: "Adana", kayseri: "Kayseri", mersin: "Mersin", denizli: "Denizli", tekirdag: "Tekirdağ", sakarya: "Sakarya", manisa: "Manisa", eskisehir: "Eskişehir" };
+const CITY_NAMES = Object.fromEntries(PROVINCES.map(x => [x[0], x[1]]));
 const cityName = c => CITY_NAMES[c] || (c.charAt(0).toUpperCase() + c.slice(1));
+const areaRxCache = {};
+function areaRx(c) { // şehrin telefon alan kodu (örn. Ankara 312) — site doğrulamasında şehir adı yoksa telefon alan kodu yeterli kanıt
+  if (areaRxCache[c] !== undefined) return areaRxCache[c];
+  const p = PROVINCES.find(x => x[0] === c);
+  return (areaRxCache[c] = p ? new RegExp("(?:^|\\D)(?:\\+?90)?[\\s-]*0?\\(?(" + p[2].join("|") + ")\\)?[\\s)-]*\\d{3}") : null);
+}
 const CATS = Array.from(new Set(L.DIR_CATEGORIES.map(x => x[1]))).filter(c => !ONLY_CATS.length || ONLY_CATS.includes(c));
 
 // ---------------------------------------------------------------- ağ katmanı
@@ -878,7 +896,7 @@ class Store {
 async function listCity(city, store) {
   const cards = new Map(); // code -> card
   const add = (list, cat) => { for (const c of list) if (!cards.has(c.code)) cards.set(c.code, { ...c, cat }); };
-  const crawlList = async (urlOf, cat, label) => {
+  const crawlList = async (urlOf, cat, label, adder) => {
     let prevFirst = "", empty = 0, pages = 0;
     for (let page = 1; page <= MAX_LIST_PAGES; page++) {
       if (timeLeft() < 30000) { log(`listeleme süre nedeniyle yarıda kaldı (${label})`); return false; }
@@ -890,8 +908,7 @@ async function listCity(city, store) {
       if (!list.length) { if (++empty >= 1) break; continue; }
       if (list[0].code === prevFirst) break; // sayfa tekrarı = liste sonu
       prevFirst = list[0].code; pages++;
-      const before = cards.size; add(list, cat);
-      if (cards.size === before && page > 3 && cat !== "genel") { /* bu sayfadaki herkes zaten kayıtlı: devam et, sonraki sayfa yeni olabilir */ }
+      (adder || (l => add(l, cat)))(list);
     }
     return true;
   };
@@ -941,7 +958,7 @@ async function resolveGuess(name, phone, city) {
     const headJ = L.normalizeForMatch(L.htmlToPlainText(head)).replace(/ /g, "");
     const nameInHead = coreToks.length > 0 && coreToks.every(t => headJ.includes(t));
     const locOk = L.checkLocationMatchOnSite(plain, "Türkiye", cityName(city)) === true;
-    const istPhone = city === "istanbul" && /(?:^|\D)(?:\+?90)?[\s-]*0?\(?(212|216)\)?[\s)-]*\d{3}/.test(plain);
+    const istPhone = Boolean(areaRx(city) && areaRx(city).test(plain)); // şehrin alan kodu (İstanbul 212/216, Ankara 312 ...)
     if (phoneMatch || (nameInHead && (locOk || istPhone))) {
       const site = await scrapeSite(live[i]);
       if (!site) continue;
@@ -1029,16 +1046,34 @@ async function processCard(card, city, store) {
 }
 
 // ---------------------------------------------------------------- ana akış
+const packCard = c => [c.code, c.slug, c.name, c.cat, L.safeStr(c.winNorm).slice(0, 160)];
+const unpackCard = a => ({ code: a[0], slug: a[1], name: a[2], cat: a[3], winNorm: a[4], url: `${BASE}/firma/${a[0]}-${a[1]}` });
+const pendingFile = city => path.join(CACHE_DIR, city + ".pending.json");
+
 async function runCity(city) {
+  const full = !MAX_FIRMS && !ONLY_CATS.length;
+  // Tamamlanmış şehri (listesi yakın zamanda çekilmiş, işlenecek kalmamış) hiç uğraşmadan atla
+  const st0 = loadJson(path.join(dataDir(city), "state.json"), null);
+  if (full && st0 && st0.doneAt && dayNum() - st0.doneAt < LIST_DAYS) { log(`${cityName(city)}: tamamlanmış (${dayNum() - st0.doneAt} gün önce) — atlandı`); return { code: 0 }; }
+
   const store = new Store(city);
   log(`=== ${cityName(city)} === (kayıtlı: ${Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0)} firma, işlenmiş: ${Object.keys(store.state.firms).length})`);
 
-  const { cards, complete } = await listCity(city, store);
-  if (!cards.length) {
-    log("HİÇ firma listelenemedi — rehber bu sunucudan erişilemiyor olabilir.");
-    return { code: dir.okTotal === 0 ? 2 : 10, store };
+  let cards, complete = true, listedAt = dayNum();
+  const pj = full ? loadJson(pendingFile(city), null) : null;
+  if (pj && Array.isArray(pj.cards) && dayNum() - pj.listedAt < LIST_DAYS) {
+    cards = pj.cards.map(unpackCard); listedAt = pj.listedAt;
+    log(`liste önbellekten alındı: ${cards.length} işlenecek firma`);
+  } else {
+    const r = await listCity(city, store);
+    cards = r.cards; complete = r.complete;
+    if (!cards.length) {
+      log("HİÇ firma listelenemedi — " + (dir.okTotal === 0 ? "rehber bu sunucudan erişilemiyor olabilir." : "bu şehirde kayıt yok ya da liste alınamadı."));
+      if (dir.okTotal === 0 || dir.blocked) return { code: dir.okTotal === 0 ? 2 : 10 };
+      return { code: complete ? 0 : 10 };
+    }
+    if (dir.blocked) log("uyarı: liste eksik kaldı (rehber yanıt vermedi)");
   }
-  if (dir.blocked) log("uyarı: liste eksik kaldı (rehber yanıt vermedi)");
   // Kategorileri dengeli işle: her kategoriden sırayla (ilk çalıştırmada bile her sektör kısa sürede sonuç versin)
   const byCat = new Map();
   for (const c of cards) { if (!store.needs(c.code)) continue; if (!byCat.has(c.cat)) byCat.set(c.cat, []); byCat.get(c.cat).push(c); }
@@ -1047,33 +1082,44 @@ async function runCity(city) {
   const pending = MAX_FIRMS ? queue.slice(0, MAX_FIRMS) : queue;
   log(`listelenen: ${cards.length} firma • işlenecek: ${pending.length}${complete ? "" : " (liste eksik: süre doldu)"}`);
 
+  const inflight = new Set(), retryCards = [];
   let idx = 0, done = 0, lastFlush = Date.now(), lastLog = Date.now();
+  const savePending = () => {
+    if (!full || !complete) return;
+    const rest = [...inflight, ...retryCards, ...pending.slice(Math.min(idx, pending.length))];
+    if (rest.length) { try { writeJson(pendingFile(city), { listedAt, cards: rest.map(packCard) }); } catch (_) {} }
+    else { try { fs.unlinkSync(pendingFile(city)); } catch (_) {} }
+  };
+  savePending();
   const stat = { ok: 0, retry: 0 }; const rej = {};
   const worker = async () => {
     while (timeLeft() > 70000 && !dir.blocked) {
       const card = pending[idx++];
       if (!card) return;
+      inflight.add(card);
       let res;
       try { res = await processCard(card, city, store); }
       catch (e) { res = { status: "retry", why: String(e && e.message || e).slice(0, 80) }; }
+      inflight.delete(card);
       done++;
       if (res.status === "ok") { store.putLead(card.cat, res.lead); store.mark(card.code, "ok"); stat.ok++; }
-      else if (res.status === "retry") { stat.retry++; }
+      else if (res.status === "retry") { stat.retry++; retryCards.push(card); }
       else { store.dropLead(card.code); store.mark(card.code, res.status); rej[res.status] = (rej[res.status] || 0) + 1; }
       if (Date.now() - lastLog > 30000) {
         lastLog = Date.now();
-        log(`işlenen ${done}/${pending.length} • bulunan ${stat.ok} • elenen ${Object.entries(rej).map(([k, v]) => k + ":" + v).join(" ")} • tekrar denenecek ${stat.retry} • rehber ${dir.gap}ms/istek`);
+        log(`${cityName(city)}: işlenen ${done}/${pending.length} • bulunan ${stat.ok} • elenen ${Object.entries(rej).map(([k, v]) => k + ":" + v).join(" ")} • tekrar denenecek ${stat.retry} • rehber ${dir.gap}ms/istek`);
       }
-      if (Date.now() - lastFlush > 120000) { lastFlush = Date.now(); store.flush({ pending: pending.length - done }); }
+      if (Date.now() - lastFlush > 120000) { lastFlush = Date.now(); store.flush({ pending: pending.length - done }); savePending(); }
     }
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, pending.length)) }, worker));
-  const remaining = Math.max(0, pending.length - Math.min(idx, pending.length)) + stat.retry;
-  if (remaining === 0 && complete && store.generalListed) store.state.generalAt = dayNum(); // kategorisiz listeyi ancak her şey işlenince 14 gün atla
+  const remaining = Math.max(0, pending.length - Math.min(idx, pending.length)) + retryCards.length;
+  if (full && complete && remaining === 0 && !dir.blocked) store.state.doneAt = dayNum(); else delete store.state.doneAt;
+  savePending();
   store.flush({ pending: remaining, lastRun: { found: stat.ok, rejected: rej, retry: stat.retry } });
   const total = Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0);
   log(`${cityName(city)} bitti: bu turda +${stat.ok} • toplam kayıt ${total} • elenen ${JSON.stringify(rej)} • kalan ${remaining}`);
-  return { code: dir.blocked && dir.okTotal === 0 ? 2 : (remaining > 0 || !complete || dir.blocked ? 10 : 0), store };
+  return { code: dir.blocked && dir.okTotal === 0 ? 2 : (remaining > 0 || !complete || dir.blocked ? 10 : 0) };
 }
 
 let worst = 0;
@@ -1082,6 +1128,7 @@ for (const city of CITIES) {
   const r = await runCity(city);
   if (r.code === 2) { worst = 2; break; }
   if (r.code === 10) worst = Math.max(worst, 10);
+  if (dir.blocked) { worst = Math.max(worst, 10); break; }
 }
 log(worst === 0 ? "TÜM firmalar işlendi." : worst === 2 ? "REHBER ERİŞİMİ ENGELLİ." : "Süre doldu; sonraki turda devam edilecek.");
 process.exit(worst);

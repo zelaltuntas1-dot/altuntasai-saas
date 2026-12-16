@@ -1,0 +1,63 @@
+name: Lead Veri Tabanı
+
+# Firma rehberini önceden tarar, her firmanın sitesinden e-postayı kazır ve sonucu data/ klasörüne kaydeder.
+# Uygulama (Lead Finder) önce bu hazır veriden getirir: 300 firma saniyeler içinde gelir.
+# Ücretsizdir; müşterilerin hiçbir şey kurmasına gerek yoktur.
+
+on:
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: "Şehirler (virgülle, rehberdeki yazım: istanbul,ankara,izmir)"
+        default: "istanbul"
+      rounds:
+        description: "Tur sayısı (her tur en fazla ~45 dk)"
+        default: "7"
+  schedule:
+    - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — ilk tarama bittikten sonra yalnızca eskiyen kayıtları yeniler (birkaç dakika)
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lead-db
+  cancel-in-progress: false
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      UV_THREADPOOL_SIZE: "64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Tara ve her turda kaydet
+        env:
+          CITIES: ${{ github.event.inputs.cities || 'istanbul' }}
+          ROUNDS: ${{ github.event.inputs.rounds || '7' }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          BUDGET_MIN: "44"
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          for i in $(seq 1 "$ROUNDS"); do
+            echo "::group::Tur $i / $ROUNDS"
+            set +e
+            node crawl-leads.mjs
+            code=$?
+            set -e
+            echo "::endgroup::"
+            git add -A data 2>/dev/null || true
+            if ! git diff --cached --quiet; then
+              git commit -q -m "veri: lead veri tabanı güncellendi (tur $i)"
+              git pull --rebase -q || true
+              git push -q || { sleep 8; git pull --rebase -q || true; git push -q; }
+            fi
+            if [ "$code" = "0" ]; then echo "Tüm firmalar işlendi."; break; fi
+            if [ "$code" = "2" ]; then echo "::error::Firma rehberi bu sunucudan engelli. Günlüğün başındaki satırlara bakın."; exit 1; fi
+          done

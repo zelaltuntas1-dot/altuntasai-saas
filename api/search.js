@@ -55,6 +55,21 @@ function parseBing(html) {
     if (!real) continue;
     out.push({ title: clean(m[2]), url: real, snippet: "" });
   }
+  if (out.length) return out;
+  // Yedek 1: h2 içindeki herhangi bir bağlantı
+  const rx2 = /<h2[^>]*>\s*<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
+  while ((m = rx2.exec(html))) {
+    const real = bingRealUrl(attr("<a " + m[1] + ">", "href"));
+    if (real) out.push({ title: clean(m[2]), url: real, snippet: "" });
+  }
+  if (out.length) return out;
+  // Yedek 2: Bing yönlendirme (ck/a) bağlantılarının tamamı
+  const rx3 = /<a\b([^>]*href="https?:\/\/www\.bing\.com\/ck\/a[^"]*"[^>]*)>([\s\S]*?)<\/a>/gi;
+  while ((m = rx3.exec(html))) {
+    const real = bingRealUrl(attr("<a " + m[1] + ">", "href"));
+    const title = clean(m[2]);
+    if (real && title.length > 3) out.push({ title, url: real, snippet: "" });
+  }
   return out;
 }
 
@@ -92,7 +107,7 @@ async function runEngine(name, fetcher, parser, dbg) {
     if (!r.ok && r.status !== 202) { dbg[name] = "HTTP " + r.status; return []; }
     const html = await r.text();
     const list = parser(html);
-    dbg[name] = `HTTP ${r.status}, ${list.length} sonuç` + (list.length ? "" : (/captcha|anomaly|unusual traffic|robot/i.test(html) ? " (bot koruması)" : ` (sayfa ${html.length} krk)`));
+    dbg[name] = `HTTP ${r.status}, ${list.length} sonuç` + (list.length ? "" : (/captcha|anomaly|unusual traffic|robot/i.test(html) ? " (bot koruması)" : ` (sayfa ${html.length} krk, algo:${(html.match(/b_algo/g) || []).length}, ck:${(html.match(/bing\.com\/ck\/a/g) || []).length})`));
     return list;
   } catch (e) {
     dbg[name] = "hata: " + String((e && e.message) || e).slice(0, 60);
@@ -105,7 +120,7 @@ const ddg = (q, s, dbg) => runEngine("duckduckgo", () => timedFetch("https://htm
   body: new URLSearchParams({ q, s: String(s), dc: String(s + 1), kl: "tr-tr" }).toString()
 }, 8000), parseDdg, dbg);
 
-const bing = (q, s, dbg) => runEngine("bing", () => timedFetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&first=${s + 1}&setlang=tr&cc=tr&count=30`, { headers: HDR }, 8000), parseBing, dbg);
+const bing = (q, s, dbg) => runEngine("bing", () => timedFetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&first=${s + 1}&setlang=tr&cc=tr&mkt=tr-TR&setmkt=tr-TR&count=30`, { headers: HDR }, 8000), parseBing, dbg);
 
 const yahoo = (q, s, dbg) => runEngine("yahoo", () => timedFetch(`https://search.yahoo.com/search?p=${encodeURIComponent(q)}&b=${s + 1}&pz=30&vl=lang_tr`, { headers: HDR }, 8000), parseYahoo, dbg);
 

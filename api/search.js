@@ -137,7 +137,8 @@ async function runEngine(name, fetcher, parser, dbg) {
     if (!r.ok && r.status !== 202) { dbg[name] = "HTTP " + r.status; return []; }
     const html = await r.text();
     const list = parser(html);
-    dbg[name] = `HTTP ${r.status}, ${list.length} sonuç` + (list.length ? "" : (/captcha|anomaly|unusual traffic|robot|rate limit|too many requests/i.test(html) ? " (bot koruması)" : ` (sayfa ${html.length} krk, algo:${(html.match(/b_algo/g) || []).length}, item:${(html.match(/<item>/g) || []).length}, web:${(html.match(/data-type="web"/g) || []).length})`));
+    const firstHosts = list.slice(0, 3).map(x => { try { return new URL(x.url).hostname.replace(/^www\./, ""); } catch (_) { return ""; } }).filter(Boolean).join(", ");
+    dbg[name] = `HTTP ${r.status}, ${list.length} sonuç` + (list.length ? ` → ${firstHosts}` : (/captcha|anomaly|unusual traffic|robot|rate limit|too many requests/i.test(html) ? " (bot koruması)" : ` (sayfa ${html.length} krk, algo:${(html.match(/b_algo/g) || []).length}, item:${(html.match(/<item>/g) || []).length}, web:${(html.match(/data-type="web"/g) || []).length})`));
     return list;
   } catch (e) {
     dbg[name] = "hata: " + String((e && e.message) || e).slice(0, 60);
@@ -153,7 +154,12 @@ const ddg = (q, s, dbg) => runEngine("duckduckgo", () => timedFetch("https://htm
 const BING_COOKIE = "SRCHHPGUSR=SRCHLANG=tr&DM=1; _EDGE_S=mkt=tr-TR&ui=tr-TR; _EDGE_V=1";
 const bing = (q, s, dbg) => runEngine("bing", () => timedFetch(`https://www.bing.com/search?q=${encodeURIComponent(q)}&first=${s + 1}&setlang=tr&cc=TR&mkt=tr-TR&FORM=PERE`, { headers: { ...HDR_BROWSER, "Cookie": BING_COOKIE } }, 8000), parseBing, dbg);
 
-const bingRss = (q, s, dbg) => runEngine("bing-rss", () => timedFetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(q)}&first=${s + 1}&count=30&setlang=tr&cc=TR&mkt=tr-TR`, { headers: { ...HDR_BROWSER, "Accept": "application/rss+xml,application/xml,text/xml,*/*;q=0.8", "Cookie": BING_COOKIE } }, 8000), parseBingRss, dbg);
+// Bing sunucu IP'sini ABD sanıp sorguyu İngilizce pazarda işleyebiliyor ("makine" -> hesap makinesi/hava durumu çöpü).
+// Çözüm: sorguya Türkiye'yi zorlayan operatörler ekleyip her varyantı ayrı çalıştırmak.
+const bingRssRaw = (label, q, s, dbg) => runEngine(label, () => timedFetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(q)}&first=${s + 1}&count=30&setlang=tr&cc=TR&mkt=tr-TR&setmkt=tr-TR`, { headers: { ...HDR_BROWSER, "Accept": "application/rss+xml,application/xml,text/xml,*/*;q=0.8", "Cookie": BING_COOKIE } }, 8000), parseBingRss, dbg);
+const bingRss = (q, s, dbg) => bingRssRaw("bing-rss", q, s, dbg);
+const bingRssTr = (q, s, dbg) => bingRssRaw("bing-rss(site:com.tr)", q + " site:com.tr", s, dbg);
+const bingRssLang = (q, s, dbg) => bingRssRaw("bing-rss(language:tr)", q + " language:tr", s, dbg);
 
 const yahoo = (q, s, dbg) => runEngine("yahoo", () => timedFetch(`https://search.yahoo.com/search?p=${encodeURIComponent(q)}&b=${s + 1}&ei=UTF-8`, { headers: HDR_BROWSER }, 8000), parseYahoo, dbg);
 
@@ -272,7 +278,7 @@ module.exports = async (req, res) => {
     let all;
     if (lists) all = [lists];
     else if (keyed && s > 0 && !serperKey && !(brightKey && brightZone)) all = [[]];   // Tavily sayfalama yapmaz
-    else all = await Promise.all([bingRss(q, s, dbg), bing(q, s, dbg), brave(q, s, dbg), yahoo(q, s, dbg), ddg(q, s, dbg), mojeek(q, s, dbg)]);
+    else all = await Promise.all([bingRssTr(q, s, dbg), bingRssLang(q, s, dbg), bingRss(q, s, dbg), brave(q, s, dbg), yahoo(q, s, dbg), ddg(q, s, dbg), mojeek(q, s, dbg)]);
     const seen = new Set();
     const results = [];
     for (const list of all) {
@@ -295,4 +301,5 @@ module.exports.parseBing = parseBing;
 module.exports.parseYahoo = parseYahoo;
 module.exports.parseMojeek = parseMojeek;
 module.exports.parseBingRss = parseBingRss;
+module.exports._bingRssTr = bingRssTr;
 module.exports.parseBrave = parseBrave;

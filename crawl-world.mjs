@@ -661,6 +661,7 @@ const SOURCE = (["osm", "overture", "both"].includes(String(E.SOURCE || "both").
 const OV_PY = E.OVERTURE_PY || "overture.py";
 const OV_CACHE_DAYS = Number(E.OV_CACHE_DAYS || 10);
 const OV_TIMEOUT_MS = Number(E.OV_TIMEOUT_MS || 330000);
+const OV_KEEP = Number(E.OV_KEEP || 8000);           // Overture'dan şehir başına en çok kaç aday işlensin (süzgeçlerden sonra)
 const NOMINATIM = E.NOMINATIM_URL || "https://nominatim.openstreetmap.org/search";
 const OVERPASS = (E.OVERPASS_URLS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter").split(",").map(s => s.trim()).filter(Boolean);
 const OSM_UA = "AltuntasAI-GrowthOS/1.0 (B2B lead research; https://github.com/zelaltuntas1-dot/altuntasai-saas)";
@@ -1051,7 +1052,7 @@ async function overtureBox(box, iso, tag) {
   const rows = [];
   try { for (const line of fs.readFileSync(outFile, "utf8").split("\n")) { if (line) { try { rows.push(JSON.parse(line)); } catch (_) {} } } } catch (_) {}
   try { fs.unlinkSync(outFile); } catch (_) {}
-  const fmt = a => (a || []).slice(0, 8).map(x => `${x[0]}×${x[1]}`).join(", ");
+  const fmt = a => (a || []).slice(0, 16).map(x => `${x[0]}×${x[1]}`).join(", ");
   log(`${tag}: Overture ${info.release || "?"}: okunan ${info.read || 0}, ilgili kalan ${info.kept || 0} (${info.sec || "?"} sn)`);
   if (info.topKept && info.topKept.length) log(`   kalan kategoriler: ${fmt(info.topKept)}`);
   if (info.topDropped && info.topDropped.length) log(`   elenen kategoriler: ${fmt(info.topDropped)}`);
@@ -1067,7 +1068,7 @@ function ovToEl(r, st) {
   if (name.length < 3 || nameJunk(nn) || L.NONCOMPANY_NAME_RX.test(nn) || /(schule|schulen|krankenhaus|kirche|moschee|kindergarten|universitat|universitaet)\b/.test(nn)) { st.name++; return null; }
   const t = clip(r.t, 160);
   const c = classifyText(r.tp || "") || classifyText(t);   // önce firmanın kendi (özel) kategorisi, sonra üst kategoriler
-  if (!c && !r.b) { st.sector++; return null; }
+  if (!c && !r.b) { st.sector++; const k = (r.tp || "?").slice(0, 40); st.secCats[k] = (st.secCats[k] || 0) + 1; return null; }
   return { id: r.id, n: name, w: r.w || "", e: r.e || "", p: r.p || "", a: clip(r.a, 200), t, c, ov: 1, cf: r.cf || 0 };
 }
 const digitsTail = p => String(p || "").replace(/\D/g, "").slice(-8);
@@ -1263,10 +1264,14 @@ async function runUnit(u) {
         } else { d.updatedAt = new Date().toISOString(); writeJson(file, d); return "retry"; }
         ovGot = { els: [], failed: true };
       } else {
-        const stx = { name: 0, sector: 0 };
-        const seen = new Set(); const list = [];
+        const stx = { name: 0, sector: 0, secCats: {} };
+        const seen = new Set(); let list = [];
         for (const r of rows) { const x = ovToEl(r, stx); if (x && !seen.has(x.id)) { seen.add(x.id); list.push(x); } }
-        log(`${tag}: Overture ${rows.length} ilgili yer → ${list.length} aday (ad ilgisiz ${stx.name}, sektör belirsiz ${stx.sector} elendi)`);
+        const before = list.length;
+        if (list.length > OV_KEEP) list = list.slice(0, OV_KEEP);   // satırlar zaten e-postalılar önce, güven puanına göre sıralı
+        log(`${tag}: Overture ${rows.length} ilgili yer → ${list.length} aday (ad ilgisiz ${stx.name}, sektör belirsiz ${stx.sector} elendi${before > list.length ? ", üst sınırdan kesilen " + (before - list.length) : ""})`);
+        const sc = Object.entries(stx.secCats).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => `${x[0]}×${x[1]}`).join(", ");
+        if (sc) log(`   sektörü belirsiz diye elenen kategoriler: ${sc}`);
         ovGot = { at: Date.now(), els: list };
         writeJson(ovCacheFile, ovGot);
       }

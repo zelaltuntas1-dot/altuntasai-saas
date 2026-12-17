@@ -672,7 +672,10 @@ const SOURCE = (["osm", "overture", "both"].includes(String(E.SOURCE || "both").
 const OV_PY = E.OVERTURE_PY || "overture.py";
 const OV_CACHE_DAYS = Number(E.OV_CACHE_DAYS || 10);
 const OV_TIMEOUT_MS = Number(E.OV_TIMEOUT_MS || 330000);
-const OV_KEEP = Number(E.OV_KEEP || 5000);           // Overture'dan şehir başına en çok kaç aday işlensin (süzgeçlerden sonra)
+const OV_KEEP = Number(E.OV_KEEP || 5000);
+const OV_SOFT_MAX = Number(E.OV_SOFT_MAX === undefined ? 1500 : E.OV_SOFT_MAX);   // adı/kategorisi B2B kanıtı vermeyen ama web sitesi olan Overture adayları (şehir başına üst sınır): yalnızca site İÇERİĞİ (başlık/açıklama/başlıklar) üretici-toptan-ihracat diyorsa alınır; 0 = kapalı
+const RECLASS = String(E.RECLASS === undefined ? "1" : E.RECLASS) !== "0";          // mevcut "genel" firmaların ana sayfasını bir kez okuyup sektörünü bulur
+const RC_VER = 1, SOFT_VER = 1;                                                    // sürüm artarsa şehirler bir kez daha geçilir           // Overture'dan şehir başına en çok kaç aday işlensin (süzgeçlerden sonra)
 const NOMINATIM = E.NOMINATIM_URL || "https://nominatim.openstreetmap.org/search";
 const OVERPASS = (E.OVERPASS_URLS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter").split(",").map(s => s.trim()).filter(Boolean);
 const OSM_UA = "AltuntasAI-GrowthOS/1.0 (B2B lead research; https://github.com/zelaltuntas1-dot/altuntasai-saas)";
@@ -970,6 +973,47 @@ function classifyTags(t) {
   return classifyText(prod);
 }
 
+// ---------------------------------------------------------------- site içeriğinden sektör puanı
+// Başlık / açıklama / anahtar sözcükler / h1-h3 başlıkları / menü bağlantıları = güçlü sinyal; ana sayfa gövdesi = zayıf sinyal.
+// "ABC General Trading LLC" gibi adı sektör söylemeyen firmalar böylece "genel" yerine gerçek sektörüne düşer; ikinci/üçüncü sektörler c2'ye yazılır.
+const CAT_MIN = 6;
+const TEXT_CATS_G = TEXT_CATS.map(([cat, rx]) => [cat, new RegExp(rx.source, "g")]);
+function countRx(rx, s) { rx.lastIndex = 0; let n = 0; while (rx.exec(s)) { if (++n >= 12) break; } return n; }
+function scoreCats(sig, body) {
+  const a = " " + L.normalizeForMatch(sig) + " ", b = " " + L.normalizeForMatch(body) + " ";
+  const out = [];
+  TEXT_CATS_G.forEach(([cat, rx], k) => {
+    const sc = Math.min(countRx(rx, a), 4) * 3 + Math.min(countRx(rx, b), 6);
+    if (sc >= CAT_MIN) out.push({ cat, sc, k });
+  });
+  out.sort((x, y) => y.sc - x.sc || x.k - y.k);
+  return out;
+}
+function pageSignals(raw) {
+  const h = String(raw || "").slice(0, 90000);
+  const title = L.htmlToPlainText((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(h) || [])[1] || "");
+  const metas = [];
+  for (const mm of h.matchAll(/<meta\b[^>]*>/gi)) {
+    const nm = (/(?:name|property)=["']([^"']+)["']/i.exec(mm[0]) || [])[1] || "";
+    if (/^(description|keywords|og:title|og:description|twitter:title|twitter:description)$/i.test(nm)) {
+      const ct = (/content=["']([^"']*)["']/i.exec(mm[0]) || [])[1] || "";
+      if (ct) metas.push(L.htmlToPlainText(ct));
+    }
+    if (metas.length >= 8) break;
+  }
+  const heads = [];
+  for (const mm of h.matchAll(/<h[1-3]\b[^>]*>([\s\S]*?)<\/h[1-3]>/gi)) { const t = L.htmlToPlainText(mm[1]); if (t && t.length <= 140) heads.push(t); if (heads.length >= 16) break; }
+  const anchors = new Set();
+  for (const mm of h.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) { const t = L.htmlToPlainText(mm[1]); if (t && t.length >= 3 && t.length <= 40) anchors.add(t); if (anchors.size >= 80) break; }
+  return { title, desc: metas.join(" "), heads: heads.join(" "), anchors: Array.from(anchors).join(" "), body: L.htmlToPlainText(h).slice(0, 4000) };
+}
+// Sitenin kendi başlık/açıklama/başlıklarında üretici-toptan-ihracat-ekipman gibi B2B ifadesi var mı
+const siteB2b = sg => { const t = [sg.title, sg.desc, sg.heads].join(" "); return b2bEvidence("", "", t, false) || b2bUnicode(t); };
+function classifyFromSite(name, tags, host, sg) {
+  const sc = scoreCats([name, tags, sg.title, sg.desc, sg.heads, String(host || "").replace(/[.-]+/g, " "), sg.anchors].join(" "), sg.body);
+  return sc.map(x => x.cat);
+}
+
 const NAME_JUNK_STEM_RX = / (school|schule|ecole|escuela|scuola|escola|universit|college|kindergarten|church|kirche|eglise|iglesia|chiesa|mosque|moschee|masjid|temple|hospital|krankenhaus|clinic|klinik|pharmac|apotheke|farmacia|restaurant|cafe|hotel|pizz|friseur|barber|dentist|zahnarzt|lawyer|anwalt|avocat|abogado|avvocat|notar|sparkasse|insurance|versicherung|assurance|seguros|municipal|gemeinde|mairie|ayuntamiento|ministry|council|polizei|library|bibliothek|museum|stiftung|foundation|theat|cinema|boulangerie|panaderia|metzgerei|florist|blumen|tattoo|kebab|bistro)/;
 const NAME_JUNK_TOK_RX = / (kita|cami|pub|gym|fitness|salon|praxis|bank|ngo|verein|association|associazione|asociacion|kino|bar|grill|spa|police|comune) /;
 const nameJunk = nn => NAME_JUNK_STEM_RX.test(nn) || NAME_JUNK_TOK_RX.test(nn);
@@ -1080,7 +1124,11 @@ function ovToEl(r, st) {
   const t = clip(r.t, 160);
   const c = classifyText(r.tp || "") || classifyText(t);   // önce firmanın kendi (özel) kategorisi, sonra üst kategoriler
   const ev = c || (B2B_STRICT ? b2bEvidence(name, t, "", false) : r.b);
-  if (!ev) { st.sector++; const k = (r.tp || "?").slice(0, 40); st.secCats[k] = (st.secCats[k] || 0) + 1; return null; }
+  if (!ev) {
+    // Adı/kategorisi B2B kanıtı vermiyor ama web sitesi var: "soft" aday — firma sitesi okununca BAŞLIK/AÇIKLAMA/BAŞLIKLAR üretici-toptan-ihracat diyorsa alınır (processEl)
+    if (OV_SOFT_MAX > 0 && r.w) { st.soft = (st.soft || 0) + 1; return { id: r.id, n: name, w: r.w, e: r.e || "", p: r.p || "", a: clip(r.a, 200), t, c: "", ov: 1, soft: 1, cf: r.cf || 0 }; }
+    st.sector++; const k = (r.tp || "?").slice(0, 40); st.secCats[k] = (st.secCats[k] || 0) + 1; return null;
+  }
   return { id: r.id, n: name, w: r.w || "", e: r.e || "", p: r.p || "", a: clip(r.a, 200), t, c, ov: 1, cf: r.cf || 0 };
 }
 const digitsTail = p => String(p || "").replace(/\D/g, "").slice(-8);
@@ -1142,12 +1190,13 @@ async function processEl(el, c, cityName) {
   const nn = " " + L.normalizeForMatch(name) + " ";
   if (name.length < 3 || nameJunk(nn) || L.NONCOMPANY_NAME_RX.test(nn)) return { st: "j" };
   if (consumerService(name, el.t, "")) return { st: "j" };
-  if (!b2bEvidence(name, el.t, "", !el.ov && el.c)) return { st: "b" };
+  if (!el.soft && !b2bEvidence(name, el.t, "", !el.ov && el.c)) return { st: "b" };
   let host = "";
   const web = L.sanitizeWebsite(el.w);
   if (web) { host = L.extractRootDomain(web); if (!host || L.DIR_BAD_HOST_RX.test(host)) host = ""; }
   const osmEmails = el.e.split(" ").map(x => L.sanitizeEmail(x)).filter(Boolean);
   if (!host && !osmEmails.length) return { st: "n" };
+  if (el.soft && !host) return { st: "n" };
 
   let site = null;
   if (host) {
@@ -1156,14 +1205,17 @@ async function processEl(el, c, cityName) {
   }
   if (!site && !osmEmails.length) return { st: "s" };
 
-  let identityOk = null, ex = null;
+  let identityOk = null, ex = null, sg = null;
   if (site) {
     const plain = site.plain || site.text;
     identityOk = L.checkCompanyIdentity(name, plain);
     const rel = L.assessSectorRelevance({ text: site.text, plain: site.plain }, name, host, "", c.name);
     if (rel.nonCompany || rel.junk) return { st: "j" };
+    sg = pageSignals(site.text);
+    if (el.soft && !siteB2b(sg)) return { st: "b" };                  // soft aday: site kendisi üretici/toptan/ihracat... demiyor
     ex = L.extractContactsFromRawContent(site.text, host, c.name);
   }
+  if (el.soft && !site) return { st: "s" };
   // Aday e-postalar: sitede bulunanlar + OSM'de bu firmaya ait etiketlenmiş olanlar
   const cand = [];
   const push = (em, fromOsm) => { const e = L.sanitizeEmail(em); if (e && !cand.some(x => x.e === e)) cand.push({ e, osm: fromOsm }); };
@@ -1206,7 +1258,10 @@ async function processEl(el, c, cityName) {
   const title = clip(L.htmlToPlainText((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw) || [])[1] || ""), 120);
   const desc = clip((/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i.exec(raw) || /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i.exec(raw) || [])[1] || "", 160);
   if (consumerService(name, el.t, title)) return { st: "j" };
-  const cat = el.c || classifyText([name, el.t, title, desc, host].join(" ")) || "genel";
+  // Sektör: yapısal etiket (OSM/Overture kategorisi) > site içeriği puanı > ad+başlık+açıklama sözcükleri; ikinci/üçüncü sektörler c2
+  const scored = sg ? classifyFromSite(name, el.t, host, sg) : [];
+  const cat = el.c || scored[0] || classifyText([name, el.t, title, desc, host].join(" ")) || "genel";
+  const c2 = scored.filter(x => x !== cat).slice(0, 2);
   return {
     st: "ok",
     lead: {
@@ -1216,7 +1271,8 @@ async function processEl(el, c, cityName) {
       whatsapp: (ex && ex.whatsapp) || "", address: clip((ex && ex.address) || el.a, 220), linkedin: (ex && ex.linkedin) || "", instagram: (ex && ex.instagram) || "",
       decisionMaker: clip(ex && ex.decisionMaker, 90), contactUrl: (site && site.contactUrl) || "", pagesScanned: site ? (site.pages || []).length : 0,
       guessed: false, identityOk, locationOk: true, osm: !el.ov, src: site ? (best.osm ? (el.ov ? "overture+site" : "osm+site") : "site") : (el.ov ? "overture" : "osm"),
-      tags: clip([el.t, cat].join(" "), 160), title, desc, verifiedAt: today()
+      tags: clip([el.t, cat].join(" "), 160), title, desc, verifiedAt: today(),
+      ...(c2.length ? { c2 } : {}), ...(el.soft ? { ev: 1 } : {}), rc: RC_VER
     }
   };
 }
@@ -1254,7 +1310,7 @@ function cleanOvLeads(d) {
   const isOv = l => l && /^g[0-9a-f]{14}$/.test(String(l.id));
   d.leads = d.leads.filter(l => {
     if (l && consumerService(l.name, l.tags, l.title)) return false;             // tüketici hizmeti (tüm kaynaklar)
-    if (l && !b2bEvidence(l.name, l.tags, l.title, l.osm && l.cat && l.cat !== "genel")) return false;   // B2B kanıtı yok
+    if (l && !l.ev && !b2bEvidence(l.name, l.tags, l.title, l.osm && l.cat && l.cat !== "genel")) return false;   // B2B kanıtı yok
     if (!isOv(l)) return true;                                                  // aşağısı yalnız Overture kayıtları
     const tx = String(l.tags || "").toLowerCase().replace(/_/g, " ");
     return !(OV_DENY_RX.test(tx) && !OV_STRONG_RX.test(tx));
@@ -1270,23 +1326,73 @@ function cleanOvLeads(d) {
   return before - d.leads.length;
 }
 
+// ---------------------------------------------------------------- mevcut "genel" firmaları yeniden sınıflandırma
+// Daha önce yalnız ad/başlık/açıklamaya bakılarak "genel" kalan firmaların ana sayfası (başlık, açıklama, anahtar sözcük, başlıklar, menü, gövde)
+// bir kez okunur; sektörü bulunursa cat/c2 güncellenir. l.rc = sürüm işareti (başarısız da olsa tekrar denenmez). Süre biterse kaldığı yerden sürer.
+async function siteHome(host) {
+  for (const u of [`https://${host}/`, `https://www.${host}/`]) { const r = await sitePage(u, 7000); if (r) return r; }
+  return null;
+}
+async function reclassCity(d, cityName, c, file) {
+  const tag = `[${c.iso}] ${cityName}`;
+  const todo = d.leads.filter(l => l && l.website && (!l.cat || l.cat === "genel") && l.rc !== RC_VER);
+  if (!todo.length) { d.rcV = RC_VER; return { partial: false, changed: 0 }; }
+  let i = 0, changed = 0, fail = 0, last = Date.now(), stopped = false;
+  const worker = async () => {
+    while (i < todo.length) {
+      if (timeLeft() < 40000) { stopped = true; return; }
+      const l = todo[i++];
+      let r = null;
+      try { r = await siteHome(l.website); } catch (_) {}
+      l.rc = RC_VER;
+      if (!r) { fail++; continue; }
+      const sg = pageSignals(r.text);
+      const cats = classifyFromSite(l.name, String(l.tags || "").replace(/\bgenel\b/g, " "), l.website, sg);
+      if (cats.length) {
+        l.cat = cats[0];
+        const c2 = cats.slice(1, 3); if (c2.length) l.c2 = c2;
+        l.tags = clip([String(l.tags || "").replace(/\bgenel\b/g, "").trim(), cats[0]].filter(Boolean).join(" "), 160);
+        changed++;
+      }
+      if (!l.title && sg.title) l.title = clip(sg.title, 120);
+      if (!l.desc) { const dm = /<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i.exec(r.text) || /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i.exec(r.text); if (dm) l.desc = clip(dm[1], 160); }
+      if (Date.now() - last > 60000) { last = Date.now(); d.updatedAt = new Date().toISOString(); writeJson(file, d); log(`${tag}: sektör yeniden sınıflandırma ${Math.min(i, todo.length)}/${todo.length} • taşınan ${changed}`); }
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(WORKERS, todo.length) }, worker));
+  if (!stopped) d.rcV = RC_VER;
+  d.updatedAt = new Date().toISOString(); writeJson(file, d);
+  log(`${tag}: sektör yeniden sınıflandırma ${stopped ? "yarım" : "bitti"} — ${Math.min(i, todo.length)}/${todo.length} firma okundu, ${changed} tanesi gerçek sektörüne taşındı (site açılmadı ${fail})`);
+  return { partial: stopped, changed };
+}
+
 // ---------------------------------------------------------------- şehir birimi
 async function runUnit(u) {
   const c = u.country, cs = slug(u.city);
   const file = cityFile(c, cs);
   let d = loadJson(file, null);
   const wantOv = SOURCE !== "osm" && !OV.off;           // bu şehirde Overture da kullanılacak mı
-  const wantOsm = SOURCE !== "overture";
-  const fresh = d && d.doneAt && dayNum() - Math.floor(Date.parse(d.doneAt) / 86400000) < REFRESH_DAYS;
+  const needSoft = OV_SOFT_MAX > 0 && wantOv && Boolean(d) && Boolean(d.ov) && d.softV !== SOFT_VER;   // eskiden soft aday olmadan bitmiş şehir: yalnız Overture ile bir kez daha geçilir (OSM yeniden sorgulanmaz)
+  const wantOsm = SOURCE !== "overture" && !needSoft;
+  const fresh = d && d.doneAt && dayNum() - Math.floor(Date.parse(d.doneAt) / 86400000) < REFRESH_DAYS && !needSoft;
   const cleaned = d ? cleanOvLeads(d) : 0;
+  // Mevcut "genel" firmaların sektörünü site içeriğinden bul (bir kez)
+  let rcChanged = 0;
+  if (RECLASS && d && Array.isArray(d.leads) && d.leads.length && d.rcV !== RC_VER) {
+    const rr = await reclassCity(d, u.city, c, file);
+    rcChanged = rr.changed;
+    if (rr.partial) return "partial";
+  }
   // Eskiden yalnız OSM ile bitmiş şehir: Overture açıksa bir kez daha geçilir (yeni adaylar eklenir, eski firmalar korunur)
   if (fresh && (!wantOv || d.ov)) {
+    if (rcChanged && !cleaned) return "done";
     if (cleaned) { d.updatedAt = new Date().toISOString(); writeJson(file, d); log(`[${c.iso}] ${u.city}: eski kayıtlardan ${cleaned} ilgisiz/fazla Overture firması temizlendi (kalan ${d.leads.length})`); return "done"; }
     return "skip";
   }
   if (!d) d = { v: 1, city: u.city, country: c.name, iso: c.iso, leads: [], rej: {}, clean: OV_CLEAN_VER };
   if (cleaned) log(`[${c.iso}] ${u.city}: eski kayıtlardan ${cleaned} ilgisiz/fazla Overture firması temizlendi`);
   if (fresh && wantOv && !d.ov) delete d.doneAt;
+  if (needSoft) delete d.doneAt;
   d.leads = d.leads || []; d.rej = d.rej || {};
   const tag = `[${c.iso}] ${u.city}`;
 
@@ -1344,7 +1450,8 @@ async function runUnit(u) {
         for (const r of rows) { const x = ovToEl(r, stx); if (x && !seen.has(x.id)) { seen.add(x.id); list.push(x); } }
         const before = list.length;
         // Sektörü belli (kategori kodlu) firmalar önce; sonra sektörü belirsiz "genel" olanlar. Sıralama kararlı: grup içinde e-postalılar/güven puanı sırası korunur
-        list = list.map((x, k) => ({ x, k })).sort((a, b) => (Number(Boolean(b.x.c)) - Number(Boolean(a.x.c))) || (a.k - b.k)).map(o => o.x);
+        list = list.map((x, k) => ({ x, k })).sort((a, b) => (Number(!a.x.soft) - Number(!b.x.soft)) * -1 || (Number(Boolean(b.x.c)) - Number(Boolean(a.x.c))) || (a.k - b.k)).map(o => o.x);
+        if (OV_SOFT_MAX > 0) { let nsoft = 0; list = list.filter(x => !x.soft || ++nsoft <= OV_SOFT_MAX); }
         if (list.length > OV_KEEP) list = list.slice(0, OV_KEEP);
         log(`${tag}: Overture ${rows.length} ilgili yer → ${list.length} aday (ad ilgisiz ${stx.name}, sektör belirsiz ${stx.sector} elendi${before > list.length ? ", üst sınırdan kesilen " + (before - list.length) : ""})`);
         const sc = Object.entries(stx.secCats).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => `${x[0]}×${x[1]}`).join(", ");
@@ -1362,15 +1469,15 @@ async function runUnit(u) {
     els = m.els;
     log(`${tag}: kaynaklar → OSM ${osmEls.length} + Overture ${ovEls.length} (tekrar ${m.dup}) = ${els.length} aday`);
   }
-  d.osmTotal = els.length;
-  d.srcCount = { osm: osmEls.length, ov: ovEls.length };
+  if (!needSoft) { d.osmTotal = els.length; d.srcCount = { osm: osmEls.length, ov: ovEls.length }; }
 
   // 3) kuyruk: bu şehirde işlenmemiş, başka şehirde yer almamış olanlar
   const seenIds = seenFor(c);
   const have = new Set(d.leads.map(l => l.id));
   const now = dayNum();
-  const queue = els.filter(x => !have.has(x.id) && !(seenIds.get(x.id) && seenIds.get(x.id) !== cs) && !(d.rej[x.id] && now - d.rej[x.id] < REJECT_DAYS));
-  queue.sort((a, b) => (Number(Boolean(b.e)) - Number(Boolean(a.e))) || (Number(Boolean(b.w)) - Number(Boolean(a.w))) || ((b.cf || 0) - (a.cf || 0)));
+  const haveHosts = new Set(d.leads.map(l => l && l.website).filter(Boolean));       // aynı site zaten kayıtlıysa (ör. OSM'den gelmişse) Overture kopyası alınmaz
+  const queue = els.filter(x => !have.has(x.id) && !(seenIds.get(x.id) && seenIds.get(x.id) !== cs) && !(d.rej[x.id] && now - d.rej[x.id] < REJECT_DAYS) && !(x.w && haveHosts.has(hostKey(x.w))));
+  queue.sort((a, b) => (Number(Boolean(a.soft)) - Number(Boolean(b.soft))) || (Number(Boolean(b.e)) - Number(Boolean(a.e))) || (Number(Boolean(b.w)) - Number(Boolean(a.w))) || ((b.cf || 0) - (a.cf || 0)));
   log(`${tag}: ${els.length} aday, işlenecek ${queue.length}, hazır ${d.leads.length}`);
 
   const st = { ok: 0, j: 0, n: 0, s: 0, e: 0 };
@@ -1393,7 +1500,7 @@ async function runUnit(u) {
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, queue.length)) }, worker));
   const complete = !stopped && i >= queue.length;
-  if (complete) { d.doneAt = today(); if (wantOv && !d.ovFailed) d.ov = true; delete d.ovTry; }
+  if (complete) { d.doneAt = today(); if (wantOv && !d.ovFailed) { d.ov = true; d.softV = SOFT_VER; } d.rcV = RC_VER; delete d.ovTry; }
   // eski reddedilenleri temizle (dosya şişmesin)
   for (const k of Object.keys(d.rej)) if (now - d.rej[k] >= REJECT_DAYS) delete d.rej[k];
   flush(true);

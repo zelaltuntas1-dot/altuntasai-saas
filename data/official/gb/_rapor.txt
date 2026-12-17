@@ -1,44 +1,59 @@
-Resmî liste içe aktarma raporu — 2026-12-17 21:48 UTC
+Resmî liste içe aktarma raporu — 2026-12-17 23:25 UTC
 Sayfa: https://www.data.gov.uk/dataset/595901f1-b613-475e-a32b-c02c0085675d/establishments-approved-to-export-gb → 2 uygun XLSX bulundu
   indirildi: ts/List of Establishments in non-EU countries approved to export animal products to GB - 16 December 2026.xlsx
   indirildi: amazonaws.com/data.defra.gov.uk/Food/cert/auth_establishments/List of EU and EFTA approved establishments.xlsx
   [AB dışı ülkelerin GB'ye ] sayfa 'Data': başlık satırı 1, sütunlar: country='Country', cat='SectorSection', approval='AuthorisationNumber', name='FacilityName', city='City' • 27102 veri satırı
-      → alınan 0, atılan 27102
-  [AB dışı ülkelerin GB'ye ] sayfa 'Activity Codes': başlık satırı 1, sütunlar: approval='Code', name='Name' • 23 veri satırı
-      → alınan 0, atılan 23
-  [AB dışı ülkelerin GB'ye ] sayfa 'Remark Codes': başlık satırı 1, sütunlar: approval='Code', name='Name' • 80 veri satırı
-      → alınan 0, atılan 80
-  [AB dışı ülkelerin GB'ye ] sayfa 'Country Look-up': başlık satırı bulunamadı (136 satır) — atlandı
-  [AB dışı ülkelerin GB'ye ] sayfa 'Sector Section Look-up': başlık satırı bulunamadı (30 satır) — atlandı
-  [AB dışı ülkelerin GB'ye ] sayfa 'Delisted': başlık satırı 1, sütunlar: country='Country Name', cat='Section', approval='Authorisation Number', name='Facility Name', address='Street Address', city='City Name' • 4280 veri satırı
-      → alınan 3276, atılan 1004
+      → alınan 0, atılan 27102  (neden: {'ülke tanınmadı': 27102})
+        tanınmayan ülke değerleri: 'US_United States of America'×3797; 'CN_China'×2989; 'CA_Canada'×1449; 'NZ_New Zealand'×1311; 'TR_Turkey'×1225; 'RU_Russian Federation'×1179
+  [AB dışı ülkelerin GB'ye ] sayfa 'Delisted': LİSTEDEN ÇIKARILMIŞ/İPTAL kayıtları — kullanılmadı
   [AB ve EFTA onaylı işletm] sayfa 'Sheet1': başlık satırı bulunamadı (864 satır) — atlandı
+        örnek satır: Country | Chapter | SectorSection | Link
+        örnek satır: Austria (AT) | Food | Eggs and egg products (EEP) | Establishment list - TRACES 
+        örnek satır: Austria (AT) | Food | Frogs' legs and snails (FLS) | Establishment list - TRACES 
+        örnek satır: Austria (AT) | Food | General activity establishme | Establishment list - TRACES 
 
-Birleştirilmiş toplam: 3037 işletme, 42 ülke
-  us: 1272  IX:854 X:249 VIII:60 II:56 XI:31 XVI:23
-  cn: 249  IX:224 XIV:18 III:4 XI:3
-  vn: 190  IX:178 XII:12 VIII:3 XV:1
-  pa: 115  IX:115
-  mx: 111  IX:111
-  ua: 105  X:55 XII:25 IX:17 XI:4 III:2 VI:2
-  ma: 99  IX:76 VIII:14 XII:5 XIV:4
-  au: 98  IX:53 X:24 VII:11 II:9 VIII:4 VI:2
-  nz: 89  IX:34 X:24 VIII:17 II:14 IV:12 XIV:6
-  ec: 76  IX:76
-  ca: 70  IX:53 VIII:17 X:7 VII:3 III:1 II:1
-  ph: 67  IX:67
-  tw: 60  IX:60
-  cl: 59  IX:57 VIII:2 II:1 III:1 VI:1 VII:1
-  th: 49  IX:33 VII:11 VI:5
-  in: 48  IX:48
-  ar: 48  IX:48
-  pe: 48  IX:48
-  jp: 47  IX:41 XIV:4 VIII:2
-  co: 19  IX:17 XIV:2
-  mg: 15  IX:15
-  gh: 13  IX:13
-  ng: 13  IX:13
-  za: 9  IX:4 IV:3 V:1 VII:1 II:1
-  mu: 8  IX:8
+Birleştirilmiş toplam: 0 işletme, 0 ülke
 
-SONUÇ: yazıldı (data/official/gb)
+SONUÇ: YAZILMADI — beklenenden az veri (en az 300 işletme ve 5 ülke gerekli). Sütun/sayfa satırlarına bakın; dosya biçimi değişmiş olabilir.
+  eski (v1) dosya kaldırıldı: ar.json
+  eski (v1) dosya kaldırıldı: gh.json
+  eski (v1) dosya kaldırıldı: pa.json
+  eski (v1) dosya kaldırıldı: ci.json
+  eski (v1) dosya kaldırıldı: pe.json
+  eski (v1) dosya kaldırıldı: ba.json
+  eski (v1) dosya kaldırıldı: th.json
+  eski (v1) dosya kaldırıldı: ni.json
+  eski (v1) dosya kaldırıldı: my.json
+  eski (v1) dosya kaldırıldı: by.json
+  eski (v1) dosya kaldırıldı: jp.json
+  eski (v1) dosya kaldırıldı: ph.json
+  eski (v1) dosya kaldırıldı: br.json
+  eski (v1) dosya kaldırıldı: co.json
+  eski (v1) dosya kaldırıldı: bw.json
+  eski (v1) dosya kaldırıldı: cn.json
+  eski (v1) dosya kaldırıldı: in.json
+  eski (v1) dosya kaldırıldı: mk.json
+  eski (v1) dosya kaldırıldı: au.json
+  eski (v1) dosya kaldırıldı: jm.json
+  eski (v1) dosya kaldırıldı: ua.json
+  eski (v1) dosya kaldırıldı: py.json
+  eski (v1) dosya kaldırıldı: mu.json
+  eski (v1) dosya kaldırıldı: ma.json
+  eski (v1) dosya kaldırıldı: cl.json
+  eski (v1) dosya kaldırıldı: pg.json
+  eski (v1) dosya kaldırıldı: nz.json
+  eski (v1) dosya kaldırıldı: gt.json
+  eski (v1) dosya kaldırıldı: za.json
+  eski (v1) dosya kaldırıldı: mg.json
+  eski (v1) dosya kaldırıldı: ca.json
+  eski (v1) dosya kaldırıldı: uy.json
+  eski (v1) dosya kaldırıldı: ng.json
+  eski (v1) dosya kaldırıldı: mm.json
+  eski (v1) dosya kaldırıldı: tw.json
+  eski (v1) dosya kaldırıldı: ec.json
+  eski (v1) dosya kaldırıldı: vn.json
+  eski (v1) dosya kaldırıldı: mx.json
+  eski (v1) dosya kaldırıldı: gl.json
+  eski (v1) dosya kaldırıldı: ug.json
+  eski (v1) dosya kaldırıldı: cr.json
+  eski (v1) dosya kaldırıldı: us.json

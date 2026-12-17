@@ -82,7 +82,7 @@ jobs:
           PROXY_URL: ${{ secrets.PROXY_URL }}
           BUDGET_MIN: "44"
           WORKERS: "48"
-          DIR_GAP_MS: "160"
+          DIR_GAP_MS: "300"
           COMMIT_EVERY: "2"
         run: |
           git config user.name "altuntasai-bot"

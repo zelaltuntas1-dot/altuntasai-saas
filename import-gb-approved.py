@@ -38,6 +38,16 @@ def country_iso(v):
     t = str(v or "").strip()
     if not t:
         return ""
+    m = re.fullmatch(r"([A-Za-z]{2,3})\s*[_:]\s*(.+)", t)          # Defra: "US_United States of America", "CN_China"
+    if m:
+        nm = _norm(m.group(2))
+        if nm in NAME2ISO:
+            return NAME2ISO[nm]
+        code = m.group(1).upper()
+        if len(code) == 3 and code in ISO3:
+            return ISO3[code].lower()
+        if len(code) == 2:
+            return code.lower()
     if re.fullmatch(r"[A-Za-z]{3}", t) and t.upper() in ISO3:
         return ISO3[t.upper()].lower()
     n = _norm(t)
@@ -189,6 +199,9 @@ def parse_xlsx(path, label, rep):
             continue
         hd = detect_header(rows)
         if not hd:
+            if any("traces" in str(c).lower() for r in rows[:60] for c in r if c):
+                rep.append(f"  [{label[:24]}] sayfa '{ws.title}': yalnızca AB TRACES sistemine BAĞLANTILAR var ({len(rows)} satır), işletme listesi yok — atlandı")
+                continue
             rep.append(f"  [{label[:24]}] sayfa '{ws.title}': başlık satırı bulunamadı ({len(rows)} satır) — atlandı")
             for ex in rows[:4]:
                 rep.append("        örnek satır: " + " | ".join(str(c)[:28] for c in ex[:9]))
@@ -198,6 +211,24 @@ def parse_xlsx(path, label, rep):
         rep.append(f"  [{label[:24]}] sayfa '{ws.title}': başlık satırı {hi + 1}, sütunlar: " + ", ".join(f"{k}='{cells[v]}'" for k, v in mp.items()) + f" • {len(rows) - hi - 1} veri satırı")
         sheet_iso = country_iso(ws.title)
         catcols = [ci for ci, h in enumerate(cells) if h and ci not in (mp.get("name"), mp.get("address"), mp.get("city"), mp.get("country"), mp.get("approval")) and re.search(r"section|categor|product|commodit|activit|species|scope|approved|type|class|meat|milk|fish|egg|dairy|poultry|gelatin|collagen", h, re.I)]
+        prof = [collections.Counter() for _ in cells]
+        for row in rows[hi + 1:]:
+            for ci in range(min(len(cells), len(row))):
+                v = row[ci]
+                if v is None or not str(v).strip():
+                    continue
+                k = str(v).strip()[:45]
+                if k in prof[ci] or len(prof[ci]) < 120:
+                    prof[ci][k] += 1
+        skip_prof = {mp.get("name"), mp.get("approval"), mp.get("city"), mp.get("address")}
+        for ci, h in enumerate(cells):
+            if not h or ci in skip_prof or not prof[ci]:
+                continue
+            pc = prof[ci]
+            if len(pc) <= 60:
+                rep.append(f"        sütun '{h[:30]}' değerleri: " + "; ".join(f"{k}×{n}" for k, n in pc.most_common(40)))
+            else:
+                rep.append(f"        sütun '{h[:30]}': çok değişik değer; örnek: " + "; ".join(list(pc)[:4]))
         kept = skipped = 0
         why = collections.Counter(); bad_c = collections.Counter(); bad_s = collections.Counter()
         for row in rows[hi + 1:]:
@@ -229,9 +260,9 @@ def parse_xlsx(path, label, rep):
             kept += 1
         rep.append(f"      → alınan {kept}, atılan {skipped}" + (f"  (neden: {dict(why)})" if why else ""))
         if bad_c:
-            rep.append("        tanınmayan ülke değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_c.most_common(6)))
+            rep.append("        tanınmayan ülke değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_c.most_common(20)))
         if bad_s:
-            rep.append("        tanınmayan kategori değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_s.most_common(6)))
+            rep.append("        tanınmayan kategori değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_s.most_common(30)))
     return out
 
 def main():

@@ -2,17 +2,20 @@ name: Lead Veri Tabanı
 
 # Firma rehberini önceden tarar, her firmanın sitesinden e-postayı kazır ve sonucu data/ klasörüne kaydeder.
 # Uygulama (Lead Finder) önce bu hazır veriden getirir: 300 firma saniyeler içinde gelir.
-# Ücretsizdir; müşterilerin hiçbir şey kurmasına gerek yoktur.
+# Depo PUBLIC ise iller aynı anda birçok bilgisayara bölünür (hızlı); PRIVATE ise tek bilgisayar kullanılır (aylık kotayı yakmaz).
 
 on:
   workflow_dispatch:
     inputs:
       cities:
-        description: "Şehirler: all = 81 ilin hepsi (büyükten küçüğe), ya da virgülle: istanbul,ankara,izmir"
+        description: "Şehirler: all = 81 ilin hepsi, ya da virgülle: istanbul,ankara,izmir"
         default: "all"
       rounds:
         description: "Tur sayısı (her tur en fazla ~45 dk)"
-        default: "7"
+        default: "6"
+      shards:
+        description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20)"
+        default: "14"
   schedule:
     - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — tüm illeri kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
 
@@ -24,9 +27,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      count: ${{ steps.p.outputs.count }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.inputs.shards || '14' }}
+        run: |
+          PRIVATE=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}" | jq -r '.private' || echo unknown)
+          if [ "$PRIVATE" = "false" ]; then N="$WANT"; else N=1; fi
+          case "$N" in ''|*[!0-9]*) N=1;; esac
+          [ "$N" -ge 1 ] || N=1
+          [ "$N" -le 20 ] || N=20
+          echo "Depo özel mi: $PRIVATE -> $N bilgisayar"
+          echo "count=$N" >> "$GITHUB_OUTPUT"
+          echo "shards=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
+
   crawl:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
     env:
       UV_THREADPOOL_SIZE: "64"
     steps:
@@ -40,32 +69,44 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .cache
-          key: lead-cache-${{ github.run_id }}
+          key: lead-cache-${{ matrix.shard }}-${{ github.run_id }}
           restore-keys: |
-            lead-cache-
+            lead-cache-${{ matrix.shard }}-
 
-      - name: Tara ve her turda kaydet
+      - name: Tara ve kaydet
         env:
           CITIES: ${{ github.event.inputs.cities || 'all' }}
-          ROUNDS: ${{ github.event.inputs.rounds || '7' }}
+          ROUNDS: ${{ github.event.inputs.rounds || '6' }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.plan.outputs.count }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           BUDGET_MIN: "44"
+          COMMIT_EVERY: "2"
         run: |
           git config user.name "altuntasai-bot"
           git config user.email "altuntasai-bot@users.noreply.github.com"
           for i in $(seq 1 "$ROUNDS"); do
-            echo "::group::Tur $i / $ROUNDS"
+            echo "::group::Bilgisayar $SHARD / $SHARDS — Tur $i / $ROUNDS"
             set +e
             node crawl-leads.mjs
             code=$?
             set -e
             echo "::endgroup::"
-            git add -A data 2>/dev/null || true
-            if ! git diff --cached --quiet; then
-              git commit -q -m "veri: lead veri tabanı güncellendi (tur $i)"
-              git pull --rebase -q || true
-              git push -q || { sleep 8; git pull --rebase -q || true; git push -q; }
+            last=0
+            if [ "$code" != "10" ] || [ "$i" = "$ROUNDS" ]; then last=1; fi
+            if [ $((i % COMMIT_EVERY)) = 0 ] || [ "$last" = "1" ]; then
+              git add -A data 2>/dev/null || true
+              if ! git diff --cached --quiet; then
+                git commit -q -m "veri: lead veri tabanı güncellendi (bilgisayar $SHARD, tur $i)"
+                ok=0
+                for t in 1 2 3 4 5 6 7 8; do
+                  if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+                  git rebase --abort 2>/dev/null || true
+                  sleep $((RANDOM % 20 + 5))
+                done
+                if [ "$ok" != "1" ]; then echo "::warning::veri gönderilemedi (bilgisayar $SHARD)"; fi
+              fi
             fi
-            if [ "$code" = "0" ]; then echo "Tüm firmalar işlendi."; break; fi
+            if [ "$code" = "0" ]; then echo "Bu bilgisayarın tüm işleri bitti."; break; fi
             if [ "$code" = "2" ]; then echo "::error::Firma rehberi bu sunucudan engelli. Günlüğün başındaki satırlara bakın."; exit 1; fi
           done

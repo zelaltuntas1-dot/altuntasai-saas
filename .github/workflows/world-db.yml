@@ -1,10 +1,11 @@
 name: Dünya Lead Veri Tabanı
 
-# Türkiye dışındaki ülkelerin şehirlerinde: OpenStreetMap'ten firmaları bulur, her firmanın web sitesinden
+# Türkiye dışındaki ülkelerin şehirlerinde: Overture Maps (ve OpenStreetMap) kayıtlarından firmaları bulur
+# (okul, hastane, ibadethane, devlet kurumu, otel, restoran gibi ilgisizler elenir), her firmanın web sitesinden
 # e-posta ve telefonu kazır, sonucu data/world/<ülke>/<şehir>.json olarak kaydeder.
 # Uygulama (Lead Finder) ülke + şehir seçilince önce bu hazır veriden getirir.
 # Türkiye taraması (lead-db.yml) ile AYNI ANDA çalışabilir: bu iş akışı varsayılan olarak 6 bilgisayar kullanır
-# (GitHub ücretsiz planda toplam 20 eş zamanlı iş sınırı var: Türkiye 14 + Dünya 6 = 20).
+# (Pratikte GitHub aynı anda ~8 işi çalıştırıyor: Türkiye 6 + Dünya 2 = 8 önerilir.)
 
 on:
   workflow_dispatch:
@@ -16,8 +17,11 @@ on:
         description: "Tur sayısı (her tur en fazla ~45 dk)"
         default: "6"
       shards:
-        description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20)"
-        default: "6"
+        description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20). Türkiye 6 ile birlikte çalışırken 2 önerilir"
+        default: "2"
+      source:
+        description: "Aday kaynağı: both = Overture + OpenStreetMap (önerilen), overture, osm"
+        default: "both"
   schedule:
     - cron: "47 1 * * *"   # her gün TR saatiyle 04:47 — kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
 
@@ -39,7 +43,7 @@ jobs:
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
-          WANT: ${{ github.event.inputs.shards || '6' }}
+          WANT: ${{ github.event.inputs.shards || '2' }}
         run: |
           PRIVATE=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}" | jq -r '.private' || echo unknown)
           if [ "$PRIVATE" = "false" ]; then N="$WANT"; else N=1; fi
@@ -67,6 +71,17 @@ jobs:
         with:
           node-version: 20
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Overture Maps verisini okumak için DuckDB (kurulamazsa tarama yalnızca OpenStreetMap ile sürer)
+      - name: DuckDB kur
+        continue-on-error: true
+        run: |
+          python -m pip install --quiet duckdb
+          python -c "import duckdb; print('duckdb', duckdb.__version__)"
+
       # OpenStreetMap aday listeleri bir sonraki turda/günde yeniden indirilmesin
       - uses: actions/cache@v4
         with:
@@ -78,6 +93,7 @@ jobs:
       - name: Tara ve kaydet
         env:
           COUNTRIES: ${{ github.event.inputs.countries || 'all' }}
+          SOURCE: ${{ github.event.inputs.source || 'both' }}
           ROUNDS: ${{ github.event.inputs.rounds || '6' }}
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ needs.plan.outputs.count }}

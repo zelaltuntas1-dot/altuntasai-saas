@@ -1,59 +1,44 @@
-Resmî liste içe aktarma raporu — 2026-12-17 23:25 UTC
+Resmî liste içe aktarma raporu — 2026-12-17 23:35 UTC
 Sayfa: https://www.data.gov.uk/dataset/595901f1-b613-475e-a32b-c02c0085675d/establishments-approved-to-export-gb → 2 uygun XLSX bulundu
   indirildi: ts/List of Establishments in non-EU countries approved to export animal products to GB - 16 December 2026.xlsx
   indirildi: amazonaws.com/data.defra.gov.uk/Food/cert/auth_establishments/List of EU and EFTA approved establishments.xlsx
   [AB dışı ülkelerin GB'ye ] sayfa 'Data': başlık satırı 1, sütunlar: country='Country', cat='SectorSection', approval='AuthorisationNumber', name='FacilityName', city='City' • 27102 veri satırı
-      → alınan 0, atılan 27102  (neden: {'ülke tanınmadı': 27102})
-        tanınmayan ülke değerleri: 'US_United States of America'×3797; 'CN_China'×2989; 'CA_Canada'×1449; 'NZ_New Zealand'×1311; 'TR_Turkey'×1225; 'RU_Russian Federation'×1179
+        sütun 'Country': çok değişik değer; örnek: AE_United Arab Emirates; AF_Afghanistan; AG_Antigua and Barbuda; AL_Albania
+        sütun 'SectorSection' değerleri: Food_Section VIII_Fishery products×11569; Animal-by-products_Section IV_Processing plan×2518; Animal-by-products_Section III_Other facility×2185; Food_Section IX_raw milk or dairy products or×1426; Animal-by-products_Section VI_Game trophies p×1230; Animal-by-products_Section V_Petfood plants(I×1113; Food_Section VII_Live bivalve molluscs×818; Food_Section I_Meat of domestic ungulates×707; Food_Section X_Eggs and egg products×685; Animal-by-products_Section VII_Plants or esta×583; Food_Section VI_Meat products×562; Food_Section XIII_Treated stomachs or bladder×456; Animal-by-products_Section VIII_Fertiliser an×401; Animal-by-products_Section I_Slaughterhouses×375; Animal-by-products_Section IX_Storage of deri×348; Food_Section II_Meat from poultry and lagomor×320; Animal-by-products_Section II_Dairy plants×285; Animal-by-products_Section X_Blood and blood ×247; Food_Section V_Minced meat or meat preparatio×245; Semen-and-Embryo_Section II_Embryo team×189; Semen-and-Embryo_Section I_Semen centers×150; Food_Section XV_Collagen×132; Food_Section XI_Frogs legs and snails×124; Food_Section XIV_Gelatine×122; Food_Section III_Meat of farmed game×114; Food_Section IV_Wild game meat×92; Food_Section XIV-XV_Treated raw material for ×70; Food_Section XII_Rendered animal fats and gre×21; Food_Section XIV-XVbis_Raw materials for the ×3; In accordance with adopted legislation, Colla×1; Semen and embryo_Section II_Embryo team×1; Animal by-products_Processing plants_Section ×1
+        sütun 'Region': çok değişik değer; örnek: Sharjah; Abu Dhabi; Dubai; `Ajman
+        sütun 'Activities': çok değişik değer; örnek: CAT3; CAT3, CAT2; PP; SCC
+        sütun 'Remarks': çok değişik değer; örnek: Cdr; Cdr, 31; Aq, 62; 62, Aq
+        sütun 'DateOfRequest': çok değişik değer; örnek: 17/11/2022; 11/10/2011; 27/02/2012; 03/01/2017
+      → alınan 17999, atılan 9103  (neden: {'kategori tanınmadı': 9103})
+        tanınmayan kategori değerleri: 'Animal-by-products_Section IV_Processing plants CAT3 Animal-'×2478; 'Animal-by-products_Section III_Other facility for the collec'×2185; 'Animal-by-products_Section V_Petfood plants(Including plants'×1113; 'Animal-by-products_Section VI_Game trophies plants CAT3 Anim'×609; 'Animal-by-products_Section VII_Plants or establishments manu'×583; 'Animal-by-products_Section VIII_Fertiliser and soil improver'×401; 'Animal-by-products_Section I_Slaughterhouses CAT3 Animal-by-'×368; 'Animal-by-products_Section IX_Storage of derived products CA'×348; 'Animal-by-products_Section VI_Game trophies plants CAT2, CAT'×344; 'Animal-by-products_Section VI_Game trophies plants CAT3, CAT'×267; 'Semen-and-Embryo_Section II_Embryo team ECT Semen-and-Embryo'×145; 'Semen-and-Embryo_Section I_Semen centers SCC Semen-and-Embry'×103; 'Semen-and-Embryo_Section I_Semen centers SSC Semen-and-Embry'×45; 'Semen-and-Embryo_Section II_Embryo team FIV Semen-and-Embryo'×27; 'Animal-by-products_Section VI_Game trophies plants CAT2 Anim'×10; 'PP  |  '×9; 'Semen-and-Embryo_Section II_Embryo team FIV, ECT Semen-and-E'×8; 'Animal-by-products_Section IV_Processing plants CAT3, CAT2 A'×8; 'Semen-and-Embryo_Section II_Embryo team ECT, FIV Semen-and-E'×8; 'Animal-by-products_Section IV_Processing plants CAT1 Animal-'×5; 'Animal-by-products_Section IV_Processing plants CAT3, CAT1 A'×5; 'Animal-by-products_Section IV_Processing plants CAT2 Animal-'×5; 'Animal-by-products_Section I_Slaughterhouses CAT2, CAT3 Anim'×5; 'Animal-by-products_Section IV_Processing plants CAT2, CAT3 A'×4; 'Animal-by-products_Section IV_Processing plants CAT3  Animal'×2; 'Animal-by-products_Section IV_Processing plants CAT2, CAT3, '×2; 'Animal-by-products_Section IV_Processing plants CAT3, CAT2, '×2; 'Animal-by-products_Section IV_Processing plants CAT3, CAT1, '×2; 'Animal-by-products_Section I_Slaughterhouses CAT1 Animal-by-'×1; 'Animal-by-products_Section I_Slaughterhouses CAT1, CAT3 Anim'×1
   [AB dışı ülkelerin GB'ye ] sayfa 'Delisted': LİSTEDEN ÇIKARILMIŞ/İPTAL kayıtları — kullanılmadı
-  [AB ve EFTA onaylı işletm] sayfa 'Sheet1': başlık satırı bulunamadı (864 satır) — atlandı
-        örnek satır: Country | Chapter | SectorSection | Link
-        örnek satır: Austria (AT) | Food | Eggs and egg products (EEP) | Establishment list - TRACES 
-        örnek satır: Austria (AT) | Food | Frogs' legs and snails (FLS) | Establishment list - TRACES 
-        örnek satır: Austria (AT) | Food | General activity establishme | Establishment list - TRACES 
+  [AB ve EFTA onaylı işletm] sayfa 'Sheet1': yalnızca AB TRACES sistemine BAĞLANTILAR var (864 satır), işletme listesi yok — atlandı
 
-Birleştirilmiş toplam: 0 işletme, 0 ülke
+Birleştirilmiş toplam: 16343 işletme, 114 ülke
+  us: 2688  X:840 IX:560 XI:554 II:326 VIII:275 VII:147
+  cn: 1664  IX:1397 XIV:117 VII:62 III:31 XI:25 II:16
+  ca: 1099  IX:827 X:189 VIII:157 II:28 XV:6 XVI:6
+  ma: 836  IX:776 VIII:27 XIV:17 XII:16
+  ru: 795  IX:725 III:23 VII:13 XIV:13 X:12 VI:7
+  in: 672  IX:613 XVI:36 XV:31 X:8 XI:5 XIV:3
+  vn: 641  IX:614 XII:25 VIII:16 XV:1 XVI:1
+  nz: 508  X:201 IX:198 II:133 IV:87 VIII:81 V:60
+  ar: 499  IX:367 II:67 III:28 VII:19 XIV:13 VI:12
+  au: 467  IX:221 X:146 II:120 VII:18 VI:14 V:5
+  cl: 435  IX:241 VIII:169 II:23 III:10 XIV:5 VII:5
+  kr: 429  IX:375 VII:38 VIII:7 III:5 XV:3 XVI:1
+  tn: 354  IX:323 VIII:27 V:1 X:1 XII:1 XIV:1
+  pe: 335  IX:310 VIII:20 XIV:5
+  jp: 326  IX:295 II:15 VIII:10 XVI:2 VII:1 XI:1
+  za: 299  IX:287 V:6 IV:5 VI:3 VII:3 XVI:3
+  th: 297  IX:212 VII:59 III:35 VI:28 XV:4 VIII:3
+  ec: 254  IX:254
+  mr: 212  IX:212
+  br: 203  III:94 II:87 VII:70 VI:65 XIV:52 XVI:25
+  ng: 199  IX:180 XII:19
+  tw: 176  IX:173 XVI:3 XV:1
+  id: 174  IX:173 XII:17 XV:5 XVI:5
+  sn: 168  IX:168
+  ir: 135  IX:98 XIV:37
 
-SONUÇ: YAZILMADI — beklenenden az veri (en az 300 işletme ve 5 ülke gerekli). Sütun/sayfa satırlarına bakın; dosya biçimi değişmiş olabilir.
-  eski (v1) dosya kaldırıldı: ar.json
-  eski (v1) dosya kaldırıldı: gh.json
-  eski (v1) dosya kaldırıldı: pa.json
-  eski (v1) dosya kaldırıldı: ci.json
-  eski (v1) dosya kaldırıldı: pe.json
-  eski (v1) dosya kaldırıldı: ba.json
-  eski (v1) dosya kaldırıldı: th.json
-  eski (v1) dosya kaldırıldı: ni.json
-  eski (v1) dosya kaldırıldı: my.json
-  eski (v1) dosya kaldırıldı: by.json
-  eski (v1) dosya kaldırıldı: jp.json
-  eski (v1) dosya kaldırıldı: ph.json
-  eski (v1) dosya kaldırıldı: br.json
-  eski (v1) dosya kaldırıldı: co.json
-  eski (v1) dosya kaldırıldı: bw.json
-  eski (v1) dosya kaldırıldı: cn.json
-  eski (v1) dosya kaldırıldı: in.json
-  eski (v1) dosya kaldırıldı: mk.json
-  eski (v1) dosya kaldırıldı: au.json
-  eski (v1) dosya kaldırıldı: jm.json
-  eski (v1) dosya kaldırıldı: ua.json
-  eski (v1) dosya kaldırıldı: py.json
-  eski (v1) dosya kaldırıldı: mu.json
-  eski (v1) dosya kaldırıldı: ma.json
-  eski (v1) dosya kaldırıldı: cl.json
-  eski (v1) dosya kaldırıldı: pg.json
-  eski (v1) dosya kaldırıldı: nz.json
-  eski (v1) dosya kaldırıldı: gt.json
-  eski (v1) dosya kaldırıldı: za.json
-  eski (v1) dosya kaldırıldı: mg.json
-  eski (v1) dosya kaldırıldı: ca.json
-  eski (v1) dosya kaldırıldı: uy.json
-  eski (v1) dosya kaldırıldı: ng.json
-  eski (v1) dosya kaldırıldı: mm.json
-  eski (v1) dosya kaldırıldı: tw.json
-  eski (v1) dosya kaldırıldı: ec.json
-  eski (v1) dosya kaldırıldı: vn.json
-  eski (v1) dosya kaldırıldı: mx.json
-  eski (v1) dosya kaldırıldı: gl.json
-  eski (v1) dosya kaldırıldı: ug.json
-  eski (v1) dosya kaldırıldı: cr.json
-  eski (v1) dosya kaldırıldı: us.json
+SONUÇ: yazıldı (data/official/gb)

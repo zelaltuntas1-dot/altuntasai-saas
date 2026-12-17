@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import dns from "node:dns/promises";
+import { spawn } from "node:child_process";
 // ---------------------------------------------------------------- UYGULAMADAKİ KAZIMA KODU (index.html ile birebir aynı fonksiyonlar)
 const L = (() => {
 // OTOMATİK ÜRETİLDİ: index.html içindeki aynı kazıma/ayrıştırma fonksiyonlarının birebir kopyası (v16.4).
@@ -655,6 +656,11 @@ const REFRESH_DAYS = Number(E.REFRESH_DAYS || 45);
 const REJECT_DAYS = Number(E.REJECT_DAYS || 30);
 const OSM_CACHE_DAYS = Number(E.OSM_CACHE_DAYS || 5);
 const MOCK = E.MOCK_HOST || "";
+// Aday kaynağı: osm = yalnız OpenStreetMap, overture = yalnız Overture Maps, both = ikisi birden (varsayılan)
+const SOURCE = (["osm", "overture", "both"].includes(String(E.SOURCE || "both").toLowerCase()) ? String(E.SOURCE || "both").toLowerCase() : "both");
+const OV_PY = E.OVERTURE_PY || "overture.py";
+const OV_CACHE_DAYS = Number(E.OV_CACHE_DAYS || 10);
+const OV_TIMEOUT_MS = Number(E.OV_TIMEOUT_MS || 330000);
 const NOMINATIM = E.NOMINATIM_URL || "https://nominatim.openstreetmap.org/search";
 const OVERPASS = (E.OVERPASS_URLS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter").split(",").map(s => s.trim()).filter(Boolean);
 const OSM_UA = "AltuntasAI-GrowthOS/1.0 (B2B lead research; https://github.com/zelaltuntas1-dot/altuntasai-saas)";
@@ -916,7 +922,7 @@ const TEXT_CATS = [
   ["tz-isitma-sogutma", /\b(heating|heizung|cooling|kuhl|kuehl|refriger|air condition|klima|hvac|boiler|chauffage|calefaccion|riscaldamento|ventilation|luftung|lueftung|froid)/],
   ["bf-tesisat", /\b(plumb|sanitar|installat|piping|rohr|fontaner|idraul|plomberie|tubaci)/],
   ["kd-makine", /\b(machin|maschin|cnc|lathe|milling|hydraulic|hydraulik|pneumat|automation|automatisier|robot|tooling|werkzeug|outillage|maquinaria|macchin|mechanical|mechanik|engineering works|apparatebau|anlagenbau)/],
-  ["cy-tekstil-giyim", /\b(textile|textil|tessil|tejid|garment|apparel|clothing|knit|fabric|weav|spinning|konfektion|bekleidung|vetement|ropa|abbigliamento|denim|embroider|stoff)/],
+  ["cy-tekstil-giyim", /\b(textile|textil|tessil|tejid|garment|apparel|clothing|knit|fabrics?\b|weav|spinning|konfektion|bekleidung|vetement|ropa|abbigliamento|denim|embroider|stoff)/],
   ["fy-dericilik-ayakkabi", /\b(leather|leder|cuir|cuero|pelle|shoe|schuh|chaussure|zapato|footwear|tannery|scarpe)/],
   ["zc-gida", /\b(food|lebensmittel|aliment|alimentari|comida|bakery|backerei|brewery|brauerei|winery|weingut|dairy|molkerei|meat|fleisch|beverage|getrank|drink|oil mill|olive|spice|conserve|canning|confection|chocolate|juice|flour|mill\b|fromage|vino)/],
   ["tt-kimya-plastik", /\b(chemi|kemi|plastic|kunststoff|polymer|paint|farbe|lack|coating|adhesive|resin|rubber|gummi|fertiliz|detergent|peinture|vernici|pintura)/],
@@ -974,7 +980,7 @@ function rebuildMeta(c) {
     const cats = {};
     let ph = 0;
     for (const l of d.leads) { cats[l.cat || "genel"] = (cats[l.cat || "genel"] || 0) + 1; if (l.phone) ph++; }
-    cities[f.replace(/\.json$/, "")] = { name: d.city, total: d.leads.length, withPhone: ph, cats, osm: d.osmTotal || 0, done: Boolean(d.doneAt), updatedAt: d.updatedAt || "" };
+    cities[f.replace(/\.json$/, "")] = { name: d.city, total: d.leads.length, withPhone: ph, cats, osm: d.osmTotal || 0, ov: Boolean(d.ov), done: Boolean(d.doneAt), updatedAt: d.updatedAt || "" };
     total += d.leads.length; phones += ph;
   }
   writeJson(path.join(dir, "meta.json"), { country: c.name, iso: c.iso, total, withPhone: phones, updatedAt: new Date().toISOString(), cities });
@@ -994,6 +1000,97 @@ function seenFor(c, exceptCity) {
     seenIdx[c.iso] = m;
   }
   return seenIdx[c.iso];
+}
+
+// ---------------------------------------------------------------- Overture Maps (DuckDB yardımcısı: overture.py)
+const OV = { off: SOURCE === "osm", reason: "", release: "", fails: 0 };
+function runPy(args, timeoutMs, env) {
+  return new Promise(resolve => {
+    let out = "", err = "", done = false;
+    let ch;
+    try { ch = spawn(E.PYTHON || "python3", [OV_PY, ...args], { env: { ...process.env, ...(env || {}) } }); }
+    catch (e) { return resolve({ code: -1, out: "", err: String(e && e.message || e) }); }
+    const fin = r => { if (!done) { done = true; clearTimeout(tm); resolve(r); } };
+    const tm = setTimeout(() => { try { ch.kill("SIGKILL"); } catch (_) {} fin({ code: -2, out, err: err + " (zaman aşımı)" }); }, timeoutMs);
+    ch.stdout.on("data", d => { out += d; if (out.length > 4e6) out = out.slice(-2e6); });
+    ch.stderr.on("data", d => { err += d; if (err.length > 2e5) err = err.slice(-1e5); });
+    ch.on("error", e => fin({ code: -1, out, err: String(e && e.message || e) }));
+    ch.on("close", code => fin({ code, out, err }));
+  });
+}
+async function ovProbe() {
+  if (SOURCE === "osm") return;
+  const r = await runPy(["--probe"], 60000);
+  if (r.code === 0) { log(`Overture Maps: DuckDB hazır (${r.out.trim().slice(0, 80)})`); return; }
+  OV.off = true; OV.reason = (r.err || r.out || "").trim().split("\n").pop().slice(0, 160);
+  log(`⚠ Overture Maps kullanılamıyor (kod ${r.code}): ${OV.reason}`);
+  if (SOURCE === "overture") { log("HATA: SOURCE=overture seçildi ama DuckDB/Python bulunamadı"); process.exit(1); }
+  log("Yalnızca OpenStreetMap ile devam ediliyor.");
+}
+// null = olmadı (ağ/süre/sorgu), dizi = sonuç (aday kayıtlar + ilgisiz elenenler sayısı)
+async function overtureBox(box, iso, tag) {
+  const outFile = path.join(CACHE_DIR, `ov-${iso}-${Date.now()}.ndjson`);
+  fs.mkdirSync(CACHE_DIR, { recursive: true });
+  const ms = Math.max(60000, Math.min(OV_TIMEOUT_MS, timeLeft() - 30000));
+  const r = await runPy(["--box", box.join(","), "--iso", iso, "--out", outFile, "--cache", CACHE_DIR], ms);
+  if (r.code === 3) { OV.off = true; OV.reason = "duckdb yok"; log(`${tag}: Overture için DuckDB yok — OpenStreetMap ile devam`); return null; }
+  if (r.code !== 0) {
+    OV.fails++;
+    log(`${tag}: Overture sorgusu olmadı (kod ${r.code}): ${(r.err || "").trim().split("\n").slice(-3).join(" | ").slice(0, 400)}`);
+    try { fs.unlinkSync(outFile); } catch (_) {}
+    if (OV.fails >= 4) {
+      OV.off = true; OV.reason = "art arda 4 sorgu hatası";
+      log("⚠ Overture art arda 4 kez hata verdi — bu turda kapatıldı.");
+      if (SOURCE === "overture") { log("HATA: SOURCE=overture ile Overture çalışmıyor; yukarıdaki hata satırlarına bakın."); process.exit(1); }
+    }
+    return null;
+  }
+  OV.fails = 0;
+  let info = {};
+  try { info = JSON.parse(r.out.trim().split("\n").pop()); } catch (_) {}
+  const rows = [];
+  try { for (const line of fs.readFileSync(outFile, "utf8").split("\n")) { if (line) { try { rows.push(JSON.parse(line)); } catch (_) {} } } } catch (_) {}
+  try { fs.unlinkSync(outFile); } catch (_) {}
+  const fmt = a => (a || []).slice(0, 8).map(x => `${x[0]}×${x[1]}`).join(", ");
+  log(`${tag}: Overture ${info.release || "?"}: okunan ${info.read || 0}, ilgili kalan ${info.kept || 0} (${info.sec || "?"} sn)`);
+  if (info.topKept && info.topKept.length) log(`   kalan kategoriler: ${fmt(info.topKept)}`);
+  if (info.topDropped && info.topDropped.length) log(`   elenen kategoriler: ${fmt(info.topDropped)}`);
+  if (info.dropReason && info.dropReason.length) log(`   eleme nedenleri: ${fmt(info.dropReason)}`);
+  if (info.release) OV.release = info.release;
+  return rows;
+}
+// Overture satırı → işlenecek sade kayıt (OSM biçimiyle aynı). Sektörü/B2B işareti olmayanlar ve ad olarak ilgisiz olanlar elenir.
+function ovToEl(r, st) {
+  const name = clip(r.n, 120);
+  if (!name || (!r.w && !r.e)) return null;
+  const nn = " " + L.normalizeForMatch(name) + " ";
+  if (name.length < 3 || nameJunk(nn) || L.NONCOMPANY_NAME_RX.test(nn) || /(schule|schulen|krankenhaus|kirche|moschee|kindergarten|universitat|universitaet)\b/.test(nn)) { st.name++; return null; }
+  const t = clip(r.t, 160);
+  const c = classifyText(r.tp || "") || classifyText(t);   // önce firmanın kendi (özel) kategorisi, sonra üst kategoriler
+  if (!c && !r.b) { st.sector++; return null; }
+  return { id: r.id, n: name, w: r.w || "", e: r.e || "", p: r.p || "", a: clip(r.a, 200), t, c, ov: 1, cf: r.cf || 0 };
+}
+const digitsTail = p => String(p || "").replace(/\D/g, "").slice(-8);
+const hostKey = w => { const x = L.sanitizeWebsite(w || ""); return x ? (L.extractRootDomain(x) || "") : ""; };
+// İki kaynağı birleştir: aynı site / aynı ad+telefon olan Overture kaydı atılır, eksik e-posta/telefon OSM kaydına eklenir
+function mergeSources(osmEls, ovEls) {
+  const byHost = new Map(), byName = new Map();
+  for (const x of osmEls) {
+    const h = hostKey(x.w); if (h) byHost.set(h, x);
+    const k = L.normalizeForMatch(x.n); if (k) { if (!byName.has(k)) byName.set(k, []); byName.get(k).push(x); }
+  }
+  const out = [...osmEls]; let dup = 0;
+  for (const y of ovEls) {
+    const h = hostKey(y.w);
+    let m = h ? byHost.get(h) : null;
+    if (!m) {
+      const cand = byName.get(L.normalizeForMatch(y.n)) || [];
+      m = cand.find(x => !digitsTail(x.p) || !digitsTail(y.p) || digitsTail(x.p) === digitsTail(y.p)) || null;
+    }
+    if (m) { dup++; if (!m.e && y.e) m.e = y.e; if (!m.p && y.p) m.p = y.p; if (!m.w && y.w) m.w = y.w; if (!m.c && y.c) m.c = y.c; continue; }
+    out.push(y);
+  }
+  return { els: out, dup };
 }
 
 // ---------------------------------------------------------------- OSM öğesi → sade kayıt
@@ -1096,7 +1193,7 @@ async function processEl(el, c, cityName) {
       phone: phones[0] || "", dirPhone: phoneOk(el.p), allPhones: phones.slice(0, 4),
       whatsapp: (ex && ex.whatsapp) || "", address: clip((ex && ex.address) || el.a, 220), linkedin: (ex && ex.linkedin) || "", instagram: (ex && ex.instagram) || "",
       decisionMaker: clip(ex && ex.decisionMaker, 90), contactUrl: (site && site.contactUrl) || "", pagesScanned: site ? (site.pages || []).length : 0,
-      guessed: false, identityOk, locationOk: true, osm: true, src: site ? (best.osm ? "osm+site" : "site") : "osm",
+      guessed: false, identityOk, locationOk: true, osm: !el.ov, src: site ? (best.osm ? (el.ov ? "overture+site" : "osm+site") : "site") : (el.ov ? "overture" : "osm"),
       tags: clip([el.t, cat].join(" "), 160), title, desc, verifiedAt: today()
     }
   };
@@ -1107,8 +1204,13 @@ async function runUnit(u) {
   const c = u.country, cs = slug(u.city);
   const file = cityFile(c, cs);
   let d = loadJson(file, null);
-  if (d && d.doneAt && dayNum() - Math.floor(Date.parse(d.doneAt) / 86400000) < REFRESH_DAYS) return "skip";
+  const wantOv = SOURCE !== "osm" && !OV.off;           // bu şehirde Overture da kullanılacak mı
+  const wantOsm = SOURCE !== "overture";
+  const fresh = d && d.doneAt && dayNum() - Math.floor(Date.parse(d.doneAt) / 86400000) < REFRESH_DAYS;
+  // Eskiden yalnız OSM ile bitmiş şehir: Overture açıksa bir kez daha geçilir (yeni adaylar eklenir, eski firmalar korunur)
+  if (fresh && (!wantOv || d.ov)) return "skip";
   if (!d) d = { v: 1, city: u.city, country: c.name, iso: c.iso, leads: [], rej: {} };
+  if (fresh && wantOv && !d.ov) delete d.doneAt;
   d.leads = d.leads || []; d.rej = d.rej || {};
   const tag = `[${c.iso}] ${u.city}`;
 
@@ -1120,29 +1222,74 @@ async function runUnit(u) {
     d.geo = g;
   }
 
-  // 2) OSM adayları (önbellekli: tur arası devam)
+  // 2a) OSM adayları (önbellekli: tur arası devam)
   const cacheFile = path.join(CACHE_DIR, `w-${c.iso}-${cs}.osm.json`);
-  let els = null;
-  const cc = loadJson(cacheFile, null);
-  if (cc && Array.isArray(cc.els) && Date.now() - cc.at < OSM_CACHE_DAYS * 86400000) els = cc.els;
-  if (!els) {
-    const got = await overpassBox(d.geo.box, Boolean(d.split));
-    if (got === null) { d.split = true; d.updatedAt = new Date().toISOString(); writeJson(file, d); log(`${tag}: Overpass yanıt vermedi — sonraki tura (kutu 4'e bölünecek)`); return "retry"; }
-    if (got.split) d.split = true;
-    const seen = new Set();
-    els = [];
-    for (const e of got.els) { const x = compactEl(e); if (x && !seen.has(x.id)) { seen.add(x.id); els.push(x); } }
-    writeJson(cacheFile, { at: Date.now(), els });
+  let osmEls = [];
+  if (wantOsm) {
+    let got0 = null;
+    const cc = loadJson(cacheFile, null);
+    if (cc && Array.isArray(cc.els) && Date.now() - cc.at < OSM_CACHE_DAYS * 86400000) got0 = cc.els;
+    if (!got0) {
+      const got = await overpassBox(d.geo.box, Boolean(d.split));
+      if (got === null) {
+        d.split = true; d.updatedAt = new Date().toISOString(); writeJson(file, d);
+        if (!wantOv) { log(`${tag}: Overpass yanıt vermedi — sonraki tura (kutu 4'e bölünecek)`); return "retry"; }
+        log(`${tag}: Overpass yanıt vermedi — bu turda yalnız Overture ile devam`);
+        got0 = [];
+      } else {
+        if (got.split) d.split = true;
+        const seen = new Set();
+        got0 = [];
+        for (const e of got.els) { const x = compactEl(e); if (x && !seen.has(x.id)) { seen.add(x.id); got0.push(x); } }
+        writeJson(cacheFile, { at: Date.now(), els: got0 });
+      }
+    }
+    osmEls = got0;
+  }
+  // 2b) Overture Maps adayları (önbellekli)
+  let ovEls = [];
+  const ovCacheFile = path.join(CACHE_DIR, `w-${c.iso}-${cs}.ov.json`);
+  if (wantOv) {
+    let ovGot = null;
+    const oc = loadJson(ovCacheFile, null);
+    if (oc && Array.isArray(oc.els) && Date.now() - oc.at < OV_CACHE_DAYS * 86400000) ovGot = oc;
+    if (!ovGot) {
+      const rows = await overtureBox(d.geo.box, c.iso, tag);
+      if (rows === null) {
+        // geçici hata: iki kez dene; sonra Overture'suz bitir (OSM yeterliyse)
+        d.ovTry = (d.ovTry || 0) + 1;
+        if (OV.off || SOURCE === "both" && d.ovTry >= 3 && osmEls.length) {
+          log(`${tag}: Overture alınamadı — ${OV.off ? "kapalı" : "3 deneme"}, OpenStreetMap ile devam`);
+        } else { d.updatedAt = new Date().toISOString(); writeJson(file, d); return "retry"; }
+        ovGot = { els: [], failed: true };
+      } else {
+        const stx = { name: 0, sector: 0 };
+        const seen = new Set(); const list = [];
+        for (const r of rows) { const x = ovToEl(r, stx); if (x && !seen.has(x.id)) { seen.add(x.id); list.push(x); } }
+        log(`${tag}: Overture ${rows.length} ilgili yer → ${list.length} aday (ad ilgisiz ${stx.name}, sektör belirsiz ${stx.sector} elendi)`);
+        ovGot = { at: Date.now(), els: list };
+        writeJson(ovCacheFile, ovGot);
+      }
+    }
+    ovEls = ovGot.els;
+    d.ovFailed = Boolean(ovGot.failed);
+  }
+  let els = osmEls;
+  if (wantOv) {
+    const m = mergeSources(osmEls, ovEls);
+    els = m.els;
+    log(`${tag}: kaynaklar → OSM ${osmEls.length} + Overture ${ovEls.length} (tekrar ${m.dup}) = ${els.length} aday`);
   }
   d.osmTotal = els.length;
+  d.srcCount = { osm: osmEls.length, ov: ovEls.length };
 
   // 3) kuyruk: bu şehirde işlenmemiş, başka şehirde yer almamış olanlar
   const seenIds = seenFor(c);
   const have = new Set(d.leads.map(l => l.id));
   const now = dayNum();
   const queue = els.filter(x => !have.has(x.id) && !(seenIds.get(x.id) && seenIds.get(x.id) !== cs) && !(d.rej[x.id] && now - d.rej[x.id] < REJECT_DAYS));
-  queue.sort((a, b) => (Number(Boolean(b.e)) - Number(Boolean(a.e))) || (Number(Boolean(b.w)) - Number(Boolean(a.w))));
-  log(`${tag}: ${els.length} OSM adayı, işlenecek ${queue.length}, hazır ${d.leads.length}`);
+  queue.sort((a, b) => (Number(Boolean(b.e)) - Number(Boolean(a.e))) || (Number(Boolean(b.w)) - Number(Boolean(a.w))) || ((b.cf || 0) - (a.cf || 0)));
+  log(`${tag}: ${els.length} aday, işlenecek ${queue.length}, hazır ${d.leads.length}`);
 
   const st = { ok: 0, j: 0, n: 0, s: 0, e: 0 };
   let i = 0, lastFlush = Date.now(), stopped = false;
@@ -1161,13 +1308,13 @@ async function runUnit(u) {
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, queue.length)) }, worker));
   const complete = !stopped && i >= queue.length;
-  if (complete) d.doneAt = today();
+  if (complete) { d.doneAt = today(); if (wantOv && !d.ovFailed) d.ov = true; delete d.ovTry; }
   // eski reddedilenleri temizle (dosya şişmesin)
   for (const k of Object.keys(d.rej)) if (now - d.rej[k] >= REJECT_DAYS) delete d.rej[k];
   flush();
   const withPh = d.leads.filter(l => l.phone).length;
   log(`${tag}: ${complete ? "BİTTİ" : "yarım"} — ${d.leads.length} firma (e-posta ${d.leads.length}, telefon ${withPh}) • elenen: firma-değil ${st.j}, site-açılmadı ${st.s}, e-posta-yok ${st.e}`);
-  if (complete) { try { fs.unlinkSync(cacheFile); } catch (_) {} }
+  if (complete) { for (const f of [cacheFile, ovCacheFile]) { try { fs.unlinkSync(f); } catch (_) {} } }
   return complete ? "done" : "partial";
 }
 
@@ -1200,7 +1347,8 @@ for (let i = 0; i < maxCities; i++) for (const c of MINE) {
 }
 
 async function main() {
-  log(`dünya taraması: bilgisayar ${SHARD + 1}/${SHARDS}, ${MINE.length} ülke, ${UNITS.length} şehir, süre ${Math.round(BUDGET_MS / 60000)} dk, ${WORKERS} paralel`);
+  log(`dünya taraması: bilgisayar ${SHARD + 1}/${SHARDS}, ${MINE.length} ülke, ${UNITS.length} şehir, süre ${Math.round(BUDGET_MS / 60000)} dk, ${WORKERS} paralel, kaynak ${SOURCE}`);
+  await ovProbe();
   let pending = 0, done = 0, skipped = 0;
   const touched = new Set();
   for (const u of UNITS) {

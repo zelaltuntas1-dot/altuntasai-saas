@@ -315,7 +315,8 @@ function setFetcher(fn) { fetchPageSmart = fn; }
       const seenPhoneDigits = new Set();
       const validPhones = [];
       for (const rawP of [...telMatches, ...jsonLdPhones, ...regexPhones]) {
-        const cleaned = rawP.trim().replace(/^[^\d+]+|[^\d]+$/g, "");
+        let cleaned = rawP.trim().replace(/^[^\d+]+|[^\d]+$/g, "");
+        if (/^(\+|00)/.test(cleaned)) cleaned = "+" + cleaned.replace(/\D/g, "").replace(/^00/, "");   // "+971) 56 680 8509" → "+971566808509"
         if (!phoneOk(cleaned)) continue;
         const normD = cleaned.replace(/\D/g, "").slice(-10);
         if (seenPhoneDigits.has(normD)) continue;
@@ -339,15 +340,25 @@ function setFetcher(fn) { fetchPageSmart = fn; }
       const waMatches = Array.from(text.matchAll(/(?:wa\.me\/|api\.whatsapp\.com\/send\?phone=)(\d{10,15})/gi)).map(m => "+" + m[1]);
       const whatsapp = waMatches[0] || "";
 
-      // Açık adres ayıklama
+      // Açık adres ayıklama: önce JSON-LD (yalnız değer), yoksa script/style temizlenmiş metinden satır
       let address = "";
-      const plainLines = text.replace(/<[^>]+>/g, "\n").split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim());
-      const addrLine = plainLines.find(l =>
-        l.length >= 18 && l.length <= 220 &&
-        /(?:mah\.|mahallesi|cad\.|caddesi|sok\.|sokağı|osb|organize sanayi|bulvarı|blv\.|no:|kat:|district|street|road|ave\.|industrial zone|zip|posta kodu)/i.test(l) &&
-        !/http|www\.|function|var |const |\{|\}/i.test(l)
-      );
-      if (addrLine) address = addrLine.replace(/^(?:adres|address|merkez|fabrika)\s*[:\-–]\s*/i, "").trim();
+      const ldAddr = /"streetAddress"\s*:\s*"([^"]{6,160})"/i.exec(text);
+      if (ldAddr) {
+        const loc = /"addressLocality"\s*:\s*"([^"]{2,60})"/i.exec(text);
+        address = (ldAddr[1] + (loc && !ldAddr[1].toLowerCase().includes(loc[1].toLowerCase()) ? ", " + loc[1] : ""))
+          .replace(/\\\//g, "/").replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+          .replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+      }
+      if (!address) {
+        const cleanText = text.replace(/<(script|style|svg|noscript)[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+        const plainLines = cleanText.replace(/<[^>]+>/g, "\n").split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim());
+        const addrLine = plainLines.find(l =>
+          l.length >= 18 && l.length <= 160 && l.split(" ").length <= 22 &&
+          /(?:\bmah\.|mahallesi|\bcad\.|caddesi|\bsok\.|sokağı|\bosb\b|organize sanayi|bulvarı|\bblv\.|\bno:|\bkat:|\bdistrict\b|\bstreet\b|\broad\b|\bave\.|industrial zone|\bzip\b|posta kodu)/i.test(l) &&
+          !/http|www\.|function|var |const |[{}\[\]=<>;]|"\s*:|formData|\bnull\b/i.test(l)
+        );
+        if (addrLine) address = addrLine.replace(/^(?:adres|address|merkez|fabrika)\s*[:\-–]\s*/i, "").trim();
+      }
 
       // Sosyal medya hesapları
       const liMatch = text.match(/https?:\/\/(?:[a-z]{2,3}\.)?linkedin\.com\/company\/[a-zA-Z0-9._%-]+/i);
@@ -1180,7 +1191,13 @@ async function processEl(el, c, cityName) {
     return (!/^(\+|00)/.test(cl) && cl.length >= 8 && cl.length <= 13) ? s : "";
   };
   const phones = [];
-  [phoneOk(el.p), phoneOk(ex && ex.phone), ...((ex && ex.allPhones) || []).map(phoneOk)].forEach(p => { if (p && !phones.includes(p)) phones.push(p); });
+  const seenPh = new Set();
+  [phoneOk(el.p), phoneOk(ex && ex.phone), ...((ex && ex.allPhones) || []).map(phoneOk)].forEach(p => {
+    if (!p) return;
+    const d = String(p).replace(/\D/g, ""), k = d.length >= 9 ? d.slice(-9) : d;      // aynı numara +971… ve 971… diye iki kez yazılmasın
+    if (seenPh.has(k)) return;
+    seenPh.add(k); phones.push(p);
+  });
 
   const raw = site ? site.text : "";
   const title = clip(L.htmlToPlainText((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw) || [])[1] || ""), 120);

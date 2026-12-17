@@ -707,8 +707,8 @@ function assignUnits(units, n) { // en ağır birim en az yüklü bilgisayara (L
 const LIST_DAYS = Number(E.LIST_DAYS || 14);
 const BUDGET_MS = Math.max(0.5, Number(E.BUDGET_MIN || 40)) * 60000;
 const OUT = E.OUT_DIR || "data";
-const WORKERS = Math.max(1, Number(E.WORKERS || 24));
-const DIR_GAP = Math.max(20, Number(E.DIR_GAP_MS || 250));
+const WORKERS = Math.max(1, Number(E.WORKERS || 48));
+const DIR_GAP = Math.max(20, Number(E.DIR_GAP_MS || 160)); // ≈ 6 istek/sn (rehber yavaşlarsa otomatik yavaşlar, düzelince hızlanır)
 const MAX_FIRMS = Number(E.MAX_FIRMS || 0);
 const MAX_LIST_PAGES = Number(E.MAX_LIST_PAGES || 450);
 const REFRESH_DAYS = Number(E.REFRESH_DAYS || 45);
@@ -781,10 +781,13 @@ function decodeBody(buf, ct) {
 }
 
 // Firma sitelerinden sayfa (lib.mjs içindeki kazıma kodu bunu kullanır)
+const siteStat = {};
+const siteStatTxt = () => Object.entries(siteStat).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => k + ":" + v).join(" ");
 async function sitePage(url, ms = 7000) {
   await siteSem.acquire();
   try {
     let r = await rawGet(url, ms);
+    { const k = r.status || (r.err ? "hata" : 0); siteStat[k] = (siteStat[k] || 0) + 1; }
     if (r.status === 0 && /^https:/i.test(url) && /CERT|SSL|TLS|EPROTO|HOSTNAME|ALTNAME|SELF_SIGNED|UNABLE_TO/i.test(r.err || "")) r = await rawGet(url.replace(/^https:/i, "http:"), ms);
     if (r.status >= 200 && r.status < 300 && r.buf.length > 0) {
       const text = decodeBody(r.buf, r.ct);
@@ -796,7 +799,7 @@ async function sitePage(url, ms = 7000) {
 L.setFetcher(sitePage);
 
 // Rehber istekleri: tek kapıdan, uyarlanır hızla (engellenirse yavaşlar, düzelince hızlanır)
-const dir = { gap: DIR_GAP, next: 0, pauseUntil: 0, okStreak: 0, fails: 0, okTotal: 0, viaProxy: false, blockedLogged: 0, blocked: false };
+const dir = { gap: DIR_GAP, next: 0, pauseUntil: 0, okStreak: 0, fails: 0, okTotal: 0, lastOk: Date.now(), viaProxy: false, blockedLogged: 0, blocked: false };
 async function dirGate() {
   const now = Date.now();
   const at = Math.max(now, dir.next, dir.pauseUntil);
@@ -817,7 +820,7 @@ async function dirFetch(url) {
       }
     } else r = await rawGet(url, 15000);
     if (r.status >= 200 && r.status < 300 && r.buf && r.buf.length) {
-      dir.okStreak++; dir.okTotal++; dir.fails = 0;
+      dir.okStreak++; dir.okTotal++; dir.fails = 0; dir.lastOk = Date.now();
       if (dir.okStreak >= 80 && dir.gap > DIR_GAP) { dir.gap = Math.max(DIR_GAP, Math.round(dir.gap / 2)); dir.okStreak = 0; }
       return { status: 200, text: decodeBody(r.buf, r.ct) };
     }
@@ -829,7 +832,8 @@ async function dirFetch(url) {
     if (dir.blockedLogged++ < 12) log(`rehber yanıtı ${r.status || r.err} (${url.replace(BASE, "")}) — hız ${dir.gap} ms/istek, bekleniyor`);
     if (!dir.viaProxy && PROXY_URL && dir.okTotal === 0 && dir.fails >= 6) { dir.viaProxy = true; dir.fails = 0; dir.gap = Math.max(dir.gap, 400); log("rehber doğrudan engelliyor → PROXY_URL üzerinden denenecek"); }
     const limit = dir.okTotal === 0 ? 6 : 40; // hiç yanıt alınamıyorsa çabuk vazgeç; arada engellenirse sonraki tura bırak
-    if (dir.fails >= limit && !dir.blocked) { dir.blocked = true; log(`rehber art arda ${dir.fails} istekte yanıt vermedi → bu tur durduruluyor`); }
+    const stale = dir.okTotal === 0 || Date.now() - dir.lastOk > 90000; // kısa takılmalarda (çok işçi aynı anda zaman aşımına uğrar) turu bırakma; 90 sn hiç yanıt yoksa bırak
+    if (dir.fails >= limit && stale && !dir.blocked) { dir.blocked = true; log(`rehber art arda ${dir.fails} istekte yanıt vermedi → bu tur durduruluyor`); }
   }
   return { status: 0, text: "" };
 }
@@ -920,9 +924,10 @@ class Store {
     const age = dayNum() - e[0];
     if (e[1] === "ok") return age >= REFRESH_DAYS;
     if (e[1] === "gone" || e[1] === "noncompany") return age >= 180;
+    if ((e[1] === "nosite" || e[1] === "nolink") && (e[2] || 0) < GUESS_VER) return true; // eşleştirme kuralı iyileşti: eski "site yok" kararlarını yeniden dene
     return age >= REJECT_DAYS;
   }
-  mark(code, status) { this.state.firms[code] = [dayNum(), status]; }
+  mark(code, status) { this.state.firms[code] = (status === "nosite" || status === "nolink") ? [dayNum(), status, GUESS_VER] : [dayNum(), status]; }
   putLead(cat, lead) {
     // aynı firma başka kategoride kayıtlıysa temizle
     for (const [c, m] of this.shards) if (c !== cat && m.delete(lead.id)) this.dirty.add(c);
@@ -1026,15 +1031,41 @@ async function scrapeSite(host) {
   return base && base.fetched ? base : null;
 }
 
+// Kural sürümü: eşleştirme kuralları iyileştiğinde eski "siteyok" kararları yeniden denenir
+const GUESS_VER = 2;
+const GS = { nohost: 0, nodns: 0, nohome: 0, unver: 0, found: 0, foundFull: 0 };
+let gsSample = 0;
+// Uygulamadaki dirGuessDomains + ek adaylar: marka+sektör sözcüğü (akdeniz+isi), ilk iki sözcük, kısa adlar, .org
+function guessHosts(name) {
+  const base = L.dirGuessDomains(name);
+  const toks = L.normalizeForMatch(name).split(" ").filter(t => /^[a-z0-9]+$/.test(t) && t.length >= 2 && !L.GUESS_LEGAL.has(t));
+  const core = toks.filter(t => !L.GUESS_GENERIC.has(t));
+  if (!core.length) return base;
+  const gen = toks.filter(t => L.GUESS_GENERIC.has(t));
+  const v = [];
+  const add = x => { if (x && x.length >= 4 && x.length <= 30 && !v.includes(x)) v.push(x); };
+  add(core.join(""));
+  if (core.length > 1) add(core.slice(0, 2).join(""));
+  add(core[0]);
+  gen.slice(0, 3).forEach(g => add(core[0] + g));
+  if (toks.length >= 2 && toks.length <= 4) add(toks.join("-"));
+  const out = [...base];
+  for (const x of v.slice(0, 6)) for (const tld of [".com", ".com.tr", ".net", ".org"]) { const h = x + tld; if (!out.includes(h)) out.push(h); }
+  return out.slice(0, 14);
+}
+
 async function resolveGuess(name, phone, city) {
-  const hosts = L.dirGuessDomains(name);
-  if (!hosts.length) return null;
+  const hosts = guessHosts(name);
+  if (!hosts.length) { GS.nohost++; return null; }
   const phone10 = L.safeStr(phone).replace(/\D/g, "").slice(-10);
   const coreToks = L.dirNameCoreTokens(name);
   const ex = await Promise.all(hosts.map(h => hostExists(h)));
-  const live = hosts.filter((h, i) => ex[i] === true).slice(0, 3);
-  if (!live.length) return null;
+  const live = hosts.filter((h, i) => ex[i] === true).slice(0, 4);
+  const sample = (why) => { if (++gsSample % 120 === 0) log(`   örnek (${why}): "${clip(name, 60)}" → denenen: ${hosts.slice(0, 5).join(", ")}${live.length ? " • var olanlar: " + live.join(", ") : ""}`); };
+  if (!live.length) { GS.nodns++; sample("alan adı yok"); return null; }
   const homes = await Promise.all(live.map(h => sitePage("https://" + h + "/", 8000)));
+  if (!homes.some(h => h && h.text)) { GS.nohome++; sample("ana sayfa açılmadı"); return null; }
+  let sawCandidate = false;
   for (let i = 0; i < live.length; i++) {
     const home = homes[i];
     if (!home || !home.text) continue;
@@ -1050,9 +1081,23 @@ async function resolveGuess(name, phone, city) {
       const site = await scrapeSite(live[i]);
       if (!site) continue;
       const idOk = L.checkCompanyIdentity(name, site.plain || site.text);
-      if (idOk !== false || phoneMatch) return { host: live[i], site, by: phoneMatch ? "telefon" : "ad+şehir" };
+      if (idOk !== false || phoneMatch) { GS.found++; return { host: live[i], site, by: phoneMatch ? "telefon" : "ad+şehir" }; }
+      continue;
+    }
+    // Ana sayfada şehir/telefon yok ama başlıkta firma adı VE alan adı firma adına benziyor: tüm siteyi (iletişim sayfası dahil) tarayıp doğrula
+    if (nameInHead && L.dirHostMatchesName(live[i], name)) {
+      sawCandidate = true;
+      const site = await scrapeSite(live[i]);
+      if (!site) continue;
+      const full = site.plain || site.text;
+      const digits = L.safeStr(site.text).replace(/\D+/g, "");
+      const ok = (phone10.length === 10 && digits.includes(phone10)) || L.checkLocationMatchOnSite(full, "Türkiye", cityName(city)) === true || Boolean(areaRx(city) && areaRx(city).test(full));
+      if (!ok) continue;
+      const idOk = L.checkCompanyIdentity(name, full);
+      if (idOk !== false) { GS.found++; GS.foundFull++; return { host: live[i], site, by: "ad+site" }; }
     }
   }
+  GS.unver++; sample(sawCandidate ? "tüm site tarandı, şehir/telefon doğrulanamadı" : "ad uyuşmadı");
   return null;
 }
 
@@ -1078,10 +1123,10 @@ async function processCard(card, city, store) {
     host = L.extractRootDomain(web);
     if ((await hostExists(host)) === false && (await hostExists("www." + host)) !== true) return { status: "deadsite" };
     site = await scrapeSite(host);
-    if (!site) return { status: "nosite" };
+    if (!site) return { status: "sitefail" }; // rehberde web sitesi yazılı ama sayfa okunamadı (kapalı / bot engeli / zaman aşımı)
   } else {
     const g = await resolveGuess(name, dirPhone, city);
-    if (!g) return { status: "nosite" };
+    if (!g) return { status: "nolink" }; // rehberde web sitesi yok ve alan adı tahmini de tutmadı
     host = g.host; site = g.site; guessed = true; byPhone = g.by === "telefon";
   }
 
@@ -1157,7 +1202,8 @@ async function runCity(unit) {
   const cards = Array.from(cache.cards.values());
   // Kategorileri dengeli işle: her kategoriden sırayla (ilk çalıştırmada bile her sektör kısa sürede sonuç versin)
   const byCat = new Map();
-  for (const c of cards) { if (!store.needs(c.code)) continue; if (!byCat.has(c.cat)) byCat.set(c.cat, []); byCat.get(c.cat).push(c); }
+  for (const c of cards) { if (!store.needs(c.code)) continue; c.recheck = Boolean(store.entry(c.code)); if (!byCat.has(c.cat)) byCat.set(c.cat, []); byCat.get(c.cat).push(c); }
+  for (const arr of byCat.values()) arr.sort((a, b) => Number(a.recheck) - Number(b.recheck)); // yeni firmalar önce; kural iyileşince yeniden denenen eski kararlar sona
   const queue = [];
   for (let i = 0; ; i++) { let any = false; for (const arr of byCat.values()) if (i < arr.length) { queue.push(arr[i]); any = true; } if (!any) break; }
   const pending = MAX_FIRMS ? queue.slice(0, MAX_FIRMS) : queue;
@@ -1178,7 +1224,7 @@ async function runCity(unit) {
       else { store.dropLead(card.code); store.mark(card.code, res.status); rej[res.status] = (rej[res.status] || 0) + 1; }
       if (Date.now() - lastLog > 30000) {
         lastLog = Date.now();
-        log(`${cityName(city)}: işlenen ${done}/${pending.length} • bulunan ${stat.ok} • elenen ${Object.entries(rej).map(([k, v]) => k + ":" + v).join(" ")} • tekrar denenecek ${stat.retry} • rehber ${dir.gap}ms/istek`);
+        log(`${cityName(city)}: işlenen ${done}/${pending.length} • bulunan ${stat.ok} • elenen ${Object.entries(rej).map(([k, v]) => k + ":" + v).join(" ")} • tekrar denenecek ${stat.retry} • siteyok ayrıntı[alan adı yok ${GS.nodns}, sayfa açılmadı ${GS.nohome}, doğrulanamadı ${GS.unver}; bulunan ${GS.found} (tüm-site ${GS.foundFull})] • site yanıtları ${siteStatTxt()} • rehber ${dir.gap}ms/istek`);
       }
       if (Date.now() - lastFlush > 120000) { lastFlush = Date.now(); store.flush({ pending: pending.length - done }); }
     }
@@ -1188,7 +1234,7 @@ async function runCity(unit) {
   if (full && complete && remaining === 0 && !dir.blocked) { store.state.doneAt = dayNum(); try { fs.unlinkSync(listCacheFile(unit)); } catch (_) {} } else delete store.state.doneAt;
   store.flush({ pending: remaining, lastRun: { found: stat.ok, rejected: rej, retry: stat.retry } });
   const total = Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0);
-  log(`${cityName(city)} bitti: bu turda +${stat.ok} • toplam kayıt ${total} • elenen ${JSON.stringify(rej)} • kalan ${remaining}`);
+  log(`${cityName(city)} bitti: bu turda +${stat.ok} • toplam kayıt ${total} • elenen ${JSON.stringify(rej)} • siteyok ayrıntı[alan adı yok ${GS.nodns}, sayfa açılmadı ${GS.nohome}, doğrulanamadı ${GS.unver}; bulunan ${GS.found} (tüm-site ${GS.foundFull})] • kalan ${remaining}`);
   return { code: dir.blocked && dir.okTotal === 0 ? 2 : (remaining > 0 || !complete || dir.blocked ? 10 : 0) };
 }
 

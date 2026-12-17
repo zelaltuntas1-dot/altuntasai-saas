@@ -661,7 +661,7 @@ const SOURCE = (["osm", "overture", "both"].includes(String(E.SOURCE || "both").
 const OV_PY = E.OVERTURE_PY || "overture.py";
 const OV_CACHE_DAYS = Number(E.OV_CACHE_DAYS || 10);
 const OV_TIMEOUT_MS = Number(E.OV_TIMEOUT_MS || 330000);
-const OV_KEEP = Number(E.OV_KEEP || 8000);           // Overture'dan şehir başına en çok kaç aday işlensin (süzgeçlerden sonra)
+const OV_KEEP = Number(E.OV_KEEP || 5000);           // Overture'dan şehir başına en çok kaç aday işlensin (süzgeçlerden sonra)
 const NOMINATIM = E.NOMINATIM_URL || "https://nominatim.openstreetmap.org/search";
 const OVERPASS = (E.OVERPASS_URLS || "https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter").split(",").map(s => s.trim()).filter(Boolean);
 const OSM_UA = "AltuntasAI-GrowthOS/1.0 (B2B lead research; https://github.com/zelaltuntas1-dot/altuntasai-saas)";
@@ -1200,6 +1200,32 @@ async function processEl(el, c, cityName) {
   };
 }
 
+// ---------------------------------------------------------------- Overture kayıtlarını sonradan temizleme
+// overture.py içindeki DENY_RX / STRONG_RX ile AYNI desen (ikisini birlikte güncelleyin). Daha önce kaydedilmiş Overture
+// firmalarının etiket metninde (taksonomi sözcükleri) ilgisiz kategori geçiyorsa bir kez silinir; d.clean sürümü yazılır.
+const OV_CLEAN_VER = 3;
+const OV_DENY_RX = new RegExp("\\b(school|schools|universit\\w*|college|kindergarten|preschool|nursery|day ?care|child ?care|tutor\\w*|driving school|education\\w*|academy|hospital|clinic|doctor|physician|dentist|dental clinic|medical center|urgent care|nursing home|retirement|veterinar\\w*|animal (hospital|shelter)|church|mosque|temple|synagogue|religious|place of worship|cathedral|monastery|government|public service|police|fire (station|department)|embassy|consulate|courthouse|city hall|town hall|post office|military|prison|jail|library|museum|park|garden|cemetery|funeral|crematorium|stadium|sports|gym|fitness|yoga|swimming|golf|bowling|playground|hotel|hostel|motel|resort|inn|guest house|bed and breakfast|restaurant|cafe|coffee|bar|pub|bakery|diner|fast food|pizza|nightclub|casino|theat(er|re)|cinema|salon|barber|hair|spa|beauty|nail|tattoo|massage|bank|atm|credit union|currency|money transfer|insurance|real estate|realtor|lawyer|attorney|legal|notary|accountant|tax service|bail bond|pawn|dating|wedding|photograph\\w*|event planning|party|florist|gift|toy|jewel\\w*|bridal|clothing store|boutique|supermarket|grocery|convenience|liquor|tobacco|vape|pharmacy|drugstore|optician|optometr\\w*|eyewear|hearing|laundromat|dry clean\\w*|car wash|gas station|fuel station|charging station|parking|car rental|taxi|airport|train station|bus station|bus stop|subway|ferry terminal|travel agency|tour\\w*|campground|rv park|housing|apartment|condominium|dormitory|shelter|charity|non ?profit|social service|community center|club|association|political|volunteer|neighborhood|beach|mountain|lake|river|travel service\\w*|travel agenc\\w*|travel agent\\w*|visa service\\w*|immigration|ticket\\w*|holiday|tourism|financial|finance|loan|mortgage|accounting|bookkeep\\w*|stock broker\\w*|mobile phone store|phone store|cell phone|phone repair|appliance\\w*|repair service\\w*|repair shop|repair center|pest control|handyman|maid|housekeep\\w*|mover|movers|moving (service|compan)\\w*|laundry|tailor\\w*|alteration\\w*|sewing|locksmith|automotive repair|auto repair|car repair|car body|body shop|auto body|car dealer\\w*|used car\\w*|oil change|window tint\\w*|car detailing|towing|babysit\\w*|nanny|wellness|massage|physiotherap\\w*|chiropract\\w*|tutoring|nursery)\\b");
+const OV_STRONG_RX = new RegExp("\\b(business to business|manufactur\\w*|wholesal\\w*|distribut\\w*|factory|industrial|machinery|import export|b2b)\\b");
+function cleanOvLeads(d) {
+  if (!d || !Array.isArray(d.leads) || d.clean === OV_CLEAN_VER) return 0;
+  const before = d.leads.length;
+  const isOv = l => l && /^g[0-9a-f]{14}$/.test(String(l.id));
+  d.leads = d.leads.filter(l => {
+    if (!isOv(l)) return true;                                                  // yalnız Overture kayıtları
+    const tx = String(l.tags || "").toLowerCase().replace(/_/g, " ");
+    return !(OV_DENY_RX.test(tx) && !OV_STRONG_RX.test(tx));
+  });
+  // Boyut üst sınırı: şehirde Overture kaynaklı firma OV_KEEP'ten fazlaysa, sektörü belli olanlar önce kalacak şekilde kes
+  const ovAll = d.leads.filter(isOv);
+  if (ovAll.length > OV_KEEP) {
+    const ranked = ovAll.map((l, k) => ({ l, k })).sort((a, b) => (Number((b.l.cat || "genel") !== "genel") - Number((a.l.cat || "genel") !== "genel")) || (a.k - b.k));
+    const keep = new Set(ranked.slice(0, OV_KEEP).map(o => o.l.id));
+    d.leads = d.leads.filter(l => !isOv(l) || keep.has(l.id));
+  }
+  d.clean = OV_CLEAN_VER;
+  return before - d.leads.length;
+}
+
 // ---------------------------------------------------------------- şehir birimi
 async function runUnit(u) {
   const c = u.country, cs = slug(u.city);
@@ -1208,9 +1234,14 @@ async function runUnit(u) {
   const wantOv = SOURCE !== "osm" && !OV.off;           // bu şehirde Overture da kullanılacak mı
   const wantOsm = SOURCE !== "overture";
   const fresh = d && d.doneAt && dayNum() - Math.floor(Date.parse(d.doneAt) / 86400000) < REFRESH_DAYS;
+  const cleaned = d ? cleanOvLeads(d) : 0;
   // Eskiden yalnız OSM ile bitmiş şehir: Overture açıksa bir kez daha geçilir (yeni adaylar eklenir, eski firmalar korunur)
-  if (fresh && (!wantOv || d.ov)) return "skip";
-  if (!d) d = { v: 1, city: u.city, country: c.name, iso: c.iso, leads: [], rej: {} };
+  if (fresh && (!wantOv || d.ov)) {
+    if (cleaned) { d.updatedAt = new Date().toISOString(); writeJson(file, d); log(`[${c.iso}] ${u.city}: eski kayıtlardan ${cleaned} ilgisiz/fazla Overture firması temizlendi (kalan ${d.leads.length})`); return "done"; }
+    return "skip";
+  }
+  if (!d) d = { v: 1, city: u.city, country: c.name, iso: c.iso, leads: [], rej: {}, clean: OV_CLEAN_VER };
+  if (cleaned) log(`[${c.iso}] ${u.city}: eski kayıtlardan ${cleaned} ilgisiz/fazla Overture firması temizlendi`);
   if (fresh && wantOv && !d.ov) delete d.doneAt;
   d.leads = d.leads || []; d.rej = d.rej || {};
   const tag = `[${c.iso}] ${u.city}`;
@@ -1268,7 +1299,9 @@ async function runUnit(u) {
         const seen = new Set(); let list = [];
         for (const r of rows) { const x = ovToEl(r, stx); if (x && !seen.has(x.id)) { seen.add(x.id); list.push(x); } }
         const before = list.length;
-        if (list.length > OV_KEEP) list = list.slice(0, OV_KEEP);   // satırlar zaten e-postalılar önce, güven puanına göre sıralı
+        // Sektörü belli (kategori kodlu) firmalar önce; sonra sektörü belirsiz "genel" olanlar. Sıralama kararlı: grup içinde e-postalılar/güven puanı sırası korunur
+        list = list.map((x, k) => ({ x, k })).sort((a, b) => (Number(Boolean(b.x.c)) - Number(Boolean(a.x.c))) || (a.k - b.k)).map(o => o.x);
+        if (list.length > OV_KEEP) list = list.slice(0, OV_KEEP);
         log(`${tag}: Overture ${rows.length} ilgili yer → ${list.length} aday (ad ilgisiz ${stx.name}, sektör belirsiz ${stx.sector} elendi${before > list.length ? ", üst sınırdan kesilen " + (before - list.length) : ""})`);
         const sc = Object.entries(stx.secCats).sort((a, b) => b[1] - a[1]).slice(0, 10).map(x => `${x[0]}×${x[1]}`).join(", ");
         if (sc) log(`   sektörü belirsiz diye elenen kategoriler: ${sc}`);
@@ -1298,7 +1331,10 @@ async function runUnit(u) {
 
   const st = { ok: 0, j: 0, n: 0, s: 0, e: 0 };
   let i = 0, lastFlush = Date.now(), stopped = false;
-  const flush = () => { d.updatedAt = new Date().toISOString(); writeJson(file, d); lastFlush = Date.now(); };
+  const flush = (quiet) => {
+    d.updatedAt = new Date().toISOString(); writeJson(file, d); lastFlush = Date.now();
+    if (!quiet) log(`${tag}: ilerleme ${Math.min(i, queue.length)}/${queue.length} • hazır ${d.leads.length} firma`);
+  };
   const worker = async () => {
     while (i < queue.length) {
       if (timeLeft() < 40000) { stopped = true; return; }
@@ -1308,7 +1344,7 @@ async function runUnit(u) {
       st[r.st] = (st[r.st] || 0) + 1;
       if (r.st === "ok") { d.leads.push(r.lead); seenIds.set(el.id, cs); }
       else if (r.st === "j" || r.st === "s" || r.st === "e") d.rej[el.id] = now;
-      if (Date.now() - lastFlush > 60000) flush();
+      if (Date.now() - lastFlush > 60000) flush(false);
     }
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, queue.length)) }, worker));
@@ -1316,7 +1352,7 @@ async function runUnit(u) {
   if (complete) { d.doneAt = today(); if (wantOv && !d.ovFailed) d.ov = true; delete d.ovTry; }
   // eski reddedilenleri temizle (dosya şişmesin)
   for (const k of Object.keys(d.rej)) if (now - d.rej[k] >= REJECT_DAYS) delete d.rej[k];
-  flush();
+  flush(true);
   const withPh = d.leads.filter(l => l.phone).length;
   log(`${tag}: ${complete ? "BİTTİ" : "yarım"} — ${d.leads.length} firma (e-posta ${d.leads.length}, telefon ${withPh}) • elenen: firma-değil ${st.j}, site-açılmadı ${st.s}, e-posta-yok ${st.e}`);
   if (complete) { for (const f of [cacheFile, ovCacheFile]) { try { fs.unlinkSync(f); } catch (_) {} } }
@@ -1352,6 +1388,8 @@ for (let i = 0; i < maxCities; i++) for (const c of MINE) {
 }
 
 async function main() {
+  // Zorla durdurulan turdan sonra yalnızca özet dosyalarını (meta.json) yeniden kurar
+  if (E.META_ONLY) { for (const c of MINE) { try { rebuildMeta(c); } catch (_) {} } console.log("meta.json dosyaları yeniden kuruldu"); process.exit(0); }
   log(`dünya taraması: bilgisayar ${SHARD + 1}/${SHARDS}, ${MINE.length} ülke, ${UNITS.length} şehir, süre ${Math.round(BUDGET_MS / 60000)} dk, ${WORKERS} paralel, kaynak ${SOURCE}`);
   await ovProbe();
   let pending = 0, done = 0, skipped = 0;

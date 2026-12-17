@@ -708,7 +708,7 @@ const LIST_DAYS = Number(E.LIST_DAYS || 14);
 const BUDGET_MS = Math.max(0.5, Number(E.BUDGET_MIN || 40)) * 60000;
 const OUT = E.OUT_DIR || "data";
 const WORKERS = Math.max(1, Number(E.WORKERS || 48));
-const DIR_GAP = Math.max(20, Number(E.DIR_GAP_MS || 160)); // ≈ 6 istek/sn (rehber yavaşlarsa otomatik yavaşlar, düzelince hızlanır)
+const DIR_GAP = Math.max(20, Number(E.DIR_GAP_MS || 300)); // ≈ 3 istek/sn (rehber yavaşlarsa otomatik yavaşlar, düzelince hızlanır)
 const MAX_FIRMS = Number(E.MAX_FIRMS || 0);
 const MAX_LIST_PAGES = Number(E.MAX_LIST_PAGES || 450);
 const REFRESH_DAYS = Number(E.REFRESH_DAYS || 45);
@@ -799,7 +799,7 @@ async function sitePage(url, ms = 7000) {
 L.setFetcher(sitePage);
 
 // Rehber istekleri: tek kapıdan, uyarlanır hızla (engellenirse yavaşlar, düzelince hızlanır)
-const dir = { gap: DIR_GAP, next: 0, pauseUntil: 0, okStreak: 0, fails: 0, okTotal: 0, lastOk: Date.now(), viaProxy: false, blockedLogged: 0, blocked: false };
+const dir = { gap: DIR_GAP, next: 0, pauseUntil: 0, okStreak: 0, fails: 0, okTotal: 0, lastOk: Date.now(), viaProxy: false, blockedLogged: 0, lastSlow: 0, blocked: false };
 async function dirGate() {
   const now = Date.now();
   const at = Math.max(now, dir.next, dir.pauseUntil);
@@ -821,14 +821,20 @@ async function dirFetch(url) {
     } else r = await rawGet(url, 15000);
     if (r.status >= 200 && r.status < 300 && r.buf && r.buf.length) {
       dir.okStreak++; dir.okTotal++; dir.fails = 0; dir.lastOk = Date.now();
-      if (dir.okStreak >= 80 && dir.gap > DIR_GAP) { dir.gap = Math.max(DIR_GAP, Math.round(dir.gap / 2)); dir.okStreak = 0; }
+      if (dir.okStreak >= 12 && dir.gap > DIR_GAP) { dir.gap = Math.max(DIR_GAP, Math.round(dir.gap * 0.8)); dir.okStreak = 0; }
       return { status: 200, text: decodeBody(r.buf, r.ct) };
     }
     if (r.status === 404 || r.status === 410) return { status: 404, text: "" };
     // 403/429/5xx/zaman aşımı: yavaşla, bekle, yeniden dene
     dir.okStreak = 0; dir.fails++;
-    dir.gap = Math.min(4000, dir.gap * 2);
-    dir.pauseUntil = Math.max(dir.pauseUntil, Date.now() + Math.min(45000, 2500 * (attempt + 1) * (attempt + 1)));
+    { // aynı anda uçuştaki isteklerin hepsi zaman aşımına uğrarsa hızı tek sefer yavaşlat (4 sn'de bir en çok)
+      const t = Date.now();
+      if (t - dir.lastSlow > 4000) {
+        dir.lastSlow = t;
+        dir.gap = Math.min(2500, Math.round(dir.gap * 1.6));
+        dir.pauseUntil = Math.max(dir.pauseUntil, t + Math.min(20000, 2000 * (attempt + 1)));
+      }
+    }
     if (dir.blockedLogged++ < 12) log(`rehber yanıtı ${r.status || r.err} (${url.replace(BASE, "")}) — hız ${dir.gap} ms/istek, bekleniyor`);
     if (!dir.viaProxy && PROXY_URL && dir.okTotal === 0 && dir.fails >= 6) { dir.viaProxy = true; dir.fails = 0; dir.gap = Math.max(dir.gap, 400); log("rehber doğrudan engelliyor → PROXY_URL üzerinden denenecek"); }
     const limit = dir.okTotal === 0 ? 6 : 40; // hiç yanıt alınamıyorsa çabuk vazgeç; arada engellenirse sonraki tura bırak
@@ -1034,7 +1040,7 @@ async function scrapeSite(host) {
 // Kural sürümü: eşleştirme kuralları iyileştiğinde eski "siteyok" kararları yeniden denenir
 const GUESS_VER = 2;
 const GS = { nohost: 0, nodns: 0, nohome: 0, unver: 0, found: 0, foundFull: 0 };
-let gsSample = 0;
+let gsSample = 0, deadSample = 0;
 // Uygulamadaki dirGuessDomains + ek adaylar: marka+sektör sözcüğü (akdeniz+isi), ilk iki sözcük, kısa adlar, .org
 function guessHosts(name) {
   const base = L.dirGuessDomains(name);
@@ -1121,7 +1127,7 @@ async function processCard(card, city, store) {
   let site = null, host = "", guessed = false, byPhone = false;
   if (web) {
     host = L.extractRootDomain(web);
-    if ((await hostExists(host)) === false && (await hostExists("www." + host)) !== true) return { status: "deadsite" };
+    if ((await hostExists(host)) === false && (await hostExists("www." + host)) !== true) { if (++deadSample % 60 === 0) log(`   örnek (rehberdeki site kapalı): "${clip(name, 60)}" → ${host}`); return { status: "deadsite" }; }
     site = await scrapeSite(host);
     if (!site) return { status: "sitefail" }; // rehberde web sitesi yazılı ama sayfa okunamadı (kapalı / bot engeli / zaman aşımı)
   } else {

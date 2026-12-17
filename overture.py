@@ -50,7 +50,10 @@ DENY_RX = re.compile(
     r"airport|train station|bus station|bus stop|subway|ferry terminal|travel agency|tour\w*|campground|rv park|housing|apartment|condominium|dormitory|shelter|"
     r"charity|non ?profit|social service|community center|club|association|political|volunteer|neighborhood|beach|mountain|lake|river|"
     r"travel service\w*|travel agenc\w*|travel agent\w*|visa service\w*|immigration|ticket\w*|holiday|tourism|"
-    r"financial|finance|loan|mortgage|accounting|bookkeep\w*|stock broker\w*)\b"
+    r"financial|finance|loan|mortgage|accounting|bookkeep\w*|stock broker\w*|mobile phone store|phone store|cell phone|phone repair|"
+    r"appliance\w*|repair service\w*|repair shop|repair center|pest control|handyman|maid|housekeep\w*|mover|movers|moving (service|compan)\w*|laundry|tailor\w*|alteration\w*|sewing|locksmith|"
+    r"automotive repair|auto repair|car repair|car body|body shop|auto body|car dealer\w*|used car\w*|oil change|window tint\w*|car detailing|towing|"
+    r"babysit\w*|nanny|wellness|massage|physiotherap\w*|chiropract\w*|tutoring|nursery)\b"
 )
 # Kesin B2B / uretim / toptan ifadeleri: DENY'i ezer ("restaurant supply wholesale" vb.)
 STRONG_RX = re.compile(r"\b(business to business|manufactur\w*|wholesal\w*|distribut\w*|factory|industrial|machinery|import export|b2b)\b")
@@ -59,7 +62,7 @@ ALLOW_RX = re.compile(
     r"\b(business to business|b2b|manufactur\w*|wholesal\w*|distribut\w*|factory|industrial|machinery|equipment|supplier|suppliers|import|export|trading|trade|"
     r"consult\w*|professional service\w*|engineer\w*|architect\w*|contractor|construction|building|cement|concrete|plumb\w*|electric\w*|electronic\w*|hvac|heating|air conditioning|"
     r"software|computer|it service\w*|information technology|telecom\w*|internet|web (design|development)|advertis\w*|marketing|printing|print shop|signage|packag\w*|"
-    r"logistic\w*|freight|shipping|courier|cargo|trucking|moving|storage|warehous\w*|transport\w*|"
+    r"logistic\w*|freight|shipping|courier|cargo|trucking|storage|warehous\w*|transport\w*|"
     r"agricultur\w*|farm\w*|energy|solar|power|chemical\w*|plastic\w*|metal\w*|steel|iron|welding|machine shop|wood\w*|furniture|textile\w*|fabric|garment|apparel manufactur\w*|leather|"
     r"auto parts|car parts|tire|tyre|truck|hardware|tools|paint|glass|stone|marble|ceramic\w*|paper|recycl\w*|waste|cleaning service\w*|security service\w*|laborator\w*|testing|staffing|recruit\w*|"
     r"translation|mining|quarry|marine|boat|shipyard|medical (equipment|suppl\w*)|dental suppl\w*|pharmaceutical\w*|biotech\w*|cosmetic\w* manufactur\w*|food (processing|production|manufactur\w*)|"

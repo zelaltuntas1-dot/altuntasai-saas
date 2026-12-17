@@ -1,0 +1,44 @@
+Resmî liste içe aktarma raporu — 2026-12-17 21:48 UTC
+Sayfa: https://www.data.gov.uk/dataset/595901f1-b613-475e-a32b-c02c0085675d/establishments-approved-to-export-gb → 2 uygun XLSX bulundu
+  indirildi: ts/List of Establishments in non-EU countries approved to export animal products to GB - 16 December 2026.xlsx
+  indirildi: amazonaws.com/data.defra.gov.uk/Food/cert/auth_establishments/List of EU and EFTA approved establishments.xlsx
+  [AB dışı ülkelerin GB'ye ] sayfa 'Data': başlık satırı 1, sütunlar: country='Country', cat='SectorSection', approval='AuthorisationNumber', name='FacilityName', city='City' • 27102 veri satırı
+      → alınan 0, atılan 27102
+  [AB dışı ülkelerin GB'ye ] sayfa 'Activity Codes': başlık satırı 1, sütunlar: approval='Code', name='Name' • 23 veri satırı
+      → alınan 0, atılan 23
+  [AB dışı ülkelerin GB'ye ] sayfa 'Remark Codes': başlık satırı 1, sütunlar: approval='Code', name='Name' • 80 veri satırı
+      → alınan 0, atılan 80
+  [AB dışı ülkelerin GB'ye ] sayfa 'Country Look-up': başlık satırı bulunamadı (136 satır) — atlandı
+  [AB dışı ülkelerin GB'ye ] sayfa 'Sector Section Look-up': başlık satırı bulunamadı (30 satır) — atlandı
+  [AB dışı ülkelerin GB'ye ] sayfa 'Delisted': başlık satırı 1, sütunlar: country='Country Name', cat='Section', approval='Authorisation Number', name='Facility Name', address='Street Address', city='City Name' • 4280 veri satırı
+      → alınan 3276, atılan 1004
+  [AB ve EFTA onaylı işletm] sayfa 'Sheet1': başlık satırı bulunamadı (864 satır) — atlandı
+
+Birleştirilmiş toplam: 3037 işletme, 42 ülke
+  us: 1272  IX:854 X:249 VIII:60 II:56 XI:31 XVI:23
+  cn: 249  IX:224 XIV:18 III:4 XI:3
+  vn: 190  IX:178 XII:12 VIII:3 XV:1
+  pa: 115  IX:115
+  mx: 111  IX:111
+  ua: 105  X:55 XII:25 IX:17 XI:4 III:2 VI:2
+  ma: 99  IX:76 VIII:14 XII:5 XIV:4
+  au: 98  IX:53 X:24 VII:11 II:9 VIII:4 VI:2
+  nz: 89  IX:34 X:24 VIII:17 II:14 IV:12 XIV:6
+  ec: 76  IX:76
+  ca: 70  IX:53 VIII:17 X:7 VII:3 III:1 II:1
+  ph: 67  IX:67
+  tw: 60  IX:60
+  cl: 59  IX:57 VIII:2 II:1 III:1 VI:1 VII:1
+  th: 49  IX:33 VII:11 VI:5
+  in: 48  IX:48
+  ar: 48  IX:48
+  pe: 48  IX:48
+  jp: 47  IX:41 XIV:4 VIII:2
+  co: 19  IX:17 XIV:2
+  mg: 15  IX:15
+  gh: 13  IX:13
+  ng: 13  IX:13
+  za: 9  IX:4 IV:3 V:1 VII:1 II:1
+  mu: 8  IX:8
+
+SONUÇ: yazıldı (data/official/gb)

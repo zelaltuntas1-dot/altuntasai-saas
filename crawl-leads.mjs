@@ -13,6 +13,9 @@
 //   PROXY_URL=                 rehber doğrudan engellerse kullanılacak yedek (örn. https://siteniz.vercel.app/api/scrape)
 //   OUT_DIR=data               çıktı klasörü
 //   CACHE_DIR=.cache           listeleme önbelleği (işlenecek firmalar); depoya yazılmaz, her turda listeyi baştan çekmemek için
+//   SHARD=0 SHARDS=1           paralel tarama: toplam kaç bilgisayar, bu kaçıncı (0'dan başlar); iller bilgisayarlara dengeli dağıtılır
+//   LIST_CONC=6                aynı anda kaç kategori listesi okunsun
+//   LIST_SHARE=0.5             tur süresinin en çok bu kadarı liste okumaya ayrılır (kalanı firma işlemeye)
 //   LIST_DAYS=14               bir şehir tamamlanınca listesi kaç gün sonra yeniden çekilsin
 //   ONLY_CATS=kd-makine,...    yalnızca bu kategorileri tara (deneme için)
 //   MAX_FIRMS=0                0 = sınırsız; deneme için üst sınır
@@ -666,6 +669,41 @@ const CITIES = (() => {
   return raw;
 })();
 const CACHE_DIR = E.CACHE_DIR || ".cache";
+const SHARDS = Math.max(1, Number(E.SHARDS || 1)), SHARD = Math.max(0, Number(E.SHARD || 0));
+
+// ---- İş birimleri: küçük il = 1 birim; çok büyük iller kategori gruplarına bölünür (her grup ayrı bilgisayarda taranabilir)
+const GROUPS = {
+  istanbul: [
+    ["a", ["kd-makine", "kb-otomotiv", "kk-mobilya", "tt-kimya-plastik", "kr-metal", "zc-gida", "fy-dericilik-ayakkabi", "mr-ambalaj"], false],
+    ["b", ["cy-tekstil-giyim", "bk-yapi-insaat", "rk-elektrik-elektronik", "tm-hirdavat", "tz-isitma-sogutma", "zf-enerji", "bf-tesisat", "fr-dekorasyon"], false],
+    ["c", ["yt-saglik", "mb-bilgisayar-bilisim", "cz-tasima-lojistik", "bm-temizlik-hijyen", "mk-basim-yayin", "zb-guzellik-kozmetik", "cm-tarim-hayvancilik", "fz-denizcilik", "ty-madencilik-sondaj"], true]
+  ],
+  ankara: [
+    ["a", ["kd-makine", "kb-otomotiv", "kk-mobilya", "tt-kimya-plastik", "kr-metal", "zc-gida", "fy-dericilik-ayakkabi", "mr-ambalaj", "cy-tekstil-giyim", "bk-yapi-insaat", "rk-elektrik-elektronik", "tm-hirdavat"], false],
+    ["b", ["tz-isitma-sogutma", "zf-enerji", "bf-tesisat", "fr-dekorasyon", "yt-saglik", "mb-bilgisayar-bilisim", "cz-tasima-lojistik", "bm-temizlik-hijyen", "mk-basim-yayin", "zb-guzellik-kozmetik", "cm-tarim-hayvancilik", "fz-denizcilik", "ty-madencilik-sondaj"], true]
+  ]
+};
+// yaklaşık firma sayısı (bin): işi bilgisayarlara dengeli dağıtmak için
+const WEIGHT = { istanbul: 100, ankara: 64, izmir: 45, bursa: 30, antalya: 22, kocaeli: 20, konya: 18, gaziantep: 15, adana: 15, kayseri: 10.5, mersin: 9.4, tekirdag: 8, denizli: 7, hatay: 6.6, eskisehir: 6.2, sakarya: 6, manisa: 6, balikesir: 6, samsun: 6, diyarbakir: 5, sanliurfa: 3.7 };
+function buildUnits(cities) {
+  const units = [];
+  for (const city of cities) {
+    const w = WEIGHT[city] || 2;
+    const g = GROUPS[city];
+    if (g && !ONLY_CATS.length) for (const [tag, cats, genel] of g) units.push({ city, tag, cats, genel, w: w / g.length });
+    else units.push({ city, tag: "", cats: null, genel: true, w });
+  }
+  units.forEach((u, i) => { u.order = i; u.id = u.city + (u.tag ? "." + u.tag : ""); });
+  return units;
+}
+function assignUnits(units, n) { // en ağır birim en az yüklü bilgisayara (LPT)
+  const load = Array(n).fill(0);
+  for (const u of units.slice().sort((x, y) => y.w - x.w || x.order - y.order)) {
+    let k = 0; for (let i = 1; i < n; i++) if (load[i] < load[k]) k = i;
+    u.shard = k; load[k] += u.w;
+  }
+  return load;
+}
 const LIST_DAYS = Number(E.LIST_DAYS || 14);
 const BUDGET_MS = Math.max(0.5, Number(E.BUDGET_MIN || 40)) * 60000;
 const OUT = E.OUT_DIR || "data";
@@ -846,22 +884,38 @@ const loadJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8"))
 function writeJson(f, obj) { fs.mkdirSync(path.dirname(f), { recursive: true }); const tmp = f + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(obj)); fs.renameSync(tmp, f); }
 
 class Store {
-  constructor(city) {
-    this.city = city;
-    this.state = loadJson(path.join(dataDir(city), "state.json"), { v: 1, firms: {} });
-    this.shards = new Map(); // cat -> Map(code -> lead)
+  constructor(unit) {
+    this.unit = unit; this.city = unit.city;
+    const d = dataDir(unit.city);
+    this.stateFile = path.join(d, unit.tag ? `state.${unit.tag}.json` : "state.json");
+    this.state = loadJson(this.stateFile, { v: 1, firms: {} });
+    // diğer birimlerin (aynı şehrin başka kategori grupları) durum dosyaları: yalnızca okunur
+    this.peer = {};
+    for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []) {
+      if (!/^state(\.[a-z0-9]+)?\.json$/.test(f) || path.join(d, f) === this.stateFile) continue;
+      const pj = loadJson(path.join(d, f), null);
+      if (!pj || !pj.firms) continue;
+      for (const [code, e] of Object.entries(pj.firms)) { const o = this.peer[code]; if (!o || e[0] > o[0]) this.peer[code] = e; }
+    }
+    this.shards = new Map(); // cat -> Map(code -> lead)  (yalnızca bu birimin kategorileri)
     this.dirty = new Set();
-    for (const f of fs.existsSync(dataDir(city)) ? fs.readdirSync(dataDir(city)) : []) {
-      if (!f.endsWith(".json") || f === "state.json" || f === "meta.json") continue;
-      const j = loadJson(path.join(dataDir(city), f), null);
+    for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []) {
+      if (!f.endsWith(".json") || /^(state|meta)(\.|$)/.test(f)) continue;
+      const cat = f.replace(/\.json$/, "");
+      if (unit.cats && !unit.cats.includes(cat) && !(unit.genel && cat === "genel")) continue;
+      const j = loadJson(path.join(d, f), null);
       if (!j || !Array.isArray(j.leads)) continue;
       const m = new Map(); j.leads.forEach(x => m.set(x.id, x));
-      this.shards.set(f.replace(/\.json$/, ""), m);
+      this.shards.set(cat, m);
     }
     this.stats = { listed: 0, ok: 0, rej: {}, failed: 0, processed: 0 };
   }
+  entry(code) {
+    const a = this.state.firms[code], b = this.peer[code];
+    return !a ? b : !b ? a : (b[0] > a[0] ? b : a);
+  }
   needs(code) {
-    const e = this.state.firms[code];
+    const e = this.entry(code);
     if (!e) return true;
     const age = dayNum() - e[0];
     if (e[1] === "ok") return age >= REFRESH_DAYS;
@@ -885,49 +939,82 @@ class Store {
       writeJson(path.join(d, cat + ".json"), { city: this.city, cat, updatedAt: new Date().toISOString(), count: leads.length, leads });
     }
     this.dirty.clear();
-    writeJson(path.join(d, "state.json"), this.state);
+    writeJson(this.stateFile, this.state);
+    // meta.json: diskteki tüm kategori dosyalarından (başka bilgisayarların yazdıkları dahil) yeniden hesaplanır
     const cats = {}; let total = 0;
-    for (const [c, m] of this.shards) { if (m.size) { cats[c] = m.size; total += m.size; } }
+    for (const f of fs.readdirSync(d)) {
+      if (!f.endsWith(".json") || /^(state|meta)(\.|$)/.test(f)) continue;
+      const mine = this.shards.get(f.replace(/\.json$/, ""));
+      let n;
+      if (mine) n = mine.size; else { const j = loadJson(path.join(d, f), null); n = j && Array.isArray(j.leads) ? j.leads.length : 0; }
+      if (n) { cats[f.replace(/\.json$/, "")] = n; total += n; }
+    }
     writeJson(path.join(d, "meta.json"), { city: this.city, cityName: cityName(this.city), updatedAt: new Date().toISOString(), total, cats, firmsSeen: Object.keys(this.state.firms).length, ...extra });
   }
 }
 
 // ---------------------------------------------------------------- rehber listeleme
-async function listCity(city, store) {
-  const cards = new Map(); // code -> card
-  const add = (list, cat) => { for (const c of list) if (!cards.has(c.code)) cards.set(c.code, { ...c, cat }); };
-  const crawlList = async (urlOf, cat, label, adder) => {
-    let prevFirst = "", empty = 0, pages = 0;
-    for (let page = 1; page <= MAX_LIST_PAGES; page++) {
-      if (timeLeft() < 30000) { log(`listeleme süre nedeniyle yarıda kaldı (${label})`); return false; }
-      if (dir.blocked) return false;
-      const r = await dirFetch(urlOf(page));
-      if (r.status === 404) break;
-      if (r.status !== 200) { if (page === 1) { log(`  ! ${label}: sayfa 1 alınamadı`); } break; }
-      const list = L.parseDirList(r.text);
-      if (!list.length) { if (++empty >= 1) break; continue; }
-      if (list[0].code === prevFirst) break; // sayfa tekrarı = liste sonu
-      prevFirst = list[0].code; pages++;
-      (adder || (l => add(l, cat)))(list);
+// Liste önbelleği: şehrin tüm firma kartları + her kaynağın (kategori) hangi sayfaya kadar okunduğu.
+// Tur süresi dolarsa kaldığı sayfadan sonraki turda devam eder (listeyi baştan okumaz).
+const packCard = c => [c.code, c.slug, c.name, c.cat, L.safeStr(c.winNorm).slice(0, 160)];
+const unpackCard = a => ({ code: a[0], slug: a[1], name: a[2], cat: a[3], winNorm: a[4], url: `${BASE}/firma/${a[0]}-${a[1]}` });
+const listCacheFile = unit => path.join(CACHE_DIR, unit.id + ".list.json");
+const LIST_CONC = Math.max(1, Number(E.LIST_CONC || 6));
+const LIST_SHARE = Math.min(0.9, Math.max(0.1, Number(E.LIST_SHARE || 0.5))); // turun en çok bu kadarı liste okumaya
+
+function loadListCache(unit, persist) {
+  const c = persist ? loadJson(listCacheFile(unit), null) : null;
+  if (c && c.sources && Array.isArray(c.cards) && dayNum() - c.listedAt < LIST_DAYS) {
+    const cards = new Map(); for (const a of c.cards) cards.set(a[0], unpackCard(a));
+    return { listedAt: c.listedAt, sources: c.sources, cards, fromCache: true };
+  }
+  return { listedAt: dayNum(), sources: {}, cards: new Map(), fromCache: false };
+}
+function saveListCache(unit, cache) {
+  try { writeJson(listCacheFile(unit), { listedAt: cache.listedAt, sources: cache.sources, cards: Array.from(cache.cards.values()).map(packCard) }); } catch (_) {}
+}
+
+async function listCity(unit, store, cache, persist) {
+  const city = unit.city, full = persist;
+  const sources = CATS.filter(c => !unit.cats || unit.cats.includes(c)).map(c => ({ key: c, cat: c, urlOf: p => `${BASE}/firmalar/${c}/${city}${p > 1 ? "/" + p : ""}` }));
+  if (full && unit.genel) sources.push({ key: "genel", cat: "genel", urlOf: p => `${BASE}/firmalar/${city}${p > 1 ? "/" + p : ""}` });
+  const todo = sources.filter(src => !(cache.sources[src.key] && cache.sources[src.key].done));
+  const listDeadline = Date.now() + Math.max(60000, (timeLeft() - 120000) * LIST_SHARE);
+  const add = (list, cat) => {
+    let n = 0;
+    for (const c of list) {
+      const have = cache.cards.get(c.code);
+      if (!have) { cache.cards.set(c.code, { ...c, cat }); n++; }
+      else if (have.cat === "genel" && cat !== "genel") have.cat = cat; // belirli sektör, kategorisiz listeden önceliklidir
     }
-    return true;
+    return n;
   };
-  let complete = true;
-  for (const cat of CATS) {
-    const n0 = cards.size;
-    const ok = await crawlList(p => `${BASE}/firmalar/${cat}/${city}${p > 1 ? "/" + p : ""}`, cat, cat);
-    log(`liste ${cat}: +${cards.size - n0} firma`);
-    if (!ok) { complete = false; break; }
-  }
-  const generalDue = !store.state.generalAt || dayNum() - store.state.generalAt >= 14;
-  if (complete && !ONLY_CATS.length && generalDue) {
-    const n0 = cards.size;
-    const ok = await crawlList(p => `${BASE}/firmalar/${city}${p > 1 ? "/" + p : ""}`, "genel", "tüm şehir");
-    log(`liste tüm şehir: +${cards.size - n0} firma (kategorisiz)`);
-    if (!ok) complete = false; else store.generalListed = true;
-  }
-  store.stats.listed = cards.size;
-  return { cards: Array.from(cards.values()), complete };
+  let failed = false, lastSave = Date.now();
+  const crawlSource = async src => {
+    const prog = cache.sources[src.key] || (cache.sources[src.key] = { page: 0, done: false, prevFirst: "" });
+    let added = 0; const p0 = prog.page;
+    for (let page = prog.page + 1; ; page++) {
+      if (page > MAX_LIST_PAGES) { prog.done = true; break; }
+      if (timeLeft() < 30000 || Date.now() > listDeadline || dir.blocked) { failed = true; break; }
+      const r = await dirFetch(src.urlOf(page));
+      if (r.status === 404) { prog.done = true; break; }
+      if (r.status !== 200) { failed = true; log(`  ! ${src.key}: sayfa ${page} alınamadı — sonraki turda buradan devam edilecek`); break; }
+      const list = L.parseDirList(r.text);
+      if (!list.length) { prog.done = true; break; }
+      if (list[0].code === prog.prevFirst) { prog.done = true; break; } // sayfa tekrarı = liste sonu
+      prog.prevFirst = list[0].code; prog.page = page;
+      added += add(list, src.cat);
+      if (Date.now() - lastSave > 60000) { lastSave = Date.now(); if (persist) saveListCache(unit, cache); }
+    }
+    log(`liste ${src.key}: ${prog.done ? "bitti" : "yarım (sayfa " + prog.page + ")"} • +${added} firma • ${prog.page - p0} sayfa`);
+    if (persist) saveListCache(unit, cache);
+  };
+  const q = todo.slice();
+  await Promise.all(Array.from({ length: Math.min(LIST_CONC, q.length) }, async () => { for (let src; (src = q.shift());) await crawlSource(src); }));
+  const complete = sources.every(src => cache.sources[src.key] && cache.sources[src.key].done);
+  store.stats.listed = cache.cards.size;
+  if (persist) saveListCache(unit, cache);
+  return { complete, failed };
 }
 
 // ---------------------------------------------------------------- firma işleme
@@ -1046,76 +1133,59 @@ async function processCard(card, city, store) {
 }
 
 // ---------------------------------------------------------------- ana akış
-const packCard = c => [c.code, c.slug, c.name, c.cat, L.safeStr(c.winNorm).slice(0, 160)];
-const unpackCard = a => ({ code: a[0], slug: a[1], name: a[2], cat: a[3], winNorm: a[4], url: `${BASE}/firma/${a[0]}-${a[1]}` });
-const pendingFile = city => path.join(CACHE_DIR, city + ".pending.json");
-
-async function runCity(city) {
+async function runCity(unit) {
+  const city = unit.city;
   const full = !MAX_FIRMS && !ONLY_CATS.length;
   // Tamamlanmış şehri (listesi yakın zamanda çekilmiş, işlenecek kalmamış) hiç uğraşmadan atla
-  const st0 = loadJson(path.join(dataDir(city), "state.json"), null);
-  if (full && st0 && st0.doneAt && dayNum() - st0.doneAt < LIST_DAYS) { log(`${cityName(city)}: tamamlanmış (${dayNum() - st0.doneAt} gün önce) — atlandı`); return { code: 0 }; }
+  const st0 = loadJson(path.join(dataDir(city), unit.tag ? `state.${unit.tag}.json` : "state.json"), null);
+  if (full && st0 && st0.doneAt && dayNum() - st0.doneAt < LIST_DAYS) { log(`${cityName(city)}${unit.tag ? " (" + unit.tag + ")" : ""}: tamamlanmış (${dayNum() - st0.doneAt} gün önce) — atlandı`); return { code: 0 }; }
 
-  const store = new Store(city);
-  log(`=== ${cityName(city)} === (kayıtlı: ${Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0)} firma, işlenmiş: ${Object.keys(store.state.firms).length})`);
+  const store = new Store(unit);
+  log(`=== ${cityName(city)}${unit.tag ? " (grup " + unit.tag + ")" : ""} === (kayıtlı: ${Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0)} firma, işlenmiş: ${Object.keys(store.state.firms).length})`);
 
-  let cards, complete = true, listedAt = dayNum();
-  const pj = full ? loadJson(pendingFile(city), null) : null;
-  if (pj && Array.isArray(pj.cards) && dayNum() - pj.listedAt < LIST_DAYS) {
-    cards = pj.cards.map(unpackCard); listedAt = pj.listedAt;
-    log(`liste önbellekten alındı: ${cards.length} işlenecek firma`);
-  } else {
-    const r = await listCity(city, store);
-    cards = r.cards; complete = r.complete;
-    if (!cards.length) {
-      log("HİÇ firma listelenemedi — " + (dir.okTotal === 0 ? "rehber bu sunucudan erişilemiyor olabilir." : "bu şehirde kayıt yok ya da liste alınamadı."));
-      if (dir.okTotal === 0 || dir.blocked) return { code: dir.okTotal === 0 ? 2 : 10 };
-      return { code: complete ? 0 : 10 };
-    }
-    if (dir.blocked) log("uyarı: liste eksik kaldı (rehber yanıt vermedi)");
+  const cache = loadListCache(unit, full);
+  if (cache.fromCache) log(`liste önbellekten alındı: ${cache.cards.size} firma, ${Object.values(cache.sources).filter(x => x.done).length} kaynak tamam`);
+  const t0 = Date.now();
+  const { complete } = await listCity(unit, store, cache, full);
+  log(`listeleme ${Math.round((Date.now() - t0) / 1000)} sn sürdü: ${cache.cards.size} firma ${complete ? "(liste tamam)" : "(liste yarım, sonraki turda sürecek)"}`);
+  if (!cache.cards.size) {
+    log("HİÇ firma listelenemedi — " + (dir.okTotal === 0 ? "rehber bu sunucudan erişilemiyor olabilir." : "bu şehirde kayıt yok ya da liste alınamadı."));
+    if (dir.okTotal === 0 || dir.blocked) return { code: dir.okTotal === 0 ? 2 : 10 };
+    return { code: complete ? 0 : 10 };
   }
+  if (dir.blocked) log("uyarı: liste eksik kaldı (rehber yanıt vermedi)");
+  const cards = Array.from(cache.cards.values());
   // Kategorileri dengeli işle: her kategoriden sırayla (ilk çalıştırmada bile her sektör kısa sürede sonuç versin)
   const byCat = new Map();
   for (const c of cards) { if (!store.needs(c.code)) continue; if (!byCat.has(c.cat)) byCat.set(c.cat, []); byCat.get(c.cat).push(c); }
   const queue = [];
   for (let i = 0; ; i++) { let any = false; for (const arr of byCat.values()) if (i < arr.length) { queue.push(arr[i]); any = true; } if (!any) break; }
   const pending = MAX_FIRMS ? queue.slice(0, MAX_FIRMS) : queue;
-  log(`listelenen: ${cards.length} firma • işlenecek: ${pending.length}${complete ? "" : " (liste eksik: süre doldu)"}`);
+  log(`listelenen: ${cards.length} firma • işlenecek: ${pending.length}`);
 
-  const inflight = new Set(), retryCards = [];
   let idx = 0, done = 0, lastFlush = Date.now(), lastLog = Date.now();
-  const savePending = () => {
-    if (!full || !complete) return;
-    const rest = [...inflight, ...retryCards, ...pending.slice(Math.min(idx, pending.length))];
-    if (rest.length) { try { writeJson(pendingFile(city), { listedAt, cards: rest.map(packCard) }); } catch (_) {} }
-    else { try { fs.unlinkSync(pendingFile(city)); } catch (_) {} }
-  };
-  savePending();
   const stat = { ok: 0, retry: 0 }; const rej = {};
   const worker = async () => {
     while (timeLeft() > 70000 && !dir.blocked) {
       const card = pending[idx++];
       if (!card) return;
-      inflight.add(card);
       let res;
       try { res = await processCard(card, city, store); }
       catch (e) { res = { status: "retry", why: String(e && e.message || e).slice(0, 80) }; }
-      inflight.delete(card);
       done++;
       if (res.status === "ok") { store.putLead(card.cat, res.lead); store.mark(card.code, "ok"); stat.ok++; }
-      else if (res.status === "retry") { stat.retry++; retryCards.push(card); }
+      else if (res.status === "retry") { stat.retry++; }
       else { store.dropLead(card.code); store.mark(card.code, res.status); rej[res.status] = (rej[res.status] || 0) + 1; }
       if (Date.now() - lastLog > 30000) {
         lastLog = Date.now();
         log(`${cityName(city)}: işlenen ${done}/${pending.length} • bulunan ${stat.ok} • elenen ${Object.entries(rej).map(([k, v]) => k + ":" + v).join(" ")} • tekrar denenecek ${stat.retry} • rehber ${dir.gap}ms/istek`);
       }
-      if (Date.now() - lastFlush > 120000) { lastFlush = Date.now(); store.flush({ pending: pending.length - done }); savePending(); }
+      if (Date.now() - lastFlush > 120000) { lastFlush = Date.now(); store.flush({ pending: pending.length - done }); }
     }
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, pending.length)) }, worker));
-  const remaining = Math.max(0, pending.length - Math.min(idx, pending.length)) + retryCards.length;
-  if (full && complete && remaining === 0 && !dir.blocked) store.state.doneAt = dayNum(); else delete store.state.doneAt;
-  savePending();
+  const remaining = Math.max(0, pending.length - Math.min(idx, pending.length)) + stat.retry;
+  if (full && complete && remaining === 0 && !dir.blocked) { store.state.doneAt = dayNum(); try { fs.unlinkSync(listCacheFile(unit)); } catch (_) {} } else delete store.state.doneAt;
   store.flush({ pending: remaining, lastRun: { found: stat.ok, rejected: rej, retry: stat.retry } });
   const total = Array.from(store.shards.values()).reduce((a, m) => a + m.size, 0);
   log(`${cityName(city)} bitti: bu turda +${stat.ok} • toplam kayıt ${total} • elenen ${JSON.stringify(rej)} • kalan ${remaining}`);
@@ -1123,9 +1193,13 @@ async function runCity(city) {
 }
 
 let worst = 0;
-for (const city of CITIES) {
+const ALL_UNITS = buildUnits(CITIES);
+if (SHARDS > 1) { const load = assignUnits(ALL_UNITS, SHARDS); log(`paralel tarama: ${SHARDS} bilgisayar, bu bilgisayar #${SHARD} (iş yükü ${load.map(x => Math.round(x)).join("/")})`); }
+const MY_UNITS = SHARDS > 1 ? ALL_UNITS.filter(u => u.shard === SHARD) : ALL_UNITS;
+log(`bu bilgisayarın işleri: ${MY_UNITS.length ? MY_UNITS.map(u => u.id).join(", ") : "(yok)"}`);
+for (const unit of MY_UNITS) {
   if (timeLeft() < 120000) { worst = Math.max(worst, 10); break; }
-  const r = await runCity(city);
+  const r = await runCity(unit);
   if (r.code === 2) { worst = 2; break; }
   if (r.code === 10) worst = Math.max(worst, 10);
   if (dir.blocked) { worst = Math.max(worst, 10); break; }

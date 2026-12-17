@@ -15,7 +15,7 @@ on:
         default: "6"
       shards:
         description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20)"
-        default: "14"
+        default: "6"
   schedule:
     - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — tüm illeri kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
 
@@ -37,7 +37,7 @@ jobs:
       - id: p
         env:
           GH_TOKEN: ${{ github.token }}
-          WANT: ${{ github.event.inputs.shards || '14' }}
+          WANT: ${{ github.event.inputs.shards || '6' }}
         run: |
           PRIVATE=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}" | jq -r '.private' || echo unknown)
           if [ "$PRIVATE" = "false" ]; then N="$WANT"; else N=1; fi
@@ -81,6 +81,8 @@ jobs:
           SHARDS: ${{ needs.plan.outputs.count }}
           PROXY_URL: ${{ secrets.PROXY_URL }}
           BUDGET_MIN: "44"
+          WORKERS: "48"
+          DIR_GAP_MS: "160"
           COMMIT_EVERY: "2"
         run: |
           git config user.name "altuntasai-bot"

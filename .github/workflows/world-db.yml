@@ -1,0 +1,114 @@
+name: Dünya Lead Veri Tabanı
+
+# Türkiye dışındaki ülkelerin şehirlerinde: OpenStreetMap'ten firmaları bulur, her firmanın web sitesinden
+# e-posta ve telefonu kazır, sonucu data/world/<ülke>/<şehir>.json olarak kaydeder.
+# Uygulama (Lead Finder) ülke + şehir seçilince önce bu hazır veriden getirir.
+# Türkiye taraması (lead-db.yml) ile AYNI ANDA çalışabilir: bu iş akışı varsayılan olarak 6 bilgisayar kullanır
+# (GitHub ücretsiz planda toplam 20 eş zamanlı iş sınırı var: Türkiye 14 + Dünya 6 = 20).
+
+on:
+  workflow_dispatch:
+    inputs:
+      countries:
+        description: "Ülkeler: all = hepsi (68 ülke), ya da virgülle: Almanya,Fransa,BAE"
+        default: "all"
+      rounds:
+        description: "Tur sayısı (her tur en fazla ~45 dk)"
+        default: "6"
+      shards:
+        description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20)"
+        default: "6"
+  schedule:
+    - cron: "47 1 * * *"   # her gün TR saatiyle 04:47 — kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
+
+permissions:
+  contents: write
+
+concurrency:
+  group: world-db
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      count: ${{ steps.p.outputs.count }}
+    steps:
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANT: ${{ github.event.inputs.shards || '6' }}
+        run: |
+          PRIVATE=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${GITHUB_REPOSITORY}" | jq -r '.private' || echo unknown)
+          if [ "$PRIVATE" = "false" ]; then N="$WANT"; else N=1; fi
+          case "$N" in ''|*[!0-9]*) N=1;; esac
+          [ "$N" -ge 1 ] || N=1
+          [ "$N" -le 20 ] || N=20
+          echo "Depo özel mi: $PRIVATE -> $N bilgisayar"
+          echo "count=$N" >> "$GITHUB_OUTPUT"
+          echo "shards=$(seq 0 $((N-1)) | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  crawl:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    env:
+      UV_THREADPOOL_SIZE: "64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      # OpenStreetMap aday listeleri bir sonraki turda/günde yeniden indirilmesin
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: world-cache-${{ matrix.shard }}-${{ github.run_id }}
+          restore-keys: |
+            world-cache-${{ matrix.shard }}-
+
+      - name: Tara ve kaydet
+        env:
+          COUNTRIES: ${{ github.event.inputs.countries || 'all' }}
+          ROUNDS: ${{ github.event.inputs.rounds || '6' }}
+          SHARD: ${{ matrix.shard }}
+          SHARDS: ${{ needs.plan.outputs.count }}
+          BUDGET_MIN: "44"
+          WORKERS: "48"
+          COMMIT_EVERY: "2"
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          for i in $(seq 1 "$ROUNDS"); do
+            echo "::group::Bilgisayar $SHARD / $SHARDS — Tur $i / $ROUNDS"
+            set +e
+            node crawl-world.mjs
+            code=$?
+            set -e
+            echo "::endgroup::"
+            last=0
+            if [ "$code" != "10" ] || [ "$i" = "$ROUNDS" ]; then last=1; fi
+            if [ $((i % COMMIT_EVERY)) = 0 ] || [ "$last" = "1" ]; then
+              git add -A data/world 2>/dev/null || true
+              if ! git diff --cached --quiet; then
+                git commit -q -m "veri: dünya lead veri tabanı güncellendi (bilgisayar $SHARD, tur $i)"
+                ok=0
+                for t in 1 2 3 4 5 6 7 8; do
+                  if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+                  git rebase --abort 2>/dev/null || true
+                  sleep $((RANDOM % 20 + 5))
+                done
+                if [ "$ok" != "1" ]; then echo "::warning::veri gönderilemedi (bilgisayar $SHARD)"; fi
+              fi
+            fi
+            if [ "$code" = "0" ]; then echo "Bu bilgisayarın tüm işleri bitti."; break; fi
+            if [ "$code" != "10" ]; then echo "::error::Tarayıcı beklenmedik biçimde durdu (kod $code)."; exit 1; fi
+          done

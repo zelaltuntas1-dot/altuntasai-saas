@@ -1,0 +1,114 @@
+name: Veri hazırlama (hızlı arama + ürün doğrulama)
+
+# Aramanın saniyeler içinde, canlı site açmadan ve doğru sonuç vermesi için her şeyi ÖNCEDEN hazırlar:
+#  1) split : dünya şehir dosyalarını kategoriye böler (arama 4-5 MB yerine birkaç yüz KB indirir)
+#  2) enrich: gıda/tarım firmalarının sitesini bir kez açıp hangi ürünlerin geçtiğini data/pt/ altına yazar
+# Tarama iş akışları (Lead Veri Tabanı / Dünya Lead Veri Tabanı) bittiğinde ve her gün kendiliğinden çalışır; elle de başlatılabilir.
+# Depo PUBLIC olduğu için GitHub Actions dakikaları ücretsizdir.
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Site inceleme süre sınırı (dakika, en çok 330)"
+        default: "300"
+      only:
+        description: "Yalnızca bu bölgeler (boş = hepsi). Örnek: istanbul,world/almanya"
+        default: ""
+      chain:
+        description: "İş kaldıysa otomatik yeni tur başlat (true/false)"
+        default: "true"
+  schedule:
+    - cron: "37 6 * * *"   # her gün TR saatiyle 09:37
+  workflow_run:
+    workflows: ["Lead Veri Tabanı", "Dünya Lead Veri Tabanı"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: data-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Bölme (split)
+        env:
+          ONLY: ${{ github.event.inputs.only || '' }}
+        run: |
+          node data-build.mjs split
+
+      - name: Bölmeyi kaydet
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          git add -A data/world 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "veri: dünya şehir dosyaları kategoriye bölündü"
+            ok=0
+            for t in 1 2 3 4 5 6 7 8; do
+              if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((RANDOM % 20 + 5))
+            done
+            [ "$ok" = "1" ] || echo "::warning::bölme gönderilemedi"
+          else
+            echo "Bölünecek yeni bir şey yok."
+          fi
+
+      - name: Ürün etiketleri (enrich)
+        id: enrich
+        env:
+          ONLY: ${{ github.event.inputs.only || '' }}
+          BUDGET_MIN: ${{ github.event.inputs.minutes || '300' }}
+          WORKERS: "80"
+        run: |
+          set +e
+          timeout -k 20 $(( BUDGET_MIN * 60 + 600 )) node data-build.mjs enrich
+          code=$?
+          set -e
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Çıkış kodu: $code"
+          if [ "$code" != "0" ] && [ "$code" != "10" ] && [ "$code" != "124" ] && [ "$code" != "137" ]; then exit 1; fi
+
+      - name: Etiketleri kaydet
+        if: always()
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          find data/pt -name '*.tmp' -delete 2>/dev/null || true
+          git add -A data/pt 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "veri: firma sitelerinden ürün etiketleri güncellendi"
+            ok=0
+            for t in 1 2 3 4 5 6 7 8; do
+              if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((RANDOM % 20 + 5))
+            done
+            [ "$ok" = "1" ] || echo "::warning::etiketler gönderilemedi"
+          else
+            echo "Kaydedilecek yeni etiket yok."
+          fi
+
+      - name: İş kaldıysa yeni tur başlat
+        if: ${{ steps.enrich.outputs.code == '10' && github.event.inputs.chain != 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIN: ${{ github.event.inputs.minutes || '300' }}
+          ONLY: ${{ github.event.inputs.only || '' }}
+        run: |
+          sleep 120
+          gh workflow run data-build.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f minutes="$MIN" -f only="$ONLY" -f chain=true
+          echo "Yeni tur başlatıldı."

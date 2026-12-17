@@ -33,10 +33,13 @@ for part in _C.split("|"):
     NAME2ISO[_norm(name)] = iso.lower()
 ISOSET = set(NAME2ISO.values())
 
+ISO3 = dict(p.split(":") for p in "ARG:AR AUS:AU AUT:AT BEL:BE BRA:BR CAN:CA CHL:CL CHN:CN COL:CO CRI:CR CZE:CZ DNK:DK ECU:EC EGY:EG FIN:FI FRA:FR DEU:DE GRC:GR HKG:HK HUN:HU IND:IN IDN:ID IRL:IE ISR:IL ITA:IT JPN:JP KEN:KE KOR:KR MYS:MY MEX:MX NLD:NL NZL:NZ NOR:NO PAK:PK PAN:PA PER:PE PHL:PH POL:PL PRT:PT ROU:RO RUS:RU SAU:SA SGP:SG ZAF:ZA ESP:ES SWE:SE CHE:CH TWN:TW THA:TH TUR:TR UKR:UA ARE:AE GBR:GB USA:US URY:UY VNM:VN BLR:BY BIH:BA BWA:BW CIV:CI GHA:GH GTM:GT GRL:GL JAM:JM MDG:MG MAR:MA MKD:MK MMR:MM MUS:MU NGA:NG NIC:NI".split())
 def country_iso(v):
     t = str(v or "").strip()
     if not t:
         return ""
+    if re.fullmatch(r"[A-Za-z]{3}", t) and t.upper() in ISO3:
+        return ISO3[t.upper()].lower()
     n = _norm(t)
     if n in NAME2ISO:
         return NAME2ISO[n]
@@ -148,17 +151,47 @@ def find_urls(page_html):
             out.append((u, "AB ve EFTA onaylı işletme listesi (Birleşik Krallık Defra)"))
     return out
 
+SKIP_SHEET_RX = re.compile(r"delist|removed|withdrawn|suspend|former|expired|cancel", re.I)
+LOOKUP_SHEET_RX = re.compile(r"look-?up|codes?\b|legend|key\b|notes?\b|readme", re.I)
+
+def read_lookups(wb):
+    """'Country Look-up', 'Sector Section Look-up' gibi sayfalardan kod → ad sözlüğü (kod hücresi, yanındaki ilk metin)"""
+    lk = {"country": {}, "section": {}}
+    for ws in wb.worksheets:
+        if not LOOKUP_SHEET_RX.search(ws.title):
+            continue
+        kind = "country" if re.search(r"countr", ws.title, re.I) else "section" if re.search(r"section|sector|categor", ws.title, re.I) else None
+        if not kind:
+            continue
+        for r in ws.iter_rows(values_only=True):
+            cells = [str(c).strip() for c in r if c is not None and str(c).strip()]
+            if len(cells) >= 2:
+                lk[kind][_norm(cells[0])] = cells[1]
+                if len(cells) >= 3:
+                    lk[kind].setdefault(_norm(cells[1]), cells[2])
+    return lk
+
 def parse_xlsx(path, label, rep):
     from openpyxl import load_workbook
     wb = load_workbook(path, read_only=True, data_only=True)
     out = []
+    lk = read_lookups(wb)
+    if lk["country"] or lk["section"]:
+        rep.append(f"  [{label[:24]}] arama tabloları: ülke kodu {len(lk['country'])}, sektör kodu {len(lk['section'])}")
     for ws in wb.worksheets:
+        if SKIP_SHEET_RX.search(ws.title):
+            rep.append(f"  [{label[:24]}] sayfa '{ws.title}': LİSTEDEN ÇIKARILMIŞ/İPTAL kayıtları — kullanılmadı")
+            continue
+        if LOOKUP_SHEET_RX.search(ws.title):
+            continue
         rows = [list(r) for r in ws.iter_rows(values_only=True)]
         if not rows:
             continue
         hd = detect_header(rows)
         if not hd:
             rep.append(f"  [{label[:24]}] sayfa '{ws.title}': başlık satırı bulunamadı ({len(rows)} satır) — atlandı")
+            for ex in rows[:4]:
+                rep.append("        örnek satır: " + " | ".join(str(c)[:28] for c in ex[:9]))
             continue
         _, hi, mp, cells = hd
         title_txt = " ".join(str(c) for r in rows[:hi] for c in r if c)[:300]
@@ -166,30 +199,39 @@ def parse_xlsx(path, label, rep):
         sheet_iso = country_iso(ws.title)
         catcols = [ci for ci, h in enumerate(cells) if h and ci not in (mp.get("name"), mp.get("address"), mp.get("city"), mp.get("country"), mp.get("approval")) and re.search(r"section|categor|product|commodit|activit|species|scope|approved|type|class|meat|milk|fish|egg|dairy|poultry|gelatin|collagen", h, re.I)]
         kept = skipped = 0
+        why = collections.Counter(); bad_c = collections.Counter(); bad_s = collections.Counter()
         for row in rows[hi + 1:]:
             def g(f):
                 ci = mp.get(f)
                 return str(row[ci]).strip() if ci is not None and ci < len(row) and row[ci] is not None else ""
             name = g("name")
             if not name or len(name) < 3 or re.fullmatch(r"[\d\W]+", name):
-                skipped += 1
+                skipped += 1; why["ad yok"] += 1
                 continue
-            iso = country_iso(g("country")) or sheet_iso
+            craw = g("country")
+            iso = country_iso(craw) or country_iso(lk["country"].get(_norm(craw), "")) or sheet_iso
             if not iso:
-                skipped += 1
+                skipped += 1; why["ülke tanınmadı"] += 1; bad_c[craw[:30]] += 1
                 continue
-            ctx = " ".join([ws.title, title_txt] + [str(row[ci]) for ci in catcols if ci < len(row) and row[ci] is not None] + [g("cat")])
+            raw_cat = " ".join([str(row[ci]) for ci in catcols if ci < len(row) and row[ci] is not None] + [g("cat")])
+            # kod hücreleri arama tablosuyla ada çevrilir ("FP" → "Fishery products" gibi)
+            looked = " ".join(lk["section"].get(_norm(str(row[ci])), "") for ci in catcols if ci < len(row) and row[ci] is not None) + " " + lk["section"].get(_norm(g("cat")), "")
+            ctx = " ".join([ws.title, title_txt, raw_cat, looked])
             # 'X' / 'Yes' işaretli sütunlar (ör. sütun başlığı "Dairy", hücre "X") da bağlama eklenir
             for ci in catcols:
                 if ci < len(row) and row[ci] is not None and str(row[ci]).strip().lower() in ("x", "yes", "y", "1", "true"):
                     ctx += " " + cells[ci]
             cats = classify(ctx)
             if not cats:
-                skipped += 1
+                skipped += 1; why["kategori tanınmadı"] += 1; bad_s[(raw_cat + " | " + looked)[:60]] += 1
                 continue
             out.append((name, iso, g("city"), g("address"), g("approval"), cats))
             kept += 1
-        rep.append(f"      → alınan {kept}, atılan {skipped}")
+        rep.append(f"      → alınan {kept}, atılan {skipped}" + (f"  (neden: {dict(why)})" if why else ""))
+        if bad_c:
+            rep.append("        tanınmayan ülke değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_c.most_common(6)))
+        if bad_s:
+            rep.append("        tanınmayan kategori değerleri: " + "; ".join(f"'{k}'×{n}" for k, n in bad_s.most_common(6)))
     return out
 
 def main():
@@ -258,12 +300,22 @@ def main():
                 os.remove(os.path.join(a.out, f))
         for iso, v in bycc.items():
             with open(os.path.join(a.out, iso + ".json"), "w", encoding="utf-8") as fh:
-                json.dump({"v": 1, "cc": iso, "date": today, "srcs": names, "f": v}, fh, ensure_ascii=False, separators=(",", ":"))
+                json.dump({"v": 2, "cc": iso, "date": today, "srcs": names, "f": v}, fh, ensure_ascii=False, separators=(",", ":"))
         with open(os.path.join(a.out, "index.json"), "w", encoding="utf-8") as fh:
             json.dump({"v": 1, "date": today, "srcs": names, "n": {k: len(v) for k, v in bycc.items()}}, fh, ensure_ascii=False, separators=(",", ":"))
         rep.append("\nSONUÇ: yazıldı (" + a.out + ")")
     else:
         rep.append(f"\nSONUÇ: YAZILMADI — beklenenden az veri (en az {a.min_rows} işletme ve {a.min_countries} ülke gerekli). Sütun/sayfa satırlarına bakın; dosya biçimi değişmiş olabilir.")
+    if not ok:
+        # önceki sürüm (v1) "listeden çıkarılan" kayıtları da içeriyordu → güvenilmez; yeni içe aktarma başarısızsa bu eski dosyalar kaldırılır
+        for f in os.listdir(a.out):
+            fp = os.path.join(a.out, f)
+            if re.fullmatch(r"[a-z]{2}\.json", f):
+                try:
+                    if json.load(open(fp, encoding="utf-8")).get("v", 1) < 2:
+                        os.remove(fp); rep.append(f"  eski (v1) dosya kaldırıldı: {f}")
+                except Exception:
+                    pass
     with open(os.path.join(a.out, "_rapor.txt"), "w", encoding="utf-8") as fh:
         fh.write("\n".join(rep) + "\n")
     print("\n".join(rep))

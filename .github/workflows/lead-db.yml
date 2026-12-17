@@ -16,11 +16,15 @@ on:
       shards:
         description: "Aynı anda çalışacak bilgisayar sayısı (yalnızca Public depoda; en çok 20)"
         default: "6"
+      chain:
+        description: "Bitince, işler kaldıysa otomatik yeni tur başlat (true/false). Durdurmak için false ya da workflow'u Disable edin"
+        default: "true"
   schedule:
     - cron: "23 1 * * *"   # her gün TR saatiyle 04:23 — tüm illeri kaldığı yerden sürdürür; hepsi bitince yalnızca eskiyen kayıtları yeniler
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: lead-db
@@ -83,15 +87,21 @@ jobs:
           BUDGET_MIN: "44"
           WORKERS: "48"
           DIR_GAP_MS: "300"
-          COMMIT_EVERY: "2"
+          COMMIT_EVERY: "3"
         run: |
           git config user.name "altuntasai-bot"
           git config user.email "altuntasai-bot@users.noreply.github.com"
           for i in $(seq 1 "$ROUNDS"); do
             echo "::group::Bilgisayar $SHARD / $SHARDS — Tur $i / $ROUNDS"
             set +e
-            node crawl-leads.mjs
+            # Takılma koruması: normal süre + 5 dk içinde bitmezse zorla durdurulur; o ana kadar kaydedilenler yine commit edilir
+            timeout -k 20 $(( BUDGET_MIN * 60 + 300 )) node crawl-leads.mjs
             code=$?
+            if [ "$code" = "124" ] || [ "$code" = "137" ]; then
+              echo "::warning::Tarayıcı takıldı, zorla durduruldu (bilgisayar $SHARD, tur $i); kaydedilenler korunuyor."
+              find data -name '*.tmp' -delete 2>/dev/null || true
+              code=10
+            fi
             set -e
             echo "::endgroup::"
             last=0
@@ -110,5 +120,48 @@ jobs:
               fi
             fi
             if [ "$code" = "0" ]; then echo "Bu bilgisayarın tüm işleri bitti."; break; fi
-            if [ "$code" = "2" ]; then echo "::error::Firma rehberi bu sunucudan engelli. Günlüğün başındaki satırlara bakın."; exit 1; fi
+            if [ "$code" = "2" ]; then echo "::error::Firma rehberi bu sunucudan engelli. Günlüğün başındaki satırlara bakın."; echo err > status.txt; exit 1; fi
           done
+          # 0 = tüm işleri bitti, 10 = yapılacak iş kaldı, diğer = hata (yeni tur başlatılmaz)
+          if [ "${code:-0}" = "0" ] || [ "${code:-0}" = "10" ]; then echo "${code:-0}" > status.txt; else echo err > status.txt; fi
+
+      - name: Durumu kaydet
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: status-lead-${{ matrix.shard }}
+          path: status.txt
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # İşler kaldıysa aynı ayarlarla yeni tur otomatik başlar (sabaha kadar durmadan sürsün)
+  again:
+    needs: [plan, crawl]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && github.event.inputs.chain != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          pattern: status-lead-*
+          path: status
+      - name: Devam gerekiyorsa yeni tur başlat
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CITIES: ${{ github.event.inputs.cities || 'all' }}
+          ROUNDS: ${{ github.event.inputs.rounds || '6' }}
+          SHARDS: ${{ github.event.inputs.shards || '6' }}
+        run: |
+          shopt -s nullglob
+          pend=0; n=0
+          for f in status/*/status.txt; do n=$((n+1)); v=$(cat "$f"); echo "$f -> $v"; if [ "$v" = "10" ]; then pend=1; fi; done
+          echo "durum dosyası: $n, devam eden var mı: $pend"
+          if [ "$pend" = "1" ]; then
+            sleep 300   # art arda hızlı tekrarı önler
+            gh workflow run lead-db.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+              -f cities="$CITIES" -f rounds="$ROUNDS" -f shards="$SHARDS" -f chain=true
+            echo "Yeni tur başlatıldı."
+          else
+            echo "Yapılacak iş kalmadı ya da hata var; yeni tur başlatılmadı."
+          fi

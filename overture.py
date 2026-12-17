@@ -48,7 +48,9 @@ DENY_RX = re.compile(
     r"dating|wedding|photograph\w*|event planning|party|florist|gift|toy|jewel\w*|bridal|clothing store|boutique|supermarket|grocery|convenience|liquor|tobacco|vape|"
     r"pharmacy|drugstore|optician|optometr\w*|eyewear|hearing|laundromat|dry clean\w*|car wash|gas station|fuel station|charging station|parking|car rental|taxi|"
     r"airport|train station|bus station|bus stop|subway|ferry terminal|travel agency|tour\w*|campground|rv park|housing|apartment|condominium|dormitory|shelter|"
-    r"charity|non ?profit|social service|community center|club|association|political|volunteer|neighborhood|beach|mountain|lake|river)\b"
+    r"charity|non ?profit|social service|community center|club|association|political|volunteer|neighborhood|beach|mountain|lake|river|"
+    r"travel service\w*|travel agenc\w*|travel agent\w*|visa service\w*|immigration|ticket\w*|holiday|tourism|"
+    r"financial|finance|loan|mortgage|accounting|bookkeep\w*|stock broker\w*)\b"
 )
 # Kesin B2B / uretim / toptan ifadeleri: DENY'i ezer ("restaurant supply wholesale" vb.)
 STRONG_RX = re.compile(r"\b(business to business|manufactur\w*|wholesal\w*|distribut\w*|factory|industrial|machinery|import export|b2b)\b")
@@ -103,10 +105,11 @@ def judge(row):
     strong = bool(STRONG_RX.search(main))
     if DENY_RX.search(main) and not strong:
         return False, "yasak-kelime", full, False
-    b2b = bool(ALLOW_RX.search(full))
+    allow_text = norm_text(" ".join(hier[1:]), prim, bcat, " ".join(alts))   # en üst (L0) ad hariç: "travel and transportation" hepsini geçirmesin
+    b2b = bool(ALLOW_RX.search(allow_text))
     if l0 in CONDITIONAL_L0 or l0 not in ("services_and_business", "business_to_business"):
         if l0 == "health_care":
-            if not HEALTH_ALLOW_RX.search(full):
+            if not HEALTH_ALLOW_RX.search(allow_text):
                 return False, "L0:health_care", full, False
         elif not b2b:
             return False, "kosullu:" + (l0 or "bilinmeyen"), full, False
@@ -233,7 +236,7 @@ def main():
     ap.add_argument("--release", default="")
     ap.add_argument("--cache", default=".cache")
     ap.add_argument("--minconf", type=float, default=float(os.environ.get("OV_MIN_CONF", "0.5")))
-    ap.add_argument("--max", type=int, default=int(os.environ.get("OV_MAX_PER_CITY", "8000")))
+    ap.add_argument("--max", type=int, default=int(os.environ.get("OV_MAX_PER_CITY", "14000")))
     a = ap.parse_args()
 
     mock = os.environ.get("OV_MOCK_ROWS", "")

@@ -1,0 +1,62 @@
+name: Resmî listeleri içe aktar (Birleşik Krallık Defra, AB / AB dışı)
+
+# Bu iş akışı data.gov.uk üzerindeki RESMÎ "ihracata onaylı hayvansal gıda işletmeleri" listelerini indirir,
+# uygulamanın okuduğu biçime çevirir ve data/official/gb/ klasörüne yazar.
+# Elle çalıştırın: GitHub → Actions → "Resmî listeleri içe aktar" → Run workflow. Ayda bir de kendiliğinden çalışır.
+# ÖNEMLİ: İlk çalıştırmadan sonra data/official/gb/_rapor.txt dosyasını açın; hangi sütunların bulunduğu ve kaç işletme alındığı orada yazar.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 4 3 * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: import-official
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gerekli paketi kur
+        run: pip install openpyxl
+
+      - name: Listeleri indir ve çevir
+        id: imp
+        continue-on-error: true
+        run: python3 -I import-gb-approved.py --out data/official/gb
+
+      - name: Rapor ve verileri kaydet
+        if: always()
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          git add -A data/official 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "veri: resmî onaylı işletme listeleri güncellendi"
+            ok=0
+            for t in 1 2 3 4 5; do
+              if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((RANDOM % 15 + 5))
+            done
+            if [ "$ok" != "1" ]; then echo "::warning::veri gönderilemedi"; fi
+          else
+            echo "Değişiklik yok."
+          fi
+
+      - name: Sonucu bildir
+        if: steps.imp.outcome == 'failure'
+        run: |
+          echo "::error::Liste çevrilemedi (beklenenden az veri ya da indirme hatası). data/official/gb/_rapor.txt dosyasına bakın."
+          exit 1

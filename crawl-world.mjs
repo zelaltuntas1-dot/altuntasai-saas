@@ -936,7 +936,7 @@ const TEXT_CATS = [
   ["kd-makine", /\b(machin|maschin|cnc|lathe|milling|hydraulic|hydraulik|pneumat|automation|automatisier|robot|tooling|werkzeug|outillage|maquinaria|macchin|mechanical|mechanik|engineering works|apparatebau|anlagenbau)/],
   ["cy-tekstil-giyim", /\b(textile|textil|tessil|tejid|garment|apparel|clothing|knit|fabrics?\b|weav|spinning|konfektion|bekleidung|vetement|ropa|abbigliamento|denim|embroider|stoff)/],
   ["fy-dericilik-ayakkabi", /\b(leather|leder|cuir|cuero|pelle|shoe|schuh|chaussure|zapato|footwear|tannery|scarpe)/],
-  ["zc-gida", /\b(food|lebensmittel|aliment|alimentari|comida|bakery|backerei|brewery|brauerei|winery|weingut|dairy|molkerei|meat|fleisch|beverage|getrank|drink|oil mill|olive|spice|conserve|canning|confection|chocolate|juice|flour|mill\b|fromage|vino)/],
+  ["zc-gida", /\b(food|lebensmittel|aliment|alimentari|comida|bakery|backerei|brewery|brauerei|winery|weingut|dairy|molkerei|meat|fleisch|beverage|getrank|drink|oil mill|olive|spice|conserve|canning|confection|chocolate|juice|flour|mill\b|fromage|vino|seafoods?|fisher|poultry|snacks?|biscuit|sweets|frozen food)/],
   ["tt-kimya-plastik", /\b(chemi|kemi|plastic|kunststoff|polymer|paint|farbe|lack|coating|adhesive|resin|rubber|gummi|fertiliz|detergent|peinture|vernici|pintura)/],
   ["kr-metal", /\b(metal|steel|stahl|acier|acero|acciaio|alumin|foundry|giesserei|casting|forging|sheet metal|stainless|wire|fastener|schraub|galvani|iron|eisen|fonderie|fundicion|fonderia)/],
   ["mr-ambalaj", /\b(packag|verpack|emballage|embalaje|imballaggio|carton|karton|label|etikett)/],
@@ -1079,7 +1079,8 @@ function ovToEl(r, st) {
   if (name.length < 3 || nameJunk(nn) || L.NONCOMPANY_NAME_RX.test(nn) || /(schule|schulen|krankenhaus|kirche|moschee|kindergarten|universitat|universitaet)\b/.test(nn)) { st.name++; return null; }
   const t = clip(r.t, 160);
   const c = classifyText(r.tp || "") || classifyText(t);   // önce firmanın kendi (özel) kategorisi, sonra üst kategoriler
-  if (!c && !r.b) { st.sector++; const k = (r.tp || "?").slice(0, 40); st.secCats[k] = (st.secCats[k] || 0) + 1; return null; }
+  const ev = c || (B2B_STRICT ? b2bEvidence(name, t, "", false) : r.b);
+  if (!ev) { st.sector++; const k = (r.tp || "?").slice(0, 40); st.secCats[k] = (st.secCats[k] || 0) + 1; return null; }
   return { id: r.id, n: name, w: r.w || "", e: r.e || "", p: r.p || "", a: clip(r.a, 200), t, c, ov: 1, cf: r.cf || 0 };
 }
 const digitsTail = p => String(p || "").replace(/\D/g, "").slice(-8);
@@ -1140,6 +1141,8 @@ async function processEl(el, c, cityName) {
   const name = el.n;
   const nn = " " + L.normalizeForMatch(name) + " ";
   if (name.length < 3 || nameJunk(nn) || L.NONCOMPANY_NAME_RX.test(nn)) return { st: "j" };
+  if (consumerService(name, el.t, "")) return { st: "j" };
+  if (!b2bEvidence(name, el.t, "", !el.ov && el.c)) return { st: "b" };
   let host = "";
   const web = L.sanitizeWebsite(el.w);
   if (web) { host = L.extractRootDomain(web); if (!host || L.DIR_BAD_HOST_RX.test(host)) host = ""; }
@@ -1202,6 +1205,7 @@ async function processEl(el, c, cityName) {
   const raw = site ? site.text : "";
   const title = clip(L.htmlToPlainText((/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw) || [])[1] || ""), 120);
   const desc = clip((/<meta[^>]+name=["']description["'][^>]+content=["']([^"']*)["']/i.exec(raw) || /<meta[^>]+content=["']([^"']*)["'][^>]+name=["']description["']/i.exec(raw) || [])[1] || "", 160);
+  if (consumerService(name, el.t, title)) return { st: "j" };
   const cat = el.c || classifyText([name, el.t, title, desc, host].join(" ")) || "genel";
   return {
     st: "ok",
@@ -1220,15 +1224,38 @@ async function processEl(el, c, cityName) {
 // ---------------------------------------------------------------- Overture kayıtlarını sonradan temizleme
 // overture.py içindeki DENY_RX / STRONG_RX ile AYNI desen (ikisini birlikte güncelleyin). Daha önce kaydedilmiş Overture
 // firmalarının etiket metninde (taksonomi sözcükleri) ilgisiz kategori geçiyorsa bir kez silinir; d.clean sürümü yazılır.
-const OV_CLEAN_VER = 3;
+const OV_CLEAN_VER = 5;
 const OV_DENY_RX = new RegExp("\\b(school|schools|universit\\w*|college|kindergarten|preschool|nursery|day ?care|child ?care|tutor\\w*|driving school|education\\w*|academy|hospital|clinic|doctor|physician|dentist|dental clinic|medical center|urgent care|nursing home|retirement|veterinar\\w*|animal (hospital|shelter)|church|mosque|temple|synagogue|religious|place of worship|cathedral|monastery|government|public service|police|fire (station|department)|embassy|consulate|courthouse|city hall|town hall|post office|military|prison|jail|library|museum|park|garden|cemetery|funeral|crematorium|stadium|sports|gym|fitness|yoga|swimming|golf|bowling|playground|hotel|hostel|motel|resort|inn|guest house|bed and breakfast|restaurant|cafe|coffee|bar|pub|bakery|diner|fast food|pizza|nightclub|casino|theat(er|re)|cinema|salon|barber|hair|spa|beauty|nail|tattoo|massage|bank|atm|credit union|currency|money transfer|insurance|real estate|realtor|lawyer|attorney|legal|notary|accountant|tax service|bail bond|pawn|dating|wedding|photograph\\w*|event planning|party|florist|gift|toy|jewel\\w*|bridal|clothing store|boutique|supermarket|grocery|convenience|liquor|tobacco|vape|pharmacy|drugstore|optician|optometr\\w*|eyewear|hearing|laundromat|dry clean\\w*|car wash|gas station|fuel station|charging station|parking|car rental|taxi|airport|train station|bus station|bus stop|subway|ferry terminal|travel agency|tour\\w*|campground|rv park|housing|apartment|condominium|dormitory|shelter|charity|non ?profit|social service|community center|club|association|political|volunteer|neighborhood|beach|mountain|lake|river|travel service\\w*|travel agenc\\w*|travel agent\\w*|visa service\\w*|immigration|ticket\\w*|holiday|tourism|financial|finance|loan|mortgage|accounting|bookkeep\\w*|stock broker\\w*|mobile phone store|phone store|cell phone|phone repair|appliance\\w*|repair service\\w*|repair shop|repair center|pest control|handyman|maid|housekeep\\w*|mover|movers|moving (service|compan)\\w*|laundry|tailor\\w*|alteration\\w*|sewing|locksmith|automotive repair|auto repair|car repair|car body|body shop|auto body|car dealer\\w*|used car\\w*|oil change|window tint\\w*|car detailing|towing|babysit\\w*|nanny|wellness|massage|physiotherap\\w*|chiropract\\w*|tutoring|nursery)\\b");
 const OV_STRONG_RX = new RegExp("\\b(business to business|manufactur\\w*|wholesal\\w*|distribut\\w*|factory|industrial|machinery|import export|b2b)\\b");
+// B2B kanıtı (B2B_STRICT=0 ile kapatılır): üretici / toptan / fabrika / ekipman / dağıtıcı / ihracat... ya da 25 sektör sözcüğünden biri ad+etiket(+site başlığı)nda geçmeli
+const B2B_STRICT = String(E.B2B_STRICT === undefined ? "1" : E.B2B_STRICT) !== "0";
+const B2B_A_RX = new RegExp("\\b(manufactur\\w*|factory|factories|producers?|production (?:company|co|facility|plant|unit)|wholesal\\w*|distribut\\w*|suppliers?|supplies|exporters?|importers?|export|import|industrial|industry|industries|industrie|industria|industriel|equipment|machiner\\w*|machines?|trading|traders?|fabricat\\w*|processing|processors?|engineering|contracting|contractors?|logistics|freight|cargo|packag\\w*|materials|foundry|mills?|refiner\\w*|b2b|oem|seafoods?|poultry|snacks?|sweets|biscuits?|dates|nuts|spices?|frozen|mineral water|bottled water|dairy|cheese|beverages?|confectioner\\w*|hersteller|produktion|fertigung|grosshandel|grossist\\w*|fabrik\\w*|fabricant\\w*|fabricante\\w*|produttor\\w*|fabbrica|mayorista\\w*|grossiste\\w*|ingrosso|distribuidor\\w*|distributeur\\w*|distributor\\w*|lieferant\\w*|fournisseur\\w*|proveedor\\w*|fornitor\\w*|uretici|imalat\\w*|sanayi|fabrika|toptan\\w*|ihracat\\w*|ithalat\\w*|atacad\\w*|fornecedor\\w*|exportadora|importadora|equipamentos?|maquinas?|producao|fabrica|fabriek|fabrikant\\w*|groothandel|productie|leverancier\\w*|apparatuur|handelsonderneming|fabryk\\w*|producent\\w*|hurtown\\w*|przemysl\\w*|dystrybutor\\w*|dostawc\\w*|maszyn\\w*|urzadzen\\w*|eksport\\w*|tovarn\\w*|tovaren|vyrobc\\w*|vyrobca|velkoobchod\\w*|prumysl\\w*|dodavatel\\w*|zarizeni|tillverkare|grossist|industri\\w*|leverantor\\w*|maskiner|utstyr|udstyr|tehdas|valmistaja|tukku\\w*|teollisuus|toimittaja|koneet|laitteet|vienti|tuonti|gyar\\w*|gyarto\\w*|nagykereskedes\\w*|ipari|forgalmazo|beszallito|berendezes\\w*|producator\\w*|angro|distribuitor\\w*|furnizor\\w*|utilaje|echipamente|tvornic\\w*|proizvodjac\\w*|proizvajalec\\w*|veleprodaj\\w*|veletrgovin\\w*|dobavljac\\w*|dobavitelj\\w*|uvoz|izvoz|gamykl\\w*|gamintoj\\w*|didmen\\w*|pramon\\w*|tiekej\\w*|rupnic\\w*|razotaj\\w*|vairumtirdzniec\\w*|tehas|tootja|hulgimuuk|toostus|tarnija|prodhues\\w*|shumic\\w*|furnizues\\w*|pajisj\\w*|nha may|san xuat|nha san xuat|ban buon|cong nghiep|nha phan phoi|thiet bi|may moc|xuat nhap khau|pabrik|produsen|pengeluar|pengilang|kilang|grosir|borong|pemborong|perindustrian|pengedar|pemasok|pembekal|peralatan|mesin|ekspor|eksport|impor|perdagangan|uretim|makin\\w*|makina|ekipman|ticaret|ambalaj|tekstil|plastik|kimya|insaat|otomotiv|gida|mobilya)\\b", "i");
+// Latin olmayan yazılar (Kiril, Yunanca, Arapça, İbranice, Farsça, Çince, Japonca, Korece, Tayca, Hintçe): normalizeForMatch bunları sildiği için ayrı, ham metin üzerinden
+const B2B_U1_RX = new RegExp("(?<![\\p{L}\\p{N}])(?:завод\\w*|фабрик\\w*|производител\\w*|производств\\w*|виробник\\w*|виробництв\\w*|оптов\\w*|оптовик\\w*|промышленн\\w*|промислов\\w*|индустри\\w*|поставщик\\w*|постачальник\\w*|дистрибьютор\\w*|дистрибутор\\w*|оборудован\\w*|обладнанн\\w*|станк\\w*|экспорт\\w*|импорт\\w*|експорт\\w*|імпорт\\w*|торговая компания|торговый дом|произвођач\\w*|велепродаја|индустрија|добављач\\w*|опрема|доставчик\\w*|εργοστ[αά]σι\\w*|βιομηχαν\\w*|χονδρικ\\w*|χονδρεμπ[οό]ρ\\w*|παραγωγ\\w*|κατασκευαστ\\w*|προμηθευτ\\w*|εξοπλισμ\\w*|μηχαν[ηή]ματ\\w*|εισαγωγ\\w*|εξαγωγ\\w*)", "u");
+const B2B_U2_RX = new RegExp("(?:مصنع|مصانع|تصنيع|صناعه|صناعي|صناعات|بالجمله|جمله|موزع|مورد|معدات|الات|استيراد|تصدير|مقاولات|هندسه|تعبئه|تغليف|تجاره|كارخانه|توليد|عمده|صنعت|تجهيزات|واردات|صادرات|تامين|מפעל|יצרן|ייצור|סיטונא|תעשי|ציוד|יבוא|יצוא|工厂|工廠|制造|製造|生产|生產|批发|批發|工业|工業|设备|設備|机械|機械|供应|供應|贸易|貿易|进出口|進出口|实业|實業|制品|製品|包装|包裝|加工|五金|化工|塑料|塑膠|纺织|紡織|食品|工場|製作所|卸売|商事|部品|産業|製薬|化学|鉄鋼|繊維|공장|제조|생산|도매|산업|공업|유통|장비|기계|수출|수입|무역|식품|화학|철강|โรงงาน|ผู้ผลิต|ขายส่ง|อุตสาหกรรม|ผู้จัดจำหน่าย|อุปกรณ์|เครื่องจักร|นำเข้า|ส่งออก|कारखाना|निर्माता|उत्पादन|थोक|उद्योग|वितरक|उपकरण|मशीन|निर्यात|आयात)", "u");
+const normU = s => String(s || "").toLowerCase().replace(/[\u064B-\u065F\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/[ىی]/g, "ي").replace(/ک/g, "ك").replace(/ة/g, "ه");
+const b2bUnicode = s => { const u = normU(s); return B2B_U1_RX.test(u) || B2B_U2_RX.test(u); };
+function b2bEvidence(name, tags, title, osmStructuredCat) {
+  if (!B2B_STRICT || osmStructuredCat) return true;              // OSM: sektör etiketten (industrial/craft/office) geliyorsa yapısal kanıttır
+  const norm = x => " " + L.normalizeForMatch(String(x || "").replace(/_/g, " ")) + " ";
+  return B2B_A_RX.test(norm([name, tags].join(" ")) + norm(title)) || Boolean(classifyText([name, tags].join(" "))) || b2bUnicode([name, tags, title].join(" "));
+}
+// Tüketiciye hizmet veren firmalar (fotoğrafçı, düğün, güzellik, spor, kurs, emlak, klinik...): ad + etiket + site başlığına bakılır; adda/etikette güçlü B2B ifadesi varsa elenmez
+const CONSUMER_DENY_RX = new RegExp("\\b(photograph\\w*|photo studio|photobooth|videograph\\w*|cinematograph\\w*|wedding\\w*|bridal|bride|honeymoon|salons?|barber\\w*|hair ?(?:dress\\w*|stylist|cut|transplant)|nail (?:bar|salon|studio|art)|make ?up|tattoo\\w*|eyebrow|eyelash|waxing|beauty (?:center|centre|parlou?r|clinic|lounge|studio)|day spa|massage|wellness|aesthetic\\w*|botox|gyms?|fitness|yoga|pilates|crossfit|personal train\\w*|martial art\\w*|dance (?:studio|school|academy)|zumba|tutor\\w*|tuition|coaching|ielts|toefl|academy|training (?:center|centre|institute)|language (?:center|centre|school)|driving (?:school|institute)|music (?:school|lessons)|nurser(?:y|ies)|kindergarten|preschool|day ?care|schools?|college|universit\\w*|montessori|event (?:planner|planning|management|organi[sz]\\w*)|party (?:planner|rental|supplies)|dj|karaoke|night ?club|casino|escape room|amusement|balloon\\w*|real estate|realty|realtor|property (?:management|consult\\w*|broker\\w*|dealer\\w*)|estate agen\\w*|travel agen\\w*|travel (?:and )?tours?|tour operator|tours|vacation rental|visa (?:service\\w*|consult\\w*)|immigration|umrah|hajj|law firm|lawyer|attorney|advocate\\w*|legal consult\\w*|notary|accountan\\w*|auditing|tax consult\\w*|bookkeep\\w*|insurance (?:agen\\w*|broker\\w*)|recruit\\w*|staffing|manpower|translat\\w*|typing (?:center|centre)|pro services|business setup|company formation|clinics?|dentist|dental (?:care|center|centre)|physio\\w*|chiropract\\w*|therapy (?:center|centre|clinic)|therapist|psycholog\\w*|counsel\\w*|hospital|polyclinic|optician|optical (?:center|centre|shop|store)|veterinar\\w*|pet (?:shop|grooming|care|boarding)|ayurved\\w*|homeopath\\w*|astrolog\\w*|psychic|tarot|boutique|florist|flower (?:shop|boutique)|gift shop|car (?:rental|wash|detailing)|rent a car|limousine|taxi|valet|laundry|dry clean\\w*|tailors?|tailoring|alteration|maid|nanny|babysit\\w*|graphic design\\w*|web design\\w*|logo design|freelanc\\w*|artist|art gallery|gallery|calligraph\\w*|illustrat\\w*|animation studio|video production|influencer|content creat\\w*|kuafor|guzellik merkezi|dugun|fotograf\\w*|okul\\w*|kres|dershane|emlak|gayrimenkul|seyahat|klinik|poliklinik|veteriner)\\b", "i");
+const CONSUMER_STRONG_RX = new RegExp("\\b(manufactur\\w*|wholesal\\w*|factory|factories|industrial|distribut\\w*|exporter|importer|equipment|machiner\\w*)\\b", "i");
+function consumerService(name, tags, title) {
+  const norm = x => " " + L.normalizeForMatch(String(x || "").replace(/_/g, " ")) + " ";
+  const strongTx = norm([name, tags].join(" "));
+  return CONSUMER_DENY_RX.test(strongTx + norm(title)) && !CONSUMER_STRONG_RX.test(strongTx);
+}
 function cleanOvLeads(d) {
   if (!d || !Array.isArray(d.leads) || d.clean === OV_CLEAN_VER) return 0;
   const before = d.leads.length;
   const isOv = l => l && /^g[0-9a-f]{14}$/.test(String(l.id));
   d.leads = d.leads.filter(l => {
-    if (!isOv(l)) return true;                                                  // yalnız Overture kayıtları
+    if (l && consumerService(l.name, l.tags, l.title)) return false;             // tüketici hizmeti (tüm kaynaklar)
+    if (l && !b2bEvidence(l.name, l.tags, l.title, l.osm && l.cat && l.cat !== "genel")) return false;   // B2B kanıtı yok
+    if (!isOv(l)) return true;                                                  // aşağısı yalnız Overture kayıtları
     const tx = String(l.tags || "").toLowerCase().replace(/_/g, " ");
     return !(OV_DENY_RX.test(tx) && !OV_STRONG_RX.test(tx));
   });
@@ -1360,7 +1387,7 @@ async function runUnit(u) {
       try { r = await processEl(el, c, u.city); } catch (e) { r = { st: "s" }; }
       st[r.st] = (st[r.st] || 0) + 1;
       if (r.st === "ok") { d.leads.push(r.lead); seenIds.set(el.id, cs); }
-      else if (r.st === "j" || r.st === "s" || r.st === "e") d.rej[el.id] = now;
+      else if (r.st === "j" || r.st === "s" || r.st === "e" || r.st === "b") d.rej[el.id] = now;
       if (Date.now() - lastFlush > 60000) flush(false);
     }
   };
@@ -1371,7 +1398,7 @@ async function runUnit(u) {
   for (const k of Object.keys(d.rej)) if (now - d.rej[k] >= REJECT_DAYS) delete d.rej[k];
   flush(true);
   const withPh = d.leads.filter(l => l.phone).length;
-  log(`${tag}: ${complete ? "BİTTİ" : "yarım"} — ${d.leads.length} firma (e-posta ${d.leads.length}, telefon ${withPh}) • elenen: firma-değil ${st.j}, site-açılmadı ${st.s}, e-posta-yok ${st.e}`);
+  log(`${tag}: ${complete ? "BİTTİ" : "yarım"} — ${d.leads.length} firma (e-posta ${d.leads.length}, telefon ${withPh}) • elenen: firma-değil ${st.j}, b2b-kanıtı-yok ${st.b || 0}, site-açılmadı ${st.s}, e-posta-yok ${st.e}`);
   if (complete) { for (const f of [cacheFile, ovCacheFile]) { try { fs.unlinkSync(f); } catch (_) {} } }
   return complete ? "done" : "partial";
 }

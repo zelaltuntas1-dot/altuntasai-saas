@@ -146,9 +146,15 @@ async function runEngine(name, fetcher, parser, dbg) {
   }
 }
 
-const ddg = (q, s, dbg) => runEngine("duckduckgo", () => timedFetch("https://html.duckduckgo.com/html/", {
-  method: "POST", headers: { ...HDR, "Content-Type": "application/x-www-form-urlencoded" },
-  body: new URLSearchParams({ q, s: String(s), dc: String(s + 1), kl: "tr-tr" }).toString()
+// Pazar eşlemesi: gl=tr → Türkiye modu (eski davranış, değişmedi). Diğer ülkeler → o ülkenin pazarı; "site:com.tr" / "language:tr" zorlaması YOK.
+const MKT = { de: "de-DE", at: "de-AT", ch: "de-CH", fr: "fr-FR", es: "es-ES", mx: "es-MX", ar: "es-AR", cl: "es-CL", it: "it-IT", nl: "nl-NL", pt: "pt-PT", br: "pt-BR", pl: "pl-PL", ru: "ru-RU", cz: "cs-CZ", ro: "ro-RO", bg: "bg-BG", gr: "el-GR", hu: "hu-HU", se: "sv-SE", no: "nb-NO", dk: "da-DK", fi: "fi-FI", jp: "ja-JP", kr: "ko-KR", cn: "zh-CN", th: "th-TH", ua: "uk-UA", gb: "en-GB", ie: "en-IE", us: "en-US", ca: "en-CA", au: "en-AU", nz: "en-NZ", in: "en-IN", sg: "en-SG", my: "en-MY", za: "en-ZA", tr: "tr-TR" };
+const HL = { tr: "tr", de: "de", at: "de", ch: "de", fr: "fr", es: "es", mx: "es", ar: "es", cl: "es", co: "es", it: "it", nl: "nl", pt: "pt", br: "pt", pl: "pl", ru: "ru", cz: "cs", ro: "ro", bg: "bg", gr: "el", hu: "hu", se: "sv", no: "no", dk: "da", fi: "fi", jp: "ja", kr: "ko", cn: "zh-cn", th: "th", ua: "uk" };
+const DDG_KL = { de: "de-de", at: "at-de", ch: "ch-de", fr: "fr-fr", es: "es-es", mx: "mx-es", it: "it-it", nl: "nl-nl", pt: "pt-pt", br: "br-pt", pl: "pl-pl", ru: "ru-ru", jp: "jp-jp", kr: "kr-kr", cn: "cn-zh", gb: "uk-en", ie: "ie-en", us: "us-en", ca: "ca-en", au: "au-en", in: "in-en", tr: "tr-tr" };
+const hdrFor = mkt => { if (mkt === "tr-TR") return HDR_BROWSER; const lg = mkt.split("-")[0]; return { ...HDR_BROWSER, "Accept-Language": lg === "en" ? `${mkt},en;q=0.9` : `${mkt},${lg};q=0.9,en;q=0.8` }; };
+
+const ddg = (q, s, dbg, kl = "tr-tr", al) => runEngine("duckduckgo", () => timedFetch("https://html.duckduckgo.com/html/", {
+  method: "POST", headers: { ...HDR, ...(al ? { "Accept-Language": al } : {}), "Content-Type": "application/x-www-form-urlencoded" },
+  body: new URLSearchParams({ q, s: String(s), dc: String(s + 1), kl }).toString()
 }, 8000), parseDdg, dbg);
 
 const BING_COOKIE = "SRCHHPGUSR=SRCHLANG=tr&DM=1; _EDGE_S=mkt=tr-TR&ui=tr-TR; _EDGE_V=1";
@@ -156,22 +162,22 @@ const bing = (q, s, dbg) => runEngine("bing", () => timedFetch(`https://www.bing
 
 // Bing sunucu IP'sini ABD sanıp sorguyu İngilizce pazarda işleyebiliyor ("makine" -> hesap makinesi/hava durumu çöpü).
 // Çözüm: sorguya Türkiye'yi zorlayan operatörler ekleyip her varyantı ayrı çalıştırmak.
-const bingRssRaw = (label, q, s, dbg) => runEngine(label, () => timedFetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(q)}&first=${s + 1}&count=30&setlang=tr&cc=TR&mkt=tr-TR&setmkt=tr-TR`, { headers: { ...HDR_BROWSER, "Accept": "application/rss+xml,application/xml,text/xml,*/*;q=0.8", "Cookie": BING_COOKIE } }, 8000), parseBingRss, dbg);
+const bingRssRaw = (label, q, s, dbg, mkt = "tr-TR") => { const [lg, cc] = mkt.split("-"); return runEngine(label, () => timedFetch(`https://www.bing.com/search?format=rss&q=${encodeURIComponent(q)}&first=${s + 1}&count=30&setlang=${lg}&cc=${cc}&mkt=${mkt}&setmkt=${mkt}`, { headers: { ...hdrFor(mkt), "Accept": "application/rss+xml,application/xml,text/xml,*/*;q=0.8", "Cookie": `SRCHHPGUSR=SRCHLANG=${lg}&DM=1; _EDGE_S=mkt=${mkt}&ui=${mkt}; _EDGE_V=1` } }, 8000), parseBingRss, dbg); };
 const bingRss = (q, s, dbg) => bingRssRaw("bing-rss", q, s, dbg);
 const bingRssTr = (q, s, dbg) => bingRssRaw("bing-rss(site:com.tr)", q + " site:com.tr", s, dbg);
 const bingRssLang = (q, s, dbg) => bingRssRaw("bing-rss(language:tr)", q + " language:tr", s, dbg);
 
-const yahoo = (q, s, dbg) => runEngine("yahoo", () => timedFetch(`https://search.yahoo.com/search?p=${encodeURIComponent(q)}&b=${s + 1}&ei=UTF-8`, { headers: HDR_BROWSER }, 8000), parseYahoo, dbg);
+const yahoo = (q, s, dbg, h = HDR_BROWSER) => runEngine("yahoo", () => timedFetch(`https://search.yahoo.com/search?p=${encodeURIComponent(q)}&b=${s + 1}&ei=UTF-8`, { headers: h }, 8000), parseYahoo, dbg);
 
-const brave = (q, s, dbg) => runEngine("brave", () => timedFetch(`https://search.brave.com/search?q=${encodeURIComponent(q)}&offset=${Math.floor(s / 10)}&spellcheck=0`, { headers: HDR_BROWSER }, 8000), parseBrave, dbg);
+const brave = (q, s, dbg, h = HDR_BROWSER) => runEngine("brave", () => timedFetch(`https://search.brave.com/search?q=${encodeURIComponent(q)}&offset=${Math.floor(s / 10)}&spellcheck=0`, { headers: h }, 8000), parseBrave, dbg);
 
-const mojeek = (q, s, dbg) => runEngine("mojeek", () => timedFetch(`https://www.mojeek.com/search?q=${encodeURIComponent(q)}&s=${s + 1}`, { headers: HDR }, 8000), parseMojeek, dbg);
+const mojeek = (q, s, dbg, h = HDR) => runEngine("mojeek", () => timedFetch(`https://www.mojeek.com/search?q=${encodeURIComponent(q)}&s=${s + 1}`, { headers: h }, 8000), parseMojeek, dbg);
 
 // Serper.dev (Google sonuçları): POST https://google.serper.dev/search — anahtar X-API-KEY
 async function serper(q, s, key, gl, dbg) {
   try {
     const body = { q, num: 10, page: Math.floor(s / 10) + 1 };
-    if (gl) { body.gl = gl; body.hl = gl; }
+    if (gl) { body.gl = gl; body.hl = HL[gl] || "en"; }
     const r = await timedFetch("https://google.serper.dev/search", {
       method: "POST",
       headers: { "X-API-KEY": key, "Content-Type": "application/json" },
@@ -198,7 +204,7 @@ function parseGoogleHtml(html) {
 }
 async function brightdata(q, s, key, zone, gl, dbg) {
   try {
-    const url = `https://www.google.com/search?q=${encodeURIComponent(q)}&start=${s}&hl=${gl || "tr"}${gl ? "&gl=" + gl : ""}&brd_json=1`;
+    const url = `https://www.google.com/search?q=${encodeURIComponent(q)}&start=${s}&hl=${gl ? (HL[gl] || "en") : "tr"}${gl ? "&gl=" + gl : ""}&brd_json=1`;
     const r = await timedFetch("https://api.brightdata.com/request", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
@@ -265,7 +271,7 @@ module.exports = async (req, res) => {
     const tavilyKey = String(req.headers["x-tavily-key"] || process.env.TAVILY_API_KEY || "").trim();
     const serperKey = String(req.headers["x-serper-key"] || process.env.SERPER_API_KEY || "").trim();
     const gl = String((req.query && req.query.gl) || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 2);
-    const countryName = ({ tr: "turkey", de: "germany", fr: "france", it: "italy", es: "spain", gb: "united kingdom", us: "united states", nl: "netherlands" })[gl] || "";
+    const countryName = ({ tr: "turkey", de: "germany", fr: "france", it: "italy", es: "spain", gb: "united kingdom", us: "united states", nl: "netherlands", ae: "united arab emirates", sa: "saudi arabia", qa: "qatar", kw: "kuwait", om: "oman", bh: "bahrain", eg: "egypt", jo: "jordan", iq: "iraq", ir: "iran", in: "india", cn: "china", jp: "japan", kr: "south korea", br: "brazil", mx: "mexico", ca: "canada", au: "australia", ru: "russia", pl: "poland", pt: "portugal", be: "belgium", ch: "switzerland", at: "austria", se: "sweden", no: "norway", dk: "denmark", fi: "finland", ie: "ireland", gr: "greece", ro: "romania", bg: "bulgaria", hu: "hungary", cz: "czech republic", za: "south africa", ng: "nigeria", ke: "kenya", ma: "morocco", tn: "tunisia", dz: "algeria", pk: "pakistan", bd: "bangladesh", id: "indonesia", my: "malaysia", th: "thailand", vn: "vietnam", sg: "singapore", kz: "kazakhstan", uz: "uzbekistan", az: "azerbaijan", ge: "georgia", ua: "ukraine", cy: "cyprus", rs: "serbia", hr: "croatia", ba: "bosnia and herzegovina", ar: "argentina", cl: "chile", co: "colombia", nz: "new zealand", et: "ethiopia" })[gl] || "";
     const brightKey = String(req.headers["x-brightdata-key"] || process.env.BRIGHTDATA_API_KEY || "").trim();
     const brightZone = String(req.headers["x-brightdata-zone"] || process.env.BRIGHTDATA_ZONE || "").trim();
     const dbg = {};
@@ -278,6 +284,12 @@ module.exports = async (req, res) => {
     let all;
     if (lists) all = [lists];
     else if (keyed && s > 0 && !serperKey && !(brightKey && brightZone)) all = [[]];   // Tavily sayfalama yapmaz
+    else if (gl && gl !== "tr") {
+      // Uluslararası mod: Türkiye pazarı/"site:com.tr"/"language:tr" ZORLAMASI YOK; ülkenin pazarında + genel İngilizce pazarda ara
+      const mkt = MKT[gl] || "en-US";
+      const h = hdrFor(mkt);
+      all = await Promise.all([bingRssRaw("bing-rss(" + mkt + ")", q, s, dbg, mkt), bingRssRaw("bing-rss(" + (mkt === "en-US" ? "en-GB" : "en-US") + ")", q, s, dbg, mkt === "en-US" ? "en-GB" : "en-US"), brave(q, s, dbg, h), yahoo(q, s, dbg, h), ddg(q, s, dbg, DDG_KL[gl] || "wt-wt", h["Accept-Language"]), mojeek(q, s, dbg, { ...HDR, "Accept-Language": h["Accept-Language"] })]);
+    }
     else all = await Promise.all([bingRssTr(q, s, dbg), bingRssLang(q, s, dbg), bingRss(q, s, dbg), brave(q, s, dbg), yahoo(q, s, dbg), ddg(q, s, dbg), mojeek(q, s, dbg)]);
     const seen = new Set();
     const results = [];

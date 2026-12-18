@@ -20,8 +20,11 @@ import crypto from "node:crypto";
 const DATA = process.env.DATA_DIR || "data";
 const INDEX_HTML = process.env.INDEX_HTML || "index.html";
 const BUDGET_MS = Number(process.env.BUDGET_MIN || 300) * 60 * 1000;
-process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || "64";   // çok sayıda eşzamanlı alan adı çözümü için (varsayılan 4: sıra bekleyen istekler zaman aşımına uğrar)
-const WORKERS = Math.min(Number(process.env.WORKERS || 60), 60);
+// Yalnızca herkese açık ana sayfa/ürün sayfası OKUNUR (giriş, çerez, şifre gönderilmez). Birçok küçük firma sitesinin sertifika zinciri eksik
+// veya süresi dolmuş; tarayıcı bunları açar, Node açmaz. İlk denemede bu yüzden sitelerin ~%25'i "açılamadı" göründü.
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || "128";   // çok sayıda eşzamanlı alan adı çözümü için (varsayılan 4: sıra bekleyen istekler zaman aşımına uğrar)
+const WORKERS = Math.max(10, Math.min(Number(process.env.WORKERS_N || 140), 300));   // yml'deki WORKERS değişkeni bilerek yok sayılır (WORKERS_N ile değiştirilebilir)
 const REFRESH_MS = Number(process.env.REFRESH_DAYS || 120) * 86400000;
 const ERR_RETRY_MS = Number(process.env.ERR_RETRY_DAYS || 14) * 86400000;
 const ONLY = (process.env.ONLY || "").split(",").map(x => x.trim()).filter(Boolean);
@@ -261,14 +264,14 @@ async function getPage(url, timeoutMs) {
   } finally { clearTimeout(to); }
 }
 async function inspectSite(domain, lex, lexHs) {
-  const tries = [["https://" + domain + "/", 12000], ["http://" + domain + "/", 8000]];
-  if (!/^www\./.test(domain)) tries.push(["https://www." + domain + "/", 9000]);
+  const tries = [["https://" + domain + "/", 10000], ["http://" + domain + "/", 6000]];
+  if (!/^www\./.test(domain)) tries.push(["https://www." + domain + "/", 7000]);
   let page = null, why = "";
   for (let k = 0; k < tries.length; k++) {
     const r = await getPage(tries[k][0], tries[k][1]);
     if (r.html) { page = r; break; }
     why = r.why || why;
-    if (k === 0 && r.why === "ENOTFOUND") k++;   // alan adı hiç yok: http denemesine gerek yok, www'yi dene
+    if (k === 0 && (r.why === "ENOTFOUND" || r.why === "zaman")) k++;   // alan adı yok / sunucu yanıt vermiyor: http aynı sunucuya gider, boşuna bekleme; www'yi dene
   }
   if (!page) { noteFail(domain, why || "hata"); return { err: true, tags: [] }; }
   let text = introText(page.html), strongText = introText(page.html, true);
@@ -284,7 +287,8 @@ async function inspectSite(domain, lex, lexHs) {
       const key = u.pathname; if (seen.has(key) || key === "/" || key === base.pathname) continue;
       seen.add(key); subs.push(u.href); if (subs.length >= 2) break;
     }
-    for (const u of subs) { const sp = await getPage(u, 8000); if (sp.html) { text += " " + introText(sp.html); strongText += " " + introText(sp.html, true); } }
+    const sps = await Promise.all(subs.map(u => getPage(u, 6000)));
+    for (const sp of sps) if (sp.html) { text += " " + introText(sp.html); strongText += " " + introText(sp.html, true); }
   } catch (_) {}
   return { err: false, tags: tagsFor(text, lex).concat(tagsForHs(strongText, lexHs, PER_FIRM_HS)) };
 }
@@ -331,6 +335,7 @@ async function enrich() {
     sc.t = sc.t || {}; sc.a = sc.a || {}; sc.e = sc.e || {};
     sidecars[rel] = { sc, path: sp, dirty: false };
     if (sc.v !== SC_VER) { sc.t = {}; sc.a = {}; sc.e = {}; sc.v = SC_VER; sidecars[rel].dirty = true; }   // eski sürüm: baştan
+    if (!sc.fx) { const had = Object.keys(sc.e); for (const id of had) { delete sc.e[id]; delete sc.a[id]; } sc.fx = 1; if (had.length) sidecars[rel].dirty = true; }   // sertifika düzeltmesinden önce "açılamadı" diye işaretlenenler bir kez yeniden denensin
     const ids = new Set();
     for (const l of leads) {
       if (!l || !l.id) continue; ids.add(l.id);
@@ -351,7 +356,7 @@ async function enrich() {
   const trFirst = d => byDom.get(d).some(w => !w.rel.startsWith("world/")) ? 1 : 0;
   doms.sort((x, y) => trFirst(y) - trFirst(x));   // önce Türkiye, sonra dünya (her grup kendi içinde karışık)
   log(`site incelenecek: ${doms.length} alan adı (${work.length} kayıt)`);
-  let done = 0, ok = 0, errs = 0, withTags = 0, idx = 0, lastSave = Date.now();
+  let done = 0, ok = 0, errs = 0, withTags = 0, idx = 0, lastSave = Date.now(), msSum = 0, tStart = Date.now();
   const save = () => {
     const man = (readJson(path.join(DATA, "pt", "_index.json")) || {}).p || {};
     let n = 0;
@@ -365,7 +370,7 @@ async function enrich() {
     }
     writeIfChanged(path.join(DATA, "pt", "_index.json"), JSON.stringify({ v: 1, at: today(), p: man }));
     const reasons = Object.entries(failStat).sort((x, y) => y[1] - x[1]).slice(0, 25);
-    writeIfChanged(path.join(DATA, "pt", "_diag.json"), JSON.stringify({ at: new Date().toISOString(), done, ok, errs, withTags, workers: WORKERS, reasons: Object.fromEntries(reasons), samples: failSamples }));
+    writeIfChanged(path.join(DATA, "pt", "_diag.json"), JSON.stringify({ at: new Date().toISOString(), done, ok, errs, withTags, workers: WORKERS, avgSiteSec: done ? Math.round(msSum / done / 100) / 10 : 0, sitesPerMin: Math.round(done / Math.max(1, (Date.now() - tStart) / 60000)), total: doms.length, reasons: Object.fromEntries(reasons), samples: failSamples }));
     if (errs) log(`açılamama nedenleri: ${reasons.slice(0, 8).map(([k, v]) => k + ":" + v).join(" ")}`);
     lastSave = Date.now();
     if (n) log(`kaydedildi: ${n} yan dosya • ${done}/${doms.length} site (${ok} açıldı, ${errs} açılamadı, ${withTags} ürün etiketi buldu)`);
@@ -376,7 +381,9 @@ async function enrich() {
       const i = idx++; if (i >= doms.length) return;
       if (Date.now() - T_START > BUDGET_MS) { stop = true; return; }
       const dom = doms[i];
+      const t0 = Date.now();
       let r; try { r = await inspectSite(dom, lex, lexHs); } catch (_) { noteFail(dom, "kod-hatası"); r = { err: true, tags: [] }; }
+      msSum += Date.now() - t0;
       done++; if (r.err) errs++; else ok++; if (r.tags.length) withTags++;
       for (const w of byDom.get(dom)) {
         const o = sidecars[w.rel]; o.sc.a[w.id] = today(); if (r.err) { o.sc.e[w.id] = 1; delete o.sc.t[w.id]; } else { o.sc.t[w.id] = foodRel(w.rel) ? r.tags : r.tags.filter(x => x.startsWith("hs")); delete o.sc.e[w.id]; } o.dirty = true;

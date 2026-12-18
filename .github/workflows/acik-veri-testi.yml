@@ -1,0 +1,149 @@
+name: Açık harita verisi testi (Overture)
+
+# Overture Maps "places" verisi: ücretsiz, sınırsız, ticari kullanıma açık (CDLA-Permissive 2.0 / Apache 2.0).
+# Bu iş yalnızca TEST eder: İstanbul'da kaç yer var, kaçının web sitesi/e-postası var, zeytinyağı firmaları var mı.
+# Sonucu data/probe/overture-istanbul.json dosyasına yazar. Elle başlatılır.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Overture sürümü (boş = en yeni). Örnek: 2026-11-18.0"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overture-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kurulum
+        run: pip install duckdb
+
+      - name: İstanbul ve Türkiye sayımı
+        id: probe
+        continue-on-error: true
+        env:
+          REL: ${{ github.event.inputs.release || '' }}
+        run: |
+          python3 - <<'PY'
+          import duckdb, json, os, re, sys, traceback, datetime, urllib.request
+          OUT = {"at": datetime.datetime.utcnow().isoformat() + "Z", "errors": []}
+          def err(stage):
+              OUT["errors"].append({"stage": stage, "msg": traceback.format_exc()[-1200:]})
+              print("HATA:", stage); traceback.print_exc()
+          def save():
+              os.makedirs("data/probe", exist_ok=True)
+              with open("data/probe/overture-istanbul.json", "w", encoding="utf-8") as f:
+                  json.dump(OUT, f, ensure_ascii=False, default=str)
+          con = duckdb.connect()
+          con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
+          q = lambda s: con.execute(s).fetchall()
+
+          # 1) en yeni sürüm
+          rel = os.environ.get("REL", "").strip()
+          if not rel:
+              try:
+                  j = json.load(urllib.request.urlopen("https://stac.overturemaps.org/catalog.json", timeout=30))
+                  rel = j.get("latest") or ""
+                  if not rel:
+                      hs = [re.search(r"(\d{4}-\d{2}-\d{2}\.\d+)", l.get("href", "")) for l in j.get("links", [])]
+                      rel = max([m.group(1) for m in hs if m] or [""])
+              except Exception:
+                  err("stac")
+          if not rel:
+              try:
+                  rows = q("SELECT file FROM glob('s3://overturemaps-us-west-2/release/*/theme=places/type=place/*')")
+                  rel = sorted({re.search(r"/release/([^/]+)/", r[0]).group(1) for r in rows})[-1]
+              except Exception:
+                  err("glob")
+          OUT["release"] = rel
+          print("sürüm:", rel)
+          P = f"s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*"
+          RP = f"read_parquet('{P}', hive_partitioning=1)"
+
+          # 2) şema
+          have = set()
+          try:
+              cols = q(f"DESCRIBE SELECT * FROM {RP}")
+              have = {c[0] for c in cols}
+              OUT["schema"] = [[c[0], str(c[1])[:160]] for c in cols]
+          except Exception:
+              err("sema")
+          save()
+          cat = "taxonomy.primary" if "taxonomy" in have else ("categories.primary" if "categories" in have else "NULL")
+          top = "taxonomy.hierarchy[1]" if "taxonomy" in have else "NULL"
+
+          # 3) Türkiye genel sayım (yalnız sayılar)
+          try:
+              TRW = "bbox.xmin BETWEEN 25.6 AND 44.9 AND bbox.ymin BETWEEN 35.8 AND 42.2 AND addresses[1].country = 'TR'"
+              r = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0), count(*) FILTER (WHERE len(phones) > 0) FROM {RP} WHERE {TRW}")[0]
+              OUT["turkiye"] = {"toplam": r[0], "websiteli": r[1], "emailli": r[2], "telefonlu": r[3]}
+              OUT["turkiye_ust_kategori_websiteli"] = q(f"SELECT {top} AS k, count(*) FROM {RP} WHERE {TRW} AND len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 25")
+              OUT["turkiye_kategori_websiteli"] = q(f"SELECT {cat} AS k, count(*) FROM {RP} WHERE {TRW} AND len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 60")
+              print("Türkiye:", OUT["turkiye"])
+          except Exception:
+              err("turkiye")
+          save()
+
+          # 4) İstanbul alanını yerel dosyaya al
+          try:
+              con.execute(f"COPY (SELECT * FROM {RP} WHERE bbox.xmin BETWEEN 27.95 AND 29.98 AND bbox.ymin BETWEEN 40.75 AND 41.62 AND addresses[1].country = 'TR') TO 'ist.parquet' (FORMAT PARQUET)")
+              B = "read_parquet('ist.parquet')"
+              r = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0), count(*) FILTER (WHERE len(phones) > 0) FROM {B}")[0]
+              OUT["istanbul"] = {"toplam": r[0], "websiteli": r[1], "emailli": r[2], "telefonlu": r[3]}
+              print("İstanbul:", OUT["istanbul"])
+              OUT["istanbul_kategori_websiteli"] = q(f"SELECT {cat} AS k, count(*) FROM {B} WHERE len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 60")
+              OUT["istanbul_kaynaklar"] = q("SELECT s.dataset, count(*) FROM (SELECT unnest(sources) AS s FROM read_parquet('ist.parquet')) GROUP BY 1 ORDER BY 2 DESC LIMIT 10") if "sources" in have else None
+          except Exception:
+              err("istanbul")
+          save()
+
+          # 5) zeytinyağı yoklaması + ekrandaki 5 firma
+          def rows(where, lim):
+              sql = f"""SELECT names.primary AS ad, {cat} AS kat, websites, emails, phones, addresses[1].locality AS ilce, addresses[1].freeform AS adres, confidence
+                        FROM read_parquet('ist.parquet') WHERE {where} ORDER BY confidence DESC NULLS LAST LIMIT {lim}"""
+              return [dict(zip(["ad", "kategori", "web", "email", "tel", "ilce", "adres", "guven"], x)) for x in q(sql)]
+          fold = "lower(strip_accents(coalesce(names.primary,'') || ' ' || coalesce(array_to_string(websites,' '),'') || ' ' || coalesce({c},'')))"
+          try:
+              zw = fold.format(c=cat)
+              OUT["zeytin_sayi"] = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0) FROM read_parquet('ist.parquet') WHERE regexp_matches({zw}, 'zeytin|olive|oliv')")[0]
+              OUT["zeytin_ornek"] = rows(f"regexp_matches({zw}, 'zeytin|olive|oliv')", 80)
+              OUT["ekrandaki_5_firma"] = rows(f"regexp_matches({zw}, 'zeytinada|kara zeytin|ozgun zeytin|ilk agac|herdan')", 20)
+              OUT["gida_uretici_ornek"] = rows(f"regexp_matches(lower(coalesce({cat},'')), 'food_manufactur|food_processing|oil|dairy|bakery_manufactur|wholesale') AND len(websites) > 0", 40)
+          except Exception:
+              err("zeytin")
+          save()
+          print("bitti; hata sayısı:", len(OUT["errors"]))
+          PY
+
+      - name: Sonucu kaydet
+        if: always()
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          git add -A data/probe 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "veri: açık harita verisi testi sonucu"
+            ok=0
+            for t in 1 2 3 4 5 6 7 8; do
+              if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((RANDOM % 20 + 5))
+            done
+            [ "$ok" = "1" ] || echo "::warning::sonuç gönderilemedi"
+          else
+            echo "Kaydedilecek sonuç yok."
+          fi

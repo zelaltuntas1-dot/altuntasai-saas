@@ -1,1 +1,1 @@
-{"v":1,"city":"Asyut","country":"Mısır","iso":"EG","leads":[],"rej":{},"clean":5,"geo":{"lat":27.1832822,"lon":31.1853836,"box":[27.0833,31.073,27.2833,31.2978]},"split":true,"updatedAt":"2026-12-17T23:39:07.836Z"}
+{"v":1,"city":"Asyut","country":"Mısır","iso":"EG","leads":[],"rej":{"n7934527695":20805,"n5940394265":20805},"clean":5,"geo":{"lat":27.1832822,"lon":31.1853836,"box":[27.0833,31.073,27.2833,31.2978]},"split":true,"updatedAt":"2026-12-18T07:43:37.065Z","osmTotal":2,"srcCount":{"osm":2,"ov":0},"doneAt":"2026-12-18","rcV":1}

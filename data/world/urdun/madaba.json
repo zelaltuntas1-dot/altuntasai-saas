@@ -1,1 +1,1 @@
-{"v":1,"city":"Madaba","country":"Ürdün","iso":"JO","leads":[],"rej":{},"clean":5,"geo":{"lat":31.7165941,"lon":35.7943856,"box":[31.6166,35.6768,31.8166,35.9119]},"split":true,"updatedAt":"2026-12-19T08:31:14.169Z"}
+{"v":1,"city":"Madaba","country":"Ürdün","iso":"JO","leads":[],"rej":{"w1371658461":20806},"clean":5,"geo":{"lat":31.7165941,"lon":35.7943856,"box":[31.6166,35.6768,31.8166,35.9119]},"split":true,"updatedAt":"2026-12-19T09:48:21.343Z","osmTotal":1,"srcCount":{"osm":1,"ov":0},"doneAt":"2026-12-19","rcV":1}

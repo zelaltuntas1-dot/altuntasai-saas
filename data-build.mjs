@@ -355,12 +355,20 @@ function rootDomain(site) {
 }
 
 function* ptShardFiles() {
-  // Türkiye: data/<il>/<kat>.json  |  Dünya: data/world/<ülke>/<şehir>/<kat>.json
+  // Türkiye: data/<il>/<kat>.json  |  Türkiye (açık harita): data/ov/<il>/<kat>.json  |  Dünya: data/world/<ülke>/<şehir>/<kat>.json
   for (const d of fs.readdirSync(DATA)) {
     const dir = path.join(DATA, d);
-    if (!safeName(d) || !fs.statSync(dir).isDirectory() || d === "world" || d === "official" || d === "pt") continue;
+    if (!safeName(d) || !fs.statSync(dir).isDirectory() || d === "world" || d === "official" || d === "pt" || d === "ov") continue;
     if (ONLY.length && !ONLY.includes(d)) continue;
     for (const cat of catsIn(dir)) { const f = path.join(dir, cat + ".json"); if (fs.existsSync(f)) yield { rel: d + "/" + cat, file: f }; }
+  }
+  // Türkiye, açık harita verisinden (Overture) içe aktarılanlar: data/ov/<il>/<kat>.json
+  const ob = path.join(DATA, "ov");
+  if (fs.existsSync(ob)) for (const il of fs.readdirSync(ob)) {
+    const dir = path.join(ob, il);
+    if (!safeName(il) || !fs.statSync(dir).isDirectory()) continue;
+    if (ONLY.length && !ONLY.includes("ov/" + il) && !ONLY.includes("ov")) continue;
+    for (const cat of catsIn(dir)) { const f = path.join(dir, cat + ".json"); if (fs.existsSync(f)) yield { rel: `ov/${il}/${cat}`, file: f }; }
   }
   const wb = path.join(DATA, "world");
   if (fs.existsSync(wb)) for (const cs of fs.readdirSync(wb)) {

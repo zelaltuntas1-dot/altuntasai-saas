@@ -1,1 +1,1 @@
-{"v":1,"city":"Ulsan","country":"Güney Kore","iso":"KR","leads":[],"rej":{},"clean":5,"geo":{"lat":35.5391697,"lon":129.3119136,"box":[35.27,128.9811,35.8083,129.6427]},"split":true,"updatedAt":"2026-12-18T11:42:14.252Z"}
+{"v":1,"city":"Ulsan","country":"Güney Kore","iso":"KR","leads":[],"rej":{"w886711209":20806},"clean":5,"geo":{"lat":35.5391697,"lon":129.3119136,"box":[35.27,128.9811,35.8083,129.6427]},"split":true,"updatedAt":"2026-12-19T07:28:40.578Z","osmTotal":1,"srcCount":{"osm":1,"ov":0},"doneAt":"2026-12-19","rcV":1}

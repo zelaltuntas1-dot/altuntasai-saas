@@ -1,0 +1,400 @@
+name: Türkiye firmaları - açık harita verisinden içe aktar (Overture)
+
+# Türkiye'deki web siteli / e-postalı firmaları Overture Maps açık verisinden alır, iş firması olmayanları eler,
+# ile (posta koduna göre) ve sektöre ayırıp uygulamanın veri biçiminde data/ov/ klasörüne yazar. Elle başlatılır, ~10-20 dk.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Overture sürümü (boş bırak = 2026-12-16.0)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: overture-tr
+  cancel-in-progress: false
+
+jobs:
+  aktar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kurulum
+        run: pip install duckdb
+
+      - name: İçe aktar
+        env:
+          OV_RELEASE: ${{ github.event.inputs.release || '' }}
+        run: |
+          cat > "$RUNNER_TEMP/overture-tr.py" <<'PY'
+          #!/usr/bin/env python3
+          # -*- coding: utf-8 -*-
+          """
+          Overture Maps (acik harita verisi) -> Turkiye firmalari -> uygulamanin hazir veri bicimi.
+
+          Cikti: data/ov/<il>/<kategori>.json + data/ov/<il>/meta.json + data/ov/meta.json + data/ov/_ozet.json
+          Her dosya: {"city": il, "cat": kat, "updatedAt": ..., "count": n, "leads": [ {id,name,cat,city,website,email,allEmails,emailKind,phone,allPhones,address,tags,src,cf} ]}
+
+          Ortam: OV_RELEASE (bos = 2026-12-16.0), OV_MIN_CONF (0.5), OV_MAX_FILE (5000), OV_TR_MOCK (test: ndjson satirlari), OV_OUT (data/ov)
+          """
+          import json, os, re, sys, time, datetime, unicodedata, traceback, importlib
+          from collections import Counter, defaultdict
+
+          sys.path.insert(0, os.getcwd())
+          ov = importlib.import_module("overture")          # ayni depodaki overture.py: judge(), first_site(), norm_text(), short_id(), HARD_DROP_L0
+
+          OUT = os.environ.get("OV_OUT", "data/ov")
+          REL = (os.environ.get("OV_RELEASE", "") or "").strip() or "2026-12-16.0"
+          MIN_CONF = float(os.environ.get("OV_MIN_CONF", "0.5"))
+          MAX_FILE = int(os.environ.get("OV_MAX_FILE", "5000"))
+          MOCK = os.environ.get("OV_TR_MOCK", "")
+          NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0, tzinfo=None).isoformat() + "Z"
+
+          # ------------------------------------------------------------------ iller (plaka kodu -> ad)
+          IL = ["Adana", "Adıyaman", "Afyonkarahisar", "Ağrı", "Amasya", "Ankara", "Antalya", "Artvin", "Aydın", "Balıkesir", "Bilecik", "Bingöl", "Bitlis", "Bolu", "Burdur",
+                "Bursa", "Çanakkale", "Çankırı", "Çorum", "Denizli", "Diyarbakır", "Edirne", "Elazığ", "Erzincan", "Erzurum", "Eskişehir", "Gaziantep", "Giresun", "Gümüşhane", "Hakkâri",
+                "Hatay", "Isparta", "Mersin", "İstanbul", "İzmir", "Kars", "Kastamonu", "Kayseri", "Kırklareli", "Kırşehir", "Kocaeli", "Konya", "Kütahya", "Malatya", "Manisa", "Kahramanmaraş",
+                "Mardin", "Muğla", "Muş", "Nevşehir", "Niğde", "Ordu", "Rize", "Sakarya", "Samsun", "Siirt", "Sinop", "Sivas", "Tekirdağ", "Tokat", "Trabzon", "Tunceli",
+                "Şanlıurfa", "Uşak", "Van", "Yozgat", "Zonguldak", "Aksaray", "Bayburt", "Karaman", "Kırıkkale", "Batman", "Şırnak", "Bartın", "Ardahan", "Iğdır", "Yalova", "Karabük",
+                "Kilis", "Osmaniye", "Düzce"]
+
+
+          def fold(s):
+              s = str(s or "").replace("İ", "i").replace("I", "ı").lower()
+              s = unicodedata.normalize("NFD", s)
+              s = "".join(c for c in s if unicodedata.category(c) != "Mn")
+              s = s.replace("ı", "i").replace("ß", "ss").replace("ø", "o").replace("ł", "l")
+              return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+          SLUG = {i + 1: fold(n).replace(" ", "-") for i, n in enumerate(IL)}       # 34 -> istanbul
+          NAME = {SLUG[i + 1]: n for i, n in enumerate(IL)}
+          BY_FOLD = {fold(n): i + 1 for i, n in enumerate(IL)}
+          BY_FOLD["icel"] = 33
+          for _d in ("Adalar Arnavutköy Ataşehir Avcılar Bağcılar Bahçelievler Bakırköy Başakşehir Bayrampaşa Beşiktaş Beykoz Beylikdüzü Beyoğlu Büyükçekmece Çatalca Çekmeköy Esenler "
+                     "Esenyurt Eyüpsultan Fatih Gaziosmanpaşa Güngören Kadıköy Kağıthane Kartal Küçükçekmece Maltepe Pendik Sancaktepe Sarıyer Silivri Sultanbeyli Sultangazi Şile Şişli Tuzla "
+                     "Ümraniye Üsküdar Zeytinburnu").split():
+              BY_FOLD.setdefault(fold(_d), 34)
+
+
+          def plate_of(posta, bolge, ilce):
+              p = str(posta or "").strip()
+              if re.fullmatch(r"\d{5}", p) and 1 <= int(p[:2]) <= 81:
+                  return int(p[:2]), "posta"
+              b = str(bolge or "").strip()
+              m = re.fullmatch(r"(?:TR-?)?(\d{1,2})", b, re.I)
+              if m and 1 <= int(m.group(1)) <= 81:
+                  return int(m.group(1)), "bolge"
+              for x in (bolge, ilce):
+                  f = fold(x)
+                  if f in BY_FOLD:
+                      return BY_FOLD[f], "ad"
+              return 0, ""
+
+
+          # ------------------------------------------------------------------ site / e-posta temizligi
+          MORE_BAD_HOST = re.compile(r"(yemeksepeti|getir\.|trendyol|hepsiburada|n11\.com|sahibinden|ciceksepeti|gittigidiyor|firmasec|sarisayfalar|yellowpages|jimdo|weebly|"
+                                     r"sites\.google|linkedin\.|eventbrite|e-devlet|gov\.tr|edu\.tr|k12\.tr|bel\.tr|meb\.gov|tripadvisor|booking\.|airbnb|etstur|tatilsepeti)", re.I)
+          FREE_MAIL = re.compile(r"^(gmail|googlemail|hotmail|outlook|yahoo|ymail|yandex|icloud|live|mynet|windowslive|msn|protonmail|proton|mail|aol|gmx|zoho)\.", re.I)
+          EMAIL_OK = re.compile(r"^[a-z0-9._%+\-]{1,64}@[a-z0-9.\-]{1,80}\.[a-z]{2,24}$")
+          EMAIL_BAD = re.compile(r"(example\.|@sentry|noreply|no-reply|donotreply|\.(png|jpg|jpeg|gif|webp|svg)$|@(test|domain|email)\.)", re.I)
+
+
+          def host_of(site):
+              if not site:
+                  return ""
+              h = re.sub(r"^https?://", "", str(site).strip(), flags=re.I).split("/")[0].split("?")[0].split("#")[0].lower()
+              h = re.sub(r"^www\.", "", h)
+              h = re.sub(r":\d+$", "", h)
+              return h if re.fullmatch(r"[a-z0-9.\-]+\.[a-z]{2,}", h) else ""
+
+
+          def root_of(h):
+              p = h.split(".")
+              if len(p) >= 3 and p[-2] in ("com", "net", "org", "gen", "web", "biz", "info", "gov", "edu", "av", "name", "tv", "bel", "k12") and p[-1] == "tr":
+                  return ".".join(p[-3:])
+              return ".".join(p[-2:]) if len(p) >= 2 else h
+
+
+          def clean_emails(raw, host):
+              out = []
+              for e in raw or []:
+                  e = str(e or "").strip().lower().strip(".,;:<>()[]\"'")
+                  if EMAIL_OK.match(e) and not EMAIL_BAD.search(e) and e not in out:
+                      out.append(e)
+              rh = root_of(host) if host else ""
+              dom = [e for e in out if rh and root_of(e.split("@")[1]) == rh]
+              free = [e for e in out if FREE_MAIL.match(e.split("@")[1])]
+              other = [e for e in out if e not in dom and e not in free]
+              ordered = dom + other + free
+              kind = "domain" if dom else "other" if other else "free" if free else ""
+              return ordered[:3], kind
+
+
+          # ------------------------------------------------------------------ elenen ama kurtarilacaklar
+          LEGAL_RX = re.compile(r"\b(san|sanayi|tic|ticaret|ltd|sti|limited|anonim|holding|uretim|imalat|fabrika|fabrikasi|makina|makine|ambalaj|plastik|kimya|tekstil|metal|boru|kablo|kagit|"
+                                r"ahsap|mermer|insaat|gida|tarim|hammadde|ihracat|ithalat|toptan|otomotiv|elektrik|elektronik|lojistik|nakliyat|matbaa|dokum|celik|demir|boya)\b|\ba s\b")
+          PRODUCT_RX = re.compile(r"(zeytin|olive|yag\b|yagi|yaglari|\bbal\b|honey|\bun\b|flour|seker|baharat|spice|\bcay\b|findik|hazelnut|fistik|kuruyemis|kuru |dried|salca|konserve|"
+                                  r"\bsut\b|peynir|cheese|gida|food|tarim|agri|organik|organic|incir|uzum|pekmez|tahin|helva|makarna|bulgur|mercimek|baklagil|tursu|toptan|wholesale|uretim|imalat|fabrika|factory)")
+          FOOD_RETAIL_RX = re.compile(r"olive oil|delicatessen|health food|organic grocery|grocery store|food and beverage|food beverage distributor|farmers market|specialty food|nut store|spice|honey|dried fruit|butcher")
+          BIG_CHAINS = re.compile(r"\b(migros|bim|a101|sok market|carrefour|metro|macro ?center|file market|happy center|kipa|tekel)\b")
+
+
+          def rescue(why, text, name):
+              f = fold(name)
+              if why.startswith("L0:"):
+                  return False
+              if FOOD_RETAIL_RX.search(text) and (PRODUCT_RX.search(f) or LEGAL_RX.search(f)) and not BIG_CHAINS.search(f):
+                  return True
+              if why.startswith("kosullu:") and LEGAL_RX.search(f):
+                  return True
+              return False
+
+
+          # ------------------------------------------------------------------ kategori
+          CAT_RULES = [
+              ("zc-gida", r"food|grocer|delicatessen|olive|beverage|dairy product|confection|spice|honey|nut store|dried fruit|butcher|winery|brewery|flour mill|grain mill|meat wholesal|produce wholesal"),
+              ("cm-tarim-hayvancilik", r"agricultur|\bfarm|livestock|poultry|fish farm|forestry|logging|fertiliz|\bseed|greenhouse|veterinar"),
+              ("cy-tekstil-giyim", r"textile|apparel|garment|fabric|yarn|thread|clothing manufactur|knit|weaving|sewing"),
+              ("fy-dericilik-ayakkabi", r"leather|shoe|footwear|tannery"),
+              ("kk-mobilya", r"furniture|mattress|lumber|woodwork|carpent|wood product|sawmill"),
+              ("mr-ambalaj", r"packag|packing|\blabel|carton"),
+              ("mk-basim-yayin", r"printing|publish|print shop|screen print|\bbook|magazine|newspaper"),
+              ("tt-kimya-plastik", r"chemical|plastic|rubber|\bpaint|coating|petrochem|resin|detergent|adhesive"),
+              ("zb-guzellik-kozmetik", r"cosmetic|beauty supply|beauty product|fragrance|perfum"),
+              ("kb-otomotiv", r"\bauto\b|automotive|vehicle|car part|motorcycle|tractor|\btire|\btyre|truck"),
+              ("kd-makine", r"machin|industrial equipment|equipment manufactur|tool manufactur|hydraulic|pneumatic|automation|\bpump|compressor|industrial compan|industrial facility|appliance manufactur"),
+              ("kr-metal", r"metal|steel|\biron|alumin|foundry|casting|\bweld|plating|powder coating|sandblast|laser cutting|fabricator|forging|\bwire|\bspring|bearing"),
+              ("rk-elektrik-elektronik", r"electric|electronic|\bcable|sensor|lighting|battery|transformer|semiconductor"),
+              ("mb-bilgisayar-bilisim", r"software|computer|information technology|\bit service|telecom|internet|web design|data center|cyber"),
+              ("bf-tesisat", r"plumb|sanitary|bathroom|water treatment|pipe supplier|valve"),
+              ("tz-isitma-sogutma", r"hvac|heating|cooling|air conditioning|refrigerat|boiler"),
+              ("bk-yapi-insaat", r"construction|building|cement|concrete|granite|marble|stone|brick|ceramic|\btile|glass manufactur|window supplier|roofing|insulation|architect|engineer"),
+              ("tm-hirdavat", r"hardware|building suppl|tools store|electrical suppl"),
+              ("bm-temizlik-hijyen", r"cleaning|hygiene|waste|recycl|sanitation|disinfect|pest"),
+              ("cz-tasima-lojistik", r"freight|cargo|logistic|transport|warehouse|storage|shipping|courier|import export|forwarding|distribution service|moving"),
+              ("fz-denizcilik", r"marine|\bboat|shipyard|yacht|maritime|vessel"),
+              ("ty-madencilik-sondaj", r"mining|quarry|\bcoal|drilling|oil and gas|geolog"),
+              ("zf-enerji", r"energy|solar|power plant|\bwind\b|utility|generator"),
+              ("yt-saglik", r"medical|surgical|dental suppl|pharma|hospital equip|laborator|clinical lab|biotech"),
+              ("fr-dekorasyon", r"decor|interior|curtain|carpet|\brug\b|home furnishing"),
+          ]
+          CAT_RULES = [(c, re.compile(r)) for c, r in CAT_RULES]
+          NAME_RULES = [
+              ("zc-gida", r"zeytin|olive|\bgida\b|food|\bbal\b|honey|findik|baharat|salca|konserve|peynir|\bsut\b|makarna|bulgur|baklagil|kuruyemis|\bun\b|seker|pekmez|tahin|helva|incir"),
+              ("cm-tarim-hayvancilik", r"tarim|hayvan|tohum|\bfide\b|sera\b|\bciftlik|besi\b|damizlik|gubre"),
+              ("mr-ambalaj", r"ambalaj|packag|\betiket|karton"),
+              ("cy-tekstil-giyim", r"tekstil|konfeksiyon|iplik|kumas|triko|\bgiyim|boyahane|orme"),
+              ("kd-makine", r"makina|makine|machine|hidrolik|pnomatik|reduktor"),
+              ("tt-kimya-plastik", r"plastik|kimya|\bboya\b|kauçuk|kaucuk|polimer"),
+              ("kr-metal", r"metal|celik|demir|dokum|alüminyum|aluminyum|\bcivata|profil"),
+              ("kk-mobilya", r"mobilya|furniture|ahsap|\bkoltuk|yatak"),
+              ("bk-yapi-insaat", r"insaat|\byapi\b|beton|cimento|mermer|seramik|tugla"),
+              ("rk-elektrik-elektronik", r"elektrik|elektronik|electronic|electric|kablo|aydinlatma"),
+              ("cz-tasima-lojistik", r"lojistik|nakliyat|tasimacilik|kargo|depolama"),
+              ("kb-otomotiv", r"otomotiv|yedek parca|oto "),
+              ("mk-basim-yayin", r"matbaa|basim|ofset|yayin"),
+          ]
+          NAME_RULES = [(c, re.compile(r)) for c, r in NAME_RULES]
+
+
+          def cat_of(text, name):
+              for c, rx in CAT_RULES:
+                  if rx.search(text):
+                      return c
+              f = fold(name)
+              for c, rx in NAME_RULES:
+                  if rx.search(f):
+                      return c
+              return "genel"
+
+
+          # ------------------------------------------------------------------ satir kaynagi
+          def duck_rows():
+              import duckdb
+              con = duckdb.connect()
+              con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
+              rp = f"read_parquet('s3://overturemaps-us-west-2/release/{REL}/theme=places/type=place/*', hive_partitioning=1)"
+              trw = "bbox.xmin BETWEEN 25.6 AND 44.9 AND bbox.ymin BETWEEN 35.8 AND 42.2 AND addresses[1].country = 'TR'"
+              drop = ",".join("'%s'" % x for x in sorted(ov.HARD_DROP_L0))
+              t0 = time.time()
+              con.execute(f"""COPY (SELECT id, names.primary AS ad, websites, emails, phones, addresses[1].freeform AS adres, addresses[1].locality AS ilce,
+                  addresses[1].region AS bolge, addresses[1].postcode AS posta, taxonomy.hierarchy AS hier, taxonomy.primary AS tprim,
+                  taxonomy.alternates AS talt, basic_category AS bcat, confidence AS guven
+                  FROM {rp} WHERE {trw} AND names.primary IS NOT NULL
+                  AND ((websites IS NOT NULL AND len(websites) > 0) OR (emails IS NOT NULL AND len(emails) > 0))
+                  AND (confidence IS NULL OR confidence >= {MIN_CONF})
+                  AND (operating_status IS NULL OR operating_status = 'open')
+                  AND (taxonomy IS NULL OR taxonomy.hierarchy IS NULL OR len(taxonomy.hierarchy) = 0 OR list_extract(taxonomy.hierarchy, 1) NOT IN ({drop}))
+                  ) TO 'tr-ov.parquet' (FORMAT PARQUET)""")
+              n = con.execute("SELECT count(*) FROM read_parquet('tr-ov.parquet')").fetchone()[0]
+              print(f"indirilen aday: {n} ({round(time.time() - t0)} sn)", flush=True)
+              cur = con.execute("SELECT * FROM read_parquet('tr-ov.parquet')")
+              names = [d[0] for d in cur.description]
+              while True:
+                  batch = cur.fetchmany(20000)
+                  if not batch:
+                      break
+                  for t in batch:
+                      yield dict(zip(names, t))
+
+
+          def mock_rows():
+              for line in open(MOCK, encoding="utf-8"):
+                  line = line.strip()
+                  if line:
+                      yield json.loads(line)
+
+
+          # ------------------------------------------------------------------ ana is
+          def main():
+              stats = Counter()
+              drop = Counter()
+              rescued = Counter()
+              by_prov = Counter()
+              bucket = defaultdict(list)       # (il, kat) -> [lead]
+              seen = set()                     # (il, host) / (il, id)
+              t0 = time.time()
+              rows = mock_rows() if MOCK else duck_rows()
+              for r in rows:
+                  stats["okunan"] += 1
+                  name = str(r.get("ad") or "").strip()
+                  if not name:
+                      continue
+                  row = {"hier": list(r.get("hier") or []), "tprim": r.get("tprim") or "", "talt": list(r.get("talt") or []), "bcat": r.get("bcat") or ""}
+                  ok, why, text, b2b = ov.judge(row)
+                  if not ok:
+                      if rescue(why, text, name):
+                          ok = True
+                          rescued[why.split(":")[0]] += 1
+                      else:
+                          drop[why] += 1
+                          continue
+                  site = ov.first_site(r.get("websites"))
+                  host = host_of(site)
+                  if host and MORE_BAD_HOST.search(host):
+                      host = ""
+                  emails, kind = clean_emails(r.get("emails"), host)
+                  if not host and not emails:
+                      drop["site/e-posta yok"] += 1
+                      continue
+                  plate, how = plate_of(r.get("posta"), r.get("bolge"), r.get("ilce"))
+                  if not plate:
+                      drop["il bulunamadi"] += 1
+                      continue
+                  il = SLUG[plate]
+                  stats["il:" + how] += 1
+                  key = (il, host) if host else (il, "id:" + str(r.get("id")))
+                  if key in seen:
+                      drop["ayni site (tekrar)"] += 1
+                      continue
+                  seen.add(key)
+                  cat = cat_of(text, name)
+                  phones = [str(p).strip() for p in (r.get("tel") or r.get("phones") or []) if p][:3]
+                  ilce = str(r.get("ilce") or "").strip()
+                  addr = ", ".join(x for x in (str(r.get("adres") or "").strip(), str(r.get("posta") or "").strip(), ilce) if x)[:220]
+                  conf = round(float(r.get("guven") or 0), 2)
+                  lead = {
+                      "id": ov.short_id(r.get("id")), "name": name[:120], "cat": cat, "city": il,
+                      "website": host, "email": emails[0] if emails else "", "allEmails": emails, "emailKind": kind,
+                      "phone": phones[0] if phones else "", "allPhones": phones, "address": addr,
+                      "tags": fold(" ".join([il, ilce, text]))[:200], "title": "", "desc": "", "src": "overture", "cf": conf,
+                  }
+                  bucket[(il, cat)].append(lead)
+                  stats["kalan"] += 1
+                  by_prov[il] += 1
+                  if emails:
+                      stats["e-postali"] += 1
+                  if kind == "domain":
+                      stats["e-posta kendi alan adinda"] += 1
+
+              # yaz
+              outdir = OUT
+              os.makedirs(outdir, exist_ok=True)
+              prov_cats = defaultdict(dict)
+              capped = 0
+              written = 0
+              for (il, cat), leads in bucket.items():
+                  leads.sort(key=lambda l: (0 if l["emailKind"] == "domain" else 1 if l["email"] else 2, -l["cf"]))
+                  if len(leads) > MAX_FILE:
+                      capped += len(leads) - MAX_FILE
+                      leads = leads[:MAX_FILE]
+                  d = {"city": il, "cat": cat, "updatedAt": NOW, "count": len(leads), "leads": leads}
+                  p = os.path.join(outdir, il, cat + ".json")
+                  os.makedirs(os.path.dirname(p), exist_ok=True)
+                  txt = json.dumps(d, ensure_ascii=False, separators=(",", ":"))
+                  same = False
+                  try:
+                      if os.path.exists(p):
+                          old = json.load(open(p, encoding="utf-8"))
+                          same = old.get("leads") == leads
+                  except Exception:
+                      same = False
+                  if not same:
+                      with open(p + ".tmp", "w", encoding="utf-8") as f:
+                          f.write(txt)
+                      os.replace(p + ".tmp", p)
+                      written += 1
+                  prov_cats[il][cat] = len(leads)
+              for il, cats in prov_cats.items():
+                  meta = {"city": il, "cityName": NAME[il], "updatedAt": NOW, "total": sum(cats.values()), "cats": cats, "src": "overture", "release": REL}
+                  with open(os.path.join(outdir, il, "meta.json"), "w", encoding="utf-8") as f:
+                      json.dump(meta, f, ensure_ascii=False, separators=(",", ":"))
+                  # artik uretilmeyen kategori dosyalarini sil (yalniz data/ov altinda, yalniz bu ilin klasorunde)
+                  for fn in os.listdir(os.path.join(outdir, il)):
+                      if fn.endswith(".json") and fn != "meta.json" and fn[:-5] not in cats:
+                          os.remove(os.path.join(outdir, il, fn))
+              cat_tot = Counter()
+              for il, cats in prov_cats.items():
+                  for c, n in cats.items():
+                      cat_tot[c] += n
+              top = {"at": NOW, "release": REL, "total": sum(by_prov.values()), "provinces": dict(by_prov.most_common()), "cats": dict(cat_tot.most_common())}
+              with open(os.path.join(outdir, "meta.json"), "w", encoding="utf-8") as f:
+                  json.dump(top, f, ensure_ascii=False, separators=(",", ":"))
+              ozet = {"at": NOW, "release": REL, "sec": round(time.time() - t0), "stats": dict(stats), "elenen": dict(drop.most_common(30)), "kurtarilan": dict(rescued),
+                      "kapaktan_kesilen": capped, "dosya_yazilan": written, "il_sayisi": len(prov_cats), "ilk_il": dict(by_prov.most_common(15)), "kategori": dict(cat_tot.most_common())}
+              with open(os.path.join(outdir, "_ozet.json"), "w", encoding="utf-8") as f:
+                  json.dump(ozet, f, ensure_ascii=False)
+              print(json.dumps(ozet, ensure_ascii=False)[:2500])
+              return 0
+
+
+          if __name__ == "__main__":
+              try:
+                  sys.exit(main())
+              except Exception:
+                  traceback.print_exc()
+                  os.makedirs(OUT, exist_ok=True)
+                  with open(os.path.join(OUT, "_hata.txt"), "w", encoding="utf-8") as f:
+                      f.write(traceback.format_exc()[-3000:])
+                  sys.exit(1)
+          PY
+          python3 "$RUNNER_TEMP/overture-tr.py"
+
+      - name: Sonucu kaydet
+        if: always()
+        run: |
+          git config user.name "altuntasai-bot"
+          git config user.email "altuntasai-bot@users.noreply.github.com"
+          git add -A data/ov 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "veri: Türkiye firmaları açık harita verisinden içe aktarıldı"
+            ok=0
+            for t in 1 2 3 4 5 6 7 8; do
+              if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep $((RANDOM % 20 + 5))
+            done
+            [ "$ok" = "1" ] || echo "::warning::sonuç gönderilemedi"
+          else
+            echo "Kaydedilecek değişiklik yok."
+          fi

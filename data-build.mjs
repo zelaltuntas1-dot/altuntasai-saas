@@ -16,17 +16,19 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
+import https from "node:https";
+import zlib from "node:zlib";
+import { monitorEventLoopDelay } from "node:perf_hooks";
 
 const DATA = process.env.DATA_DIR || "data";
 const INDEX_HTML = process.env.INDEX_HTML || "index.html";
 const BUDGET_MS = Number(process.env.BUDGET_MIN || 300) * 60 * 1000;
-// Yalnızca herkese açık ana sayfa/ürün sayfası OKUNUR (giriş, çerez, şifre gönderilmez). Birçok küçük firma sitesinin sertifika zinciri eksik
-// veya süresi dolmuş; tarayıcı bunları açar, Node açmaz. İlk denemede bu yüzden sitelerin ~%25'i "açılamadı" göründü.
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
+const TS = Number(process.env.TIME_SCALE || 1);   // yalnızca test: süreleri küçültür
 process.env.UV_THREADPOOL_SIZE = process.env.UV_THREADPOOL_SIZE || "128";   // çok sayıda eşzamanlı alan adı çözümü için (varsayılan 4: sıra bekleyen istekler zaman aşımına uğrar)
-const WORKERS = Math.max(10, Math.min(Number(process.env.WORKERS_N || 140), 300));   // yml'deki WORKERS değişkeni bilerek yok sayılır (WORKERS_N ile değiştirilebilir)
+const W_START = Number(process.env.WORKERS_START || 40), W_MIN = 8, W_MAX = Math.min(Number(process.env.WORKERS_MAX || 120), 300);   // yml'deki WORKERS değişkeni bilerek yok sayılır
+const WORKERS = W_MAX;   // eşzamanlı iş sayısı başarı oranına göre W_MIN..W_MAX arasında kendiliğinden ayarlanır
 const REFRESH_MS = Number(process.env.REFRESH_DAYS || 120) * 86400000;
-const ERR_RETRY_MS = Number(process.env.ERR_RETRY_DAYS || 14) * 86400000;
+const ERR_RETRY_MS = Number(process.env.ERR_RETRY_DAYS || 3) * 86400000;
 const ONLY = (process.env.ONLY || "").split(",").map(x => x.trim()).filter(Boolean);
 const PT_FOOD = ["zc-gida", "cm-tarim-hayvancilik"];
 const PT_ALL = process.env.PT_ALL !== "0";   // varsayılan: HER kategorideki firma etiketlenir (0: yalnız gıda/tarım)
@@ -259,16 +261,69 @@ async function getPage(url, timeoutMs) {
     if (!txt.trim()) return { why: "boş" };
     return { html: txt, url: r.url || url };
   } catch (e) {
+    if (e && (e.name === "AbortError" || e.name === "TimeoutError")) return { why: "zaman" };
     const c = e && e.cause && (e.cause.code || e.cause.message);
-    return { why: String(c || e.code || (e.name === "AbortError" ? "zaman" : e.name) || "hata").slice(0, 40) };
+    return { why: String(c || e.code || e.name || "hata").slice(0, 40) };
   } finally { clearTimeout(to); }
 }
+
+// Sertifikası eksik/süresi dolmuş siteler: tarayıcı bunları açar, Node (fetch) açmaz. YALNIZ bu durumda, yalnız herkese açık sayfayı
+// okumak için doğrulamasız bağlantı kurulur (çerez/şifre gönderilmez). Normal yol (fetch) değişmedi.
+const isCertErr = w => /CERT|SELF_SIGNED|VERIFY_LEAF|ISSUER|ALTNAME/i.test(String(w || ""));
+function httpsOnce(url, timeoutMs) {
+  return new Promise(resolve => {
+    let u; try { u = new URL(url); } catch (_) { return resolve({ why: "url" }); }
+    let fin = false, req = null;
+    const done = v => { if (!fin) { fin = true; clearTimeout(to); resolve(v); } };
+    const to = setTimeout(() => { try { req && req.destroy(); } catch (_) {} done({ why: "zaman" }); }, timeoutMs);
+    try {
+      req = https.request({ hostname: u.hostname, port: u.port || 443, path: u.pathname + u.search, method: "GET", rejectUnauthorized: false, servername: u.hostname,
+        headers: { "user-agent": UA, "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "accept-language": ACCEPT_LANG, "accept-encoding": "gzip, deflate" } }, res => {
+        const st = res.statusCode || 0;
+        if (st >= 300 && st < 400 && res.headers.location) { res.resume(); return done({ status: st, location: res.headers.location }); }
+        const ct = String(res.headers["content-type"] || "");
+        if (st >= 400) { res.resume(); return done({ why: "http" + st }); }
+        if (ct && !/html|text|xml/i.test(ct)) { res.resume(); return done({ why: "tür:" + ct.split(";")[0].slice(0, 24) }); }
+        const chunks = []; let total = 0;
+        res.on("data", c => { chunks.push(c); total += c.length; if (total > 450000) { try { res.destroy(); } catch (_) {} finish(); } });
+        let fd = false;
+        const finish = () => {
+          if (fd) return; fd = true;
+          let buf = Buffer.concat(chunks); const enc = String(res.headers["content-encoding"] || "").toLowerCase();
+          try {
+            if (enc.includes("gzip")) buf = zlib.gunzipSync(buf, { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+            else if (enc.includes("deflate")) buf = zlib.inflateSync(buf, { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+          } catch (_) { return done({ why: "açma-hatası" }); }
+          done({ status: st, buf, ct });
+        };
+        res.on("end", finish); res.on("error", () => done({ why: "okuma-hatası" })); res.on("close", finish);
+      });
+      req.on("error", e => done({ why: String((e && (e.code || e.message)) || "hata").slice(0, 40) }));
+      req.end();
+    } catch (e) { done({ why: "hata" }); }
+  });
+}
+async function getPageInsecure(url, timeoutMs) {
+  let cur = url;
+  for (let hop = 0; hop < 5; hop++) {
+    const r = await httpsOnce(cur, timeoutMs);
+    if (r.why) return r;
+    if (r.location) { let nx; try { nx = new URL(r.location, cur).href; } catch (_) { return { why: "yönlendirme" }; } if (!/^https:/i.test(nx)) return await getPage(nx, timeoutMs); cur = nx; continue; }
+    let txt = r.buf.toString("utf8");
+    const cs = /charset=["']?([a-z0-9_-]+)/i.exec(r.ct || "") || /<meta[^>]+charset=["']?([a-z0-9_-]+)/i.exec(txt.slice(0, 3000));
+    if (cs && /^(iso-8859-\d+|windows-125\d|latin1)$/i.test(cs[1])) { try { txt = new TextDecoder(cs[1]).decode(r.buf); } catch (_) {} }
+    if (!txt.trim()) return { why: "boş" };
+    return { html: txt, url: cur };
+  }
+  return { why: "yönlendirme" };
+}
 async function inspectSite(domain, lex, lexHs) {
-  const tries = [["https://" + domain + "/", 10000], ["http://" + domain + "/", 6000]];
-  if (!/^www\./.test(domain)) tries.push(["https://www." + domain + "/", 7000]);
+  const tries = [["https://" + domain + "/", 12000 * TS], ["http://" + domain + "/", 8000 * TS]];
+  if (!/^www\./.test(domain)) tries.push(["https://www." + domain + "/", 9000 * TS]);
   let page = null, why = "";
   for (let k = 0; k < tries.length; k++) {
-    const r = await getPage(tries[k][0], tries[k][1]);
+    let r = await getPage(tries[k][0], tries[k][1]);
+    if (!r.html && isCertErr(r.why) && /^https:/.test(tries[k][0])) { const r2 = await getPageInsecure(tries[k][0], tries[k][1]); if (r2.html) r = r2; else r.why = r2.why || r.why; }
     if (r.html) { page = r; break; }
     why = r.why || why;
     if (k === 0 && (r.why === "ENOTFOUND" || r.why === "zaman")) k++;   // alan adı yok / sunucu yanıt vermiyor: http aynı sunucuya gider, boşuna bekleme; www'yi dene
@@ -287,7 +342,7 @@ async function inspectSite(domain, lex, lexHs) {
       const key = u.pathname; if (seen.has(key) || key === "/" || key === base.pathname) continue;
       seen.add(key); subs.push(u.href); if (subs.length >= 2) break;
     }
-    const sps = await Promise.all(subs.map(u => getPage(u, 6000)));
+    const sps = await Promise.all(subs.map(u => getPage(u, 8000 * TS)));
     for (const sp of sps) if (sp.html) { text += " " + introText(sp.html); strongText += " " + introText(sp.html, true); }
   } catch (_) {}
   return { err: false, tags: tagsFor(text, lex).concat(tagsForHs(strongText, lexHs, PER_FIRM_HS)) };
@@ -335,7 +390,7 @@ async function enrich() {
     sc.t = sc.t || {}; sc.a = sc.a || {}; sc.e = sc.e || {};
     sidecars[rel] = { sc, path: sp, dirty: false };
     if (sc.v !== SC_VER) { sc.t = {}; sc.a = {}; sc.e = {}; sc.v = SC_VER; sidecars[rel].dirty = true; }   // eski sürüm: baştan
-    if (!sc.fx) { const had = Object.keys(sc.e); for (const id of had) { delete sc.e[id]; delete sc.a[id]; } sc.fx = 1; if (had.length) sidecars[rel].dirty = true; }   // sertifika düzeltmesinden önce "açılamadı" diye işaretlenenler bir kez yeniden denensin
+    if ((sc.fx || 0) < 2) { const had = Object.keys(sc.e); for (const id of had) { delete sc.e[id]; delete sc.a[id]; } sc.fx = 2; if (had.length) sidecars[rel].dirty = true; }   // sertifika düzeltmesinden önce "açılamadı" diye işaretlenenler bir kez yeniden denensin
     const ids = new Set();
     for (const l of leads) {
       if (!l || !l.id) continue; ids.add(l.id);
@@ -370,25 +425,43 @@ async function enrich() {
     }
     writeIfChanged(path.join(DATA, "pt", "_index.json"), JSON.stringify({ v: 1, at: today(), p: man }));
     const reasons = Object.entries(failStat).sort((x, y) => y[1] - x[1]).slice(0, 25);
-    writeIfChanged(path.join(DATA, "pt", "_diag.json"), JSON.stringify({ at: new Date().toISOString(), done, ok, errs, withTags, workers: WORKERS, avgSiteSec: done ? Math.round(msSum / done / 100) / 10 : 0, sitesPerMin: Math.round(done / Math.max(1, (Date.now() - tStart) / 60000)), total: doms.length, reasons: Object.fromEntries(reasons), samples: failSamples }));
+    writeIfChanged(path.join(DATA, "pt", "_diag.json"), JSON.stringify({ at: new Date().toISOString(), done, ok, errs, withTags, workers: W_MAX, allowed, maxAllowed: maxSeen, rate: Math.round(lastRate * 100) / 100, lagMs: Math.round(lastLag), avgOkSec: okN ? Math.round(okMs / okN / 100) / 10 : 0, avgFailSec: failN ? Math.round(failMs / failN / 100) / 10 : 0, timeline, avgSiteSec: done ? Math.round(msSum / done / 100) / 10 : 0, sitesPerMin: Math.round(done / Math.max(1, (Date.now() - tStart) / 60000)), total: doms.length, reasons: Object.fromEntries(reasons), samples: failSamples }));
     if (errs) log(`açılamama nedenleri: ${reasons.slice(0, 8).map(([k, v]) => k + ":" + v).join(" ")}`);
     lastSave = Date.now();
     if (n) log(`kaydedildi: ${n} yan dosya • ${done}/${doms.length} site (${ok} açıldı, ${errs} açılamadı, ${withTags} ürün etiketi buldu)`);
   };
   let stop = false;
+  // Uyarlanabilir hız: başarı oranı iyiyse yavaş yavaş artar, çökerse (zaman aşımı yağarsa) hızla azalır.
+  let ceil = W_MAX, allowed = W_START, active = 0, maxSeen = W_START, sinceAdapt = 0, lastRate = 1, lastLag = 0, okMs = 0, okN = 0, failMs = 0, failN = 0;
+  const win = []; const timeline = [];
+  const lagH = monitorEventLoopDelay({ resolution: 20 }); lagH.enable();
+  const adapt = () => {
+    const n = win.length; if (n < 40) return;
+    const rate = win.reduce((a, b) => a + b, 0) / n; const lag = lagH.percentile(90) / 1e6; lagH.reset();
+    lastRate = rate; lastLag = lag;
+    if (rate >= 0.45 && lag < 300) allowed = Math.min(W_MAX, allowed + (allowed < ceil ? 6 : 1));   // tavana kadar hızlı, tavanda yavaş yokla
+    else if (rate < 0.25 || lag > 1500) { ceil = Math.max(W_MIN * 2, Math.floor(allowed * 0.7)); allowed = Math.max(W_MIN, Math.floor(allowed * 0.6)); }   // çöküş: sınırı öğren
+    if (allowed > maxSeen) maxSeen = allowed;
+    timeline.push([Math.round((Date.now() - tStart) / 6000) / 10, done, ok, allowed, Math.round(rate * 100) / 100, Math.round(lag)]);
+    if (timeline.length > 120) timeline.splice(1, 1);
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
   const worker = async () => {
     while (!stop) {
-      const i = idx++; if (i >= doms.length) return;
+      if (idx >= doms.length) return;
+      if (active >= allowed) { await sleep(150 * TS); continue; }
       if (Date.now() - T_START > BUDGET_MS) { stop = true; return; }
-      const dom = doms[i];
+      const i = idx++; const dom = doms[i]; active++;
       const t0 = Date.now();
-      let r; try { r = await inspectSite(dom, lex, lexHs); } catch (_) { noteFail(dom, "kod-hatası"); r = { err: true, tags: [] }; }
-      msSum += Date.now() - t0;
+      let r; try { r = await inspectSite(dom, lex, lexHs); } catch (_) { noteFail(dom, "kod-hatası"); r = { err: true, tags: [] }; } finally { active--; }
+      const dt = Date.now() - t0; msSum += dt; if (r.err) { failMs += dt; failN++; } else { okMs += dt; okN++; }
       done++; if (r.err) errs++; else ok++; if (r.tags.length) withTags++;
+      win.push(r.err ? 0 : 1); if (win.length > 60) win.shift();
+      if (++sinceAdapt >= 20) { sinceAdapt = 0; adapt(); }
       for (const w of byDom.get(dom)) {
         const o = sidecars[w.rel]; o.sc.a[w.id] = today(); if (r.err) { o.sc.e[w.id] = 1; delete o.sc.t[w.id]; } else { o.sc.t[w.id] = foodRel(w.rel) ? r.tags : r.tags.filter(x => x.startsWith("hs")); delete o.sc.e[w.id]; } o.dirty = true;
       }
-      if (Date.now() - lastSave > 120000) save();
+      if (Date.now() - lastSave > 120000 * TS) save();
     }
   };
   await Promise.all(Array.from({ length: Math.min(WORKERS, Math.max(1, doms.length)) }, worker));

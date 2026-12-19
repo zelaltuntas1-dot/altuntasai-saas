@@ -1,27 +1,26 @@
-name: Açık harita verisi testi (Overture)
+name: Açık harita verisi - iş firmaları analizi (Overture)
 
-# Overture Maps "places" verisi: ücretsiz, sınırsız, ticari kullanıma açık (CDLA-Permissive 2.0 / Apache 2.0).
-# Bu iş yalnızca TEST eder: İstanbul'da kaç yer var, kaçının web sitesi/e-postası var, zeytinyağı firmaları var mı.
-# Sonucu data/probe/overture-istanbul.json dosyasına yazar. Elle başlatılır.
+# 2. test: Türkiye'deki web siteli yerleri alır; iş firmalarını (üretici, toptancı...) ayırmanın yolunu,
+# il bilgisinin nasıl geldiğini ve e-posta kalitesini ölçer. Sonuç: data/probe/overture-b2b.json. Elle başlatılır.
 
 on:
   workflow_dispatch:
     inputs:
       release:
-        description: "Overture sürümü (boş = en yeni). Örnek: 2026-11-18.0"
+        description: "Overture sürümü (boş = 2026-12-16.0)"
         default: ""
 
 permissions:
   contents: write
 
 concurrency:
-  group: overture-probe
+  group: overture-probe2
   cancel-in-progress: false
 
 jobs:
-  probe:
+  analiz:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -32,99 +31,99 @@ jobs:
       - name: Kurulum
         run: pip install duckdb
 
-      - name: İstanbul ve Türkiye sayımı
-        id: probe
+      - name: Analiz
         continue-on-error: true
         env:
           REL: ${{ github.event.inputs.release || '' }}
         run: |
           python3 - <<'PY'
-          import duckdb, json, os, re, sys, traceback, datetime, urllib.request
+          import duckdb, json, os, re, traceback, datetime
           OUT = {"at": datetime.datetime.utcnow().isoformat() + "Z", "errors": []}
           def err(stage):
               OUT["errors"].append({"stage": stage, "msg": traceback.format_exc()[-1200:]})
               print("HATA:", stage); traceback.print_exc()
           def save():
               os.makedirs("data/probe", exist_ok=True)
-              with open("data/probe/overture-istanbul.json", "w", encoding="utf-8") as f:
+              with open("data/probe/overture-b2b.json", "w", encoding="utf-8") as f:
                   json.dump(OUT, f, ensure_ascii=False, default=str)
           con = duckdb.connect()
           con.execute("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2';")
           q = lambda s: con.execute(s).fetchall()
-
-          # 1) en yeni sürüm
-          rel = os.environ.get("REL", "").strip()
-          if not rel:
-              try:
-                  j = json.load(urllib.request.urlopen("https://stac.overturemaps.org/catalog.json", timeout=30))
-                  rel = j.get("latest") or ""
-                  if not rel:
-                      hs = [re.search(r"(\d{4}-\d{2}-\d{2}\.\d+)", l.get("href", "")) for l in j.get("links", [])]
-                      rel = max([m.group(1) for m in hs if m] or [""])
-              except Exception:
-                  err("stac")
-          if not rel:
-              try:
-                  rows = q("SELECT file FROM glob('s3://overturemaps-us-west-2/release/*/theme=places/type=place/*')")
-                  rel = sorted({re.search(r"/release/([^/]+)/", r[0]).group(1) for r in rows})[-1]
-              except Exception:
-                  err("glob")
+          rel = os.environ.get("REL", "").strip() or "2026-12-16.0"
           OUT["release"] = rel
-          print("sürüm:", rel)
-          P = f"s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*"
-          RP = f"read_parquet('{P}', hive_partitioning=1)"
+          RP = f"read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)"
+          TRW = "bbox.xmin BETWEEN 25.6 AND 44.9 AND bbox.ymin BETWEEN 35.8 AND 42.2 AND addresses[1].country = 'TR'"
 
-          # 2) şema
-          have = set()
+          # 1) Türkiye'deki web siteli yerleri yerel dosyaya al
           try:
-              cols = q(f"DESCRIBE SELECT * FROM {RP}")
-              have = {c[0] for c in cols}
-              OUT["schema"] = [[c[0], str(c[1])[:160]] for c in cols]
+              con.execute(f"""COPY (SELECT id, names.primary AS ad, websites[1] AS web, emails, phones[1] AS tel,
+                  addresses[1].freeform AS adres, addresses[1].locality AS ilce, addresses[1].region AS bolge, addresses[1].postcode AS posta,
+                  taxonomy.primary AS kat, array_to_string(taxonomy.hierarchy, '>') AS yol, array_to_string(taxonomy.alternates, ',') AS alt,
+                  basic_category AS bkat, confidence AS guven, operating_status AS durum, sources[1].dataset AS kaynak,
+                  bbox.xmin AS x, bbox.ymin AS y
+                  FROM {RP} WHERE {TRW} AND len(websites) > 0) TO 'tr.parquet' (FORMAT PARQUET)""")
+              OUT["tr_websiteli"] = q("SELECT count(*) FROM read_parquet('tr.parquet')")[0][0]
+              print("TR websiteli:", OUT["tr_websiteli"])
           except Exception:
-              err("sema")
+              err("kopya")
           save()
-          cat = "taxonomy.primary" if "taxonomy" in have else ("categories.primary" if "categories" in have else "NULL")
-          top = "taxonomy.hierarchy[1]" if "taxonomy" in have else "NULL"
+          T = "read_parquet('tr.parquet')"
+          ist = "x BETWEEN 27.95 AND 29.98 AND y BETWEEN 40.75 AND 41.62"
+          rx = "business_to_business|b2b|manufactur|wholesal|industr|factory|agricultur|farm|supplier|distribut|packag|textile|chemical|machin|metal|plastic|steel|mining|food_produc|food_process|import|export|trading|logistic|freight|printing|construction_material|equipment|supply"
+          txt = "lower(coalesce(yol,'') || ' ' || coalesce(kat,'') || ' ' || coalesce(alt,''))"
 
-          # 3) Türkiye genel sayım (yalnız sayılar)
+          # 2) il bilgisi: bölge adı ve posta kodu
           try:
-              TRW = "bbox.xmin BETWEEN 25.6 AND 44.9 AND bbox.ymin BETWEEN 35.8 AND 42.2 AND addresses[1].country = 'TR'"
-              r = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0), count(*) FILTER (WHERE len(phones) > 0) FROM {RP} WHERE {TRW}")[0]
-              OUT["turkiye"] = {"toplam": r[0], "websiteli": r[1], "emailli": r[2], "telefonlu": r[3]}
-              OUT["turkiye_ust_kategori_websiteli"] = q(f"SELECT {top} AS k, count(*) FROM {RP} WHERE {TRW} AND len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 25")
-              OUT["turkiye_kategori_websiteli"] = q(f"SELECT {cat} AS k, count(*) FROM {RP} WHERE {TRW} AND len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 60")
-              print("Türkiye:", OUT["turkiye"])
+              OUT["bolge_ilk60"] = q(f"SELECT bolge, count(*) FROM {T} GROUP BY 1 ORDER BY 2 DESC LIMIT 60")
+              OUT["posta_gecerli"] = q(f"SELECT count(*) FILTER (WHERE regexp_matches(coalesce(posta,''), '^[0-9]{{5}}$')), count(*) FILTER (WHERE posta IS NOT NULL), count(*) FROM {T}")[0]
+              OUT["posta_ilk2_dagilim"] = q(f"SELECT substr(posta,1,2) AS p, count(*) FROM {T} WHERE regexp_matches(coalesce(posta,''), '^[0-9]{{5}}$') GROUP BY 1 ORDER BY 2 DESC LIMIT 90")
+              OUT["istanbul_ilce_ilk30"] = q(f"SELECT ilce, count(*) FROM {T} WHERE {ist} GROUP BY 1 ORDER BY 2 DESC LIMIT 30")
+              OUT["istanbul_bolge"] = q(f"SELECT bolge, count(*) FROM {T} WHERE {ist} GROUP BY 1 ORDER BY 2 DESC LIMIT 15")
           except Exception:
-              err("turkiye")
-          save()
-
-          # 4) İstanbul alanını yerel dosyaya al
-          try:
-              con.execute(f"COPY (SELECT * FROM {RP} WHERE bbox.xmin BETWEEN 27.95 AND 29.98 AND bbox.ymin BETWEEN 40.75 AND 41.62 AND addresses[1].country = 'TR') TO 'ist.parquet' (FORMAT PARQUET)")
-              B = "read_parquet('ist.parquet')"
-              r = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0), count(*) FILTER (WHERE len(phones) > 0) FROM {B}")[0]
-              OUT["istanbul"] = {"toplam": r[0], "websiteli": r[1], "emailli": r[2], "telefonlu": r[3]}
-              print("İstanbul:", OUT["istanbul"])
-              OUT["istanbul_kategori_websiteli"] = q(f"SELECT {cat} AS k, count(*) FROM {B} WHERE len(websites) > 0 GROUP BY 1 ORDER BY 2 DESC LIMIT 60")
-              OUT["istanbul_kaynaklar"] = q("SELECT s.dataset, count(*) FROM (SELECT unnest(sources) AS s FROM read_parquet('ist.parquet')) GROUP BY 1 ORDER BY 2 DESC LIMIT 10") if "sources" in have else None
-          except Exception:
-              err("istanbul")
+              err("il")
           save()
 
-          # 5) zeytinyağı yoklaması + ekrandaki 5 firma
+          # 3) iş firması ayıklama: kategori yolları
+          try:
+              OUT["b2b_sayi_turkiye"] = q(f"SELECT count(*), count(DISTINCT regexp_extract(lower(web), '^(?:https?://)?(?:www\\.)?([^/:?#]+)', 1)) FROM {T} WHERE regexp_matches({txt}, '{rx}')")[0]
+              OUT["b2b_sayi_istanbul"] = q(f"SELECT count(*), count(DISTINCT regexp_extract(lower(web), '^(?:https?://)?(?:www\\.)?([^/:?#]+)', 1)) FROM {T} WHERE {ist} AND regexp_matches({txt}, '{rx}')")[0]
+              OUT["tum_alan_adi_turkiye"] = q(f"SELECT count(DISTINCT regexp_extract(lower(web), '^(?:https?://)?(?:www\\.)?([^/:?#]+)', 1)) FROM {T}")[0][0]
+              OUT["b2b_yollar_turkiye"] = q(f"SELECT yol, count(*) FROM {T} WHERE regexp_matches({txt}, '{rx}') GROUP BY 1 ORDER BY 2 DESC LIMIT 150")
+              OUT["tum_yollar_turkiye"] = q(f"SELECT yol, count(*) FROM {T} GROUP BY 1 ORDER BY 2 DESC LIMIT 100")
+              OUT["durum"] = q(f"SELECT durum, count(*) FROM {T} GROUP BY 1 ORDER BY 2 DESC")
+              OUT["kaynak_b2b"] = q(f"SELECT kaynak, count(*) FROM {T} WHERE regexp_matches({txt}, '{rx}') GROUP BY 1 ORDER BY 2 DESC LIMIT 10")
+              OUT["guven_ortanca_b2b"] = q(f"SELECT median(guven), avg(guven) FROM {T} WHERE regexp_matches({txt}, '{rx}')")[0]
+          except Exception:
+              err("b2b")
+          save()
+
+          # 4) e-posta kalitesi
+          try:
+              dom = "lower(regexp_extract(web, '^(?:https?://)?(?:www\\.)?([^/:?#]+)', 1))"
+              em = "lower(split_part(emails[1], '@', 2))"
+              OUT["eposta_kalite_b2b"] = q(f"""SELECT count(*) FILTER (WHERE len(emails) > 0),
+                    count(*) FILTER (WHERE len(emails) > 0 AND {em} = {dom}),
+                    count(*) FILTER (WHERE len(emails) > 0 AND {em} LIKE '%' || {dom}),
+                    count(*) FILTER (WHERE len(emails) > 0 AND regexp_matches({em}, '^(gmail|hotmail|outlook|yahoo|yandex|icloud|live|mynet|windowslive|msn)\\.')),
+                    count(*) FILTER (WHERE len(emails) > 0 AND regexp_matches(lower(emails[1]), '^(info|bilgi|iletisim|satis|sales|contact|export|ihracat)@')),
+                    count(*)
+                    FROM {T} WHERE regexp_matches({txt}, '{rx}')""")[0]
+              OUT["eposta_kalite_tumu"] = q(f"""SELECT count(*) FILTER (WHERE len(emails) > 0), count(*) FILTER (WHERE len(emails) > 0 AND {em} = {dom}), count(*) FROM {T}""")[0]
+          except Exception:
+              err("eposta")
+          save()
+
+          # 5) örnekler: İstanbul'da üretici/toptancı ve zeytinyağı (kategori + ad birlikte)
           def rows(where, lim):
-              sql = f"""SELECT names.primary AS ad, {cat} AS kat, websites, emails, phones, addresses[1].locality AS ilce, addresses[1].freeform AS adres, confidence
-                        FROM read_parquet('ist.parquet') WHERE {where} ORDER BY confidence DESC NULLS LAST LIMIT {lim}"""
-              return [dict(zip(["ad", "kategori", "web", "email", "tel", "ilce", "adres", "guven"], x)) for x in q(sql)]
-          fold = "lower(strip_accents(coalesce(names.primary,'') || ' ' || coalesce(array_to_string(websites,' '),'') || ' ' || coalesce({c},'')))"
+              r = q(f"SELECT ad, kat, yol, web, emails, tel, ilce, bolge, posta, guven, kaynak FROM {T} WHERE {where} ORDER BY guven DESC NULLS LAST LIMIT {lim}")
+              return [dict(zip(["ad", "kat", "yol", "web", "email", "tel", "ilce", "bolge", "posta", "guven", "kaynak"], x)) for x in r]
           try:
-              zw = fold.format(c=cat)
-              OUT["zeytin_sayi"] = q(f"SELECT count(*), count(*) FILTER (WHERE len(websites) > 0), count(*) FILTER (WHERE len(emails) > 0) FROM read_parquet('ist.parquet') WHERE regexp_matches({zw}, 'zeytin|olive|oliv')")[0]
-              OUT["zeytin_ornek"] = rows(f"regexp_matches({zw}, 'zeytin|olive|oliv')", 80)
-              OUT["ekrandaki_5_firma"] = rows(f"regexp_matches({zw}, 'zeytinada|kara zeytin|ozgun zeytin|ilk agac|herdan')", 20)
-              OUT["gida_uretici_ornek"] = rows(f"regexp_matches(lower(coalesce({cat},'')), 'food_manufactur|food_processing|oil|dairy|bakery_manufactur|wholesale') AND len(websites) > 0", 40)
+              OUT["ornek_uretici_istanbul"] = rows(f"{ist} AND regexp_matches({txt}, 'manufactur|wholesal|factory') AND len(emails) > 0", 30)
+              nm = "lower(strip_accents(coalesce(ad,'')))"
+              OUT["zeytin_kategori_ve_ad"] = rows(f"{ist} AND regexp_matches({nm}, 'zeytin|olive|oliv') AND regexp_matches({txt}, 'manufactur|wholesal|food|agricultur|business_to_business|oil|factory|farm')", 60)
+              OUT["zeytin_tum_turkiye_uretici_sayi"] = q(f"SELECT count(*) FROM {T} WHERE regexp_matches({nm}, 'zeytin|olive') AND regexp_matches({txt}, 'manufactur|wholesal|food_produc|agricultur|business_to_business|factory|farm')")[0][0]
           except Exception:
-              err("zeytin")
+              err("ornek")
           save()
           print("bitti; hata sayısı:", len(OUT["errors"]))
           PY
@@ -136,7 +135,7 @@ jobs:
           git config user.email "altuntasai-bot@users.noreply.github.com"
           git add -A data/probe 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -q -m "veri: açık harita verisi testi sonucu"
+            git commit -q -m "veri: açık harita verisi iş firmaları analizi"
             ok=0
             for t in 1 2 3 4 5 6 7 8; do
               if git pull --rebase -X theirs -q && git push -q; then ok=1; break; fi

@@ -5,11 +5,14 @@
 //   ?mode=ping
 // Yalnızca üç RESMÎ kamu API'sine gider; anahtar/hesap gerekmez. Başka adrese istek atmaz.
 // Veri lisansları: HMRC = Open Government Licence v3.0 • Sirene = Licence Ouverte 2.0 • Brreg = NLOD 2.0 (kaynak göstermek gerekir).
-const VERSION = "16.19";
+const VERSION = "16.21";
 const UA = "AltuntasAI-GrowthOS/1.0 (B2B lead research)";
 const HOSTS = new Set(["api.uktradeinfo.com", "recherche-entreprises.api.gouv.fr", "data.brreg.no"]);
 const UK_TOP = 3000;      // bir sorguda en fazla bu kadar kayıt okunur (API sınırı 40.000, dakikada 60 istek)
 const MAX_ROWS = 500;     // istemciye en fazla bu kadar firma döner
+const cfg = { wait: 1500, budget: 20000 }; // HMRC reddederse bekleme (ms) ve bir çağrının toplam süre bütçesi (ms)
+const UK_LAST = new Map(); // son başarılı İngiltere sonuçları (sunucu sıcak kaldıkça yaşar)
+const UK_LAST_MAX = 40, UK_LAST_TTL = 24 * 3600 * 1000;
 const NO_SIZE = 50;       // Norveç: sayfa başına kayıt
 const NO_MAX_PAGES = 200; // Norveç API'si bir sorguda en fazla 10.000 kayıt verir (50 x 200)
 // Norveç: yalnızca şirket türleri (şahıs işletmeleri "ENK" kişi adı taşıdığı için alınmaz)
@@ -69,36 +72,88 @@ function aggregateUk(records) {
   return rows;
 }
 
+function ukWindowLight() {
+  const now = new Date();
+  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+  return [monthId(from), monthId(now)];
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const isLimit = s => s === 403 || s === 429;
+
 async function ukTraders(code, flow) {
   const fields = { 2: "Hs2Code", 4: "Hs4Code", 6: "Hs6Code", 8: "Cn8Code" };
   const field = fields[code.length];
   const [from, to] = ukWindow();
+  const [lFrom] = ukWindowLight();
   const nav = flow === "exports" ? "Exports" : "Imports";
   const ent = flow === "exports" ? "Export" : "Import";
   const base = "https://api.uktradeinfo.com";
-  const attempts = [
-    { via: "A", url: `${base}/Commodity?$filter=${field} eq '${code}'&$expand=${nav}($filter=MonthId ge ${from} and MonthId le ${to}; $top=${UK_TOP}; $expand=Trader)` },
-    { via: "B", url: `${base}/${ent}?$filter=Commodity/${field} eq '${code}' and MonthId ge ${from} and MonthId le ${to}&$expand=Trader&$top=${UK_TOP}` }
+  const urlA = (f, top) => `${base}/Commodity?$filter=${field} eq '${code}'&$expand=${nav}($filter=MonthId ge ${f} and MonthId le ${to}; $top=${top}; $expand=Trader)`;
+  const urlB = (f, top) => `${base}/${ent}?$filter=Commodity/${field} eq '${code}' and MonthId ge ${f} and MonthId le ${to}&$expand=Trader&$top=${top}`;
+  // Sırayla: A (13 ay) -> A hafif (son 6 ay, daha az kayıt) -> B. Reddedilirse (403/429) bir sonrakinden önce bekler.
+  const plan = [
+    { via: "A", label: "A", url: urlA(from, UK_TOP), top: UK_TOP, win: [from, to], cap: 8000 },
+    { via: "A", label: "A-hafif", url: urlA(lFrom, 1500), top: 1500, win: [lFrom, to], cap: 6000 },
+    { via: "B", label: "B", url: urlB(lFrom, 1500), top: 1500, win: [lFrom, to], cap: 6000 }
   ];
+  const t0 = Date.now();
   const errs = [];
-  for (const a of attempts) {
+  let limited = false, lastLimit = false, shapeErr = false;
+  for (const a of plan) {
+    if (a.label === "A-hafif" && shapeErr) continue; // A sorgu biçimi yüzünden 400/404 verdiyse hafif A'nın anlamı yok, B'ye geç
+    if (lastLimit) {
+      const left = cfg.budget - (Date.now() - t0);
+      if (left > cfg.wait + 2500) await sleep(cfg.wait);
+    }
+    const ms = Math.min(a.cap, cfg.budget - (Date.now() - t0) - 300);
+    if (ms < 1500) { errs.push(`${a.label}: süre bütçesi bitti`); continue; }
     let r;
-    try { r = await getJson(a.url, 8500); } catch (e) { errs.push(`${a.via}: ${e.name === "AbortError" ? "zaman aşımı" : e.message}`); continue; }
-    if (!r.ok || !r.json) { errs.push(`${a.via}: HTTP ${r.status} ${r.text.replace(/\s+/g, " ").slice(0, 160)}`); continue; }
+    try { r = await getJson(a.url, ms); } catch (e) { lastLimit = false; errs.push(`${a.label}: ${e.name === "AbortError" ? "zaman aşımı" : e.message}`); continue; }
+    if (!r.ok || !r.json) {
+      lastLimit = isLimit(r.status);
+      if (lastLimit) limited = true;
+      if (a.label === "A" && (r.status === 400 || r.status === 404)) shapeErr = true;
+      errs.push(`${a.label}: HTTP ${r.status} ${r.text.replace(/\s+/g, " ").slice(0, 160)}`);
+      continue;
+    }
+    lastLimit = false;
     let records = [];
     const val = Array.isArray(r.json.value) ? r.json.value : [];
     if (a.via === "A") val.forEach(c => { if (Array.isArray(c[nav])) records = records.concat(c[nav]); });
     else records = val;
     const rows = aggregateUk(records);
-    return { ok: true, via: a.via, window: [from, to], read: records.length, total: rows.length, truncated: rows.length > MAX_ROWS || records.length >= UK_TOP, rows: rows.slice(0, MAX_ROWS) };
+    const out = { ok: true, via: a.via, window: a.win, read: records.length, total: rows.length, truncated: rows.length > MAX_ROWS || records.length >= a.top, rows: rows.slice(0, MAX_ROWS) };
+    if (a.label === "A-hafif" || a.label === "B") out.light = true;
+    if (rows.length) {
+      UK_LAST.set(code + "|" + flow, { t: Date.now(), out });
+      if (UK_LAST.size > UK_LAST_MAX) UK_LAST.delete(UK_LAST.keys().next().value);
+    }
+    return out;
   }
-  return { ok: false, error: "HMRC API beklenen yanıtı vermedi", detail: errs.join(" || ") };
+  // Canlı kaynak yanıt vermedi: sunucuda taze bir önceki sonuç varsa onu ver (önbelleğe alınmaz, stale:true)
+  const old = UK_LAST.get(code + "|" + flow);
+  if (old && Date.now() - old.t < UK_LAST_TTL) return Object.assign({}, old.out, { stale: true, staleAt: old.t, liveError: errs.join(" || ").slice(0, 300) });
+  return {
+    ok: false,
+    error: limited ? "HMRC şu an istek sınırı verdi (403/429); 1-2 dakika bekleyip tekrar deneyin" : "HMRC API beklenen yanıtı vermedi; biraz sonra tekrar deneyin",
+    limited, retryable: true, detail: errs.join(" || ")
+  };
+}
+
+// Geçici hata (429, 5xx, zaman aşımı, ağ hatası) olursa bir kez daha dener; sonuç yine hata ise onu döndürür.
+async function getJsonRetry(url, ms) {
+  let r = null;
+  try { r = await getJson(url, ms); } catch (e) { r = { ok: false, status: 0, json: null, text: e.name === "AbortError" ? "zaman aşımı" : String(e.message || e) }; }
+  if (r.ok && r.json) return r;
+  if (r.status === 400 || r.status === 404) return r;
+  await sleep(Math.min(cfg.wait, 1200));
+  try { return await getJson(url, ms); } catch (e) { return { ok: false, status: 0, json: null, text: e.name === "AbortError" ? "zaman aşımı" : String(e.message || e) }; }
 }
 
 async function frCompanies(naf, dep, page) {
   let url = `https://recherche-entreprises.api.gouv.fr/search?q=&activite_principale=${encodeURIComponent(naf)}&etat_administratif=A&per_page=25&page=${page}`;
   if (dep) url += `&departement=${encodeURIComponent(dep)}`;
-  const r = await getJson(url, 8500);
+  const r = await getJsonRetry(url, 8000);
   if (!r.ok || !r.json) return { ok: false, error: "Fransa kayıt API'si hata verdi", detail: `HTTP ${r.status} ${r.text.replace(/\s+/g, " ").slice(0, 200)}` };
   const list = Array.isArray(r.json.results) ? r.json.results : [];
   const rows = list.map(x => {
@@ -142,7 +197,7 @@ async function noCompanies(nace, kom, page) {
     `&organisasjonsform=${NO_FORMS}&konkurs=false&underAvvikling=false&underTvangsavviklingEllerTvangsopplosning=false` +
     `&size=${NO_SIZE}&page=${Math.max(0, page - 1)}`;
   if (kom) url += `&kommunenummer=${kom}`;
-  const r = await getJson(url, 8500);
+  const r = await getJsonRetry(url, 8000);
   if (!r.ok || !r.json) return { ok: false, error: "Norveç kayıt API'si hata verdi", detail: `HTTP ${r.status} ${r.text.replace(/\s+/g, " ").slice(0, 200)}` };
   const emb = r.json._embedded && Array.isArray(r.json._embedded.enheter) ? r.json._embedded.enheter : [];
   const pg = r.json.page || {};
@@ -180,13 +235,15 @@ module.exports = async (req, res) => {
     }
     const q = req.query || {};
     if (q.mode === "ping") { res.status(200).json({ ok: true, v: VERSION, src: ["uk", "fr", "no"] }); return; }
-    res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=86400");
+    // Varsayılan: hiçbir şey önbelleğe alınmaz. Yalnızca başarılı ve taze cevaplar CDN'de 30 dk saklanır (hata cevabı asla).
+    res.setHeader("Cache-Control", "no-store");
+    const cacheOk = out => { if (out && out.ok === true && !out.stale) res.setHeader("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=86400"); return out; };
 
     if (q.src === "uk") {
       const code = String(q.code || "").replace(/[\s.]/g, "");
       if (!/^(\d{2}|\d{4}|\d{6}|\d{8})$/.test(code)) { res.status(400).json({ error: "Ürün kodu 2, 4, 6 veya 8 haneli rakam olmalı (örn. 080550)" }); return; }
       const flow = q.flow === "exports" ? "exports" : "imports";
-      res.status(200).json(await ukTraders(code, flow));
+      res.status(200).json(cacheOk(await ukTraders(code, flow)));
       return;
     }
     if (q.src === "fr") {
@@ -195,7 +252,7 @@ module.exports = async (req, res) => {
       const dep = String(q.dep || "").trim().toUpperCase();
       if (dep && !/^(\d{2,3}|2A|2B)$/.test(dep)) { res.status(400).json({ error: "Departman kodu 94, 75, 2A gibi olmalı" }); return; }
       const page = Math.max(1, Math.min(400, parseInt(q.page || "1", 10) || 1));
-      res.status(200).json(await frCompanies(naf, dep, page));
+      res.status(200).json(cacheOk(await frCompanies(naf, dep, page)));
       return;
     }
     if (q.src === "no") {
@@ -204,7 +261,7 @@ module.exports = async (req, res) => {
       const page = Math.max(1, Math.min(NO_MAX_PAGES, parseInt(q.page || "1", 10) || 1));
       const out = await noCompanies(String(q.nace || ""), kom, page);
       if (out.bad) { res.status(400).json({ error: out.bad }); return; }
-      res.status(200).json(out);
+      res.status(200).json(cacheOk(out));
       return;
     }
     res.status(400).json({ error: "bad params" });
@@ -212,4 +269,4 @@ module.exports = async (req, res) => {
     res.status(502).json({ ok: false, error: "sunucu hatası", detail: String(e && e.message || e).slice(0, 200) });
   }
 };
-module.exports._test = { naceExpand };
+module.exports._test = { naceExpand, cfg, UK_LAST };
